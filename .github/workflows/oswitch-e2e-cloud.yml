@@ -1,0 +1,231 @@
+name: OSwitch Full Cloud E2E Matrix (Zero Local Touch)
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'catalog.json'
+      - 'public/tools-catalog.json'
+      - '.github/workflows/oswitch-e2e-cloud.yml'
+  workflow_dispatch:
+
+jobs:
+  linux-uefi-qemu-e2e:
+    name: Linux Cloud E2E (cidata.iso + OVMF UEFI Netboot + Alpine Boot + Catalog)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install QEMU, OVMF UEFI, and ISO Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf genisoimage jq curl imagemagick socat
+
+      - name: Verify Bundled Ventoy + Netboot Resources Exist
+        run: |
+          test -s src-tauri/resources/netboot.xyz.iso
+          test -s src-tauri/resources/ventoy/Ventoy2Disk.exe
+          test -s src-tauri/resources/ventoy/plugin/ventoy/ventoy.json
+          ls -lh src-tauri/resources/netboot.xyz.iso src-tauri/resources/ventoy/Ventoy2Disk.exe
+
+      - name: Generate & Mount Real cidata.iso via Linux Kernel Loop + Joliet Check
+        env:
+          OSWITCH_CIDATA_OUT: /tmp/e2e_cidata.iso
+        run: |
+          # Compile-and-run ISO unit tests on Linux without requiring webkit2gtk desktop linking
+          rustc --edition 2021 -O -o /tmp/cidata_probe - << 'RUSTEOF'
+          mod unattended {
+              include!("src-tauri/src/unattended.rs");
+          }
+          fn main() {
+              let tmp = std::path::PathBuf::from("/tmp/oswitch_linux_cidata");
+              let _ = std::fs::remove_dir_all(&tmp);
+              unattended::stage_unattended_media(&tmp, "ubuntu", "subba", "pass'123", "oswitch-cloud").unwrap();
+              std::fs::copy(tmp.join("cidata.iso"), "/tmp/e2e_cidata.iso").unwrap();
+              println!("Generated cidata.iso successfully ({} bytes)", std::fs::metadata("/tmp/e2e_cidata.iso").unwrap().len());
+          }
+          RUSTEOF
+          /tmp/cidata_probe
+          isoinfo -d -i /tmp/e2e_cidata.iso
+          isoinfo -J -l -i /tmp/e2e_cidata.iso
+          sudo mkdir -p /mnt/cidata
+          sudo mount -o loop,ro /tmp/e2e_cidata.iso /mnt/cidata
+          ls -la /mnt/cidata
+          test -f /mnt/cidata/user-data
+          test -f /mnt/cidata/meta-data
+          test -f /mnt/cidata/autounattend.xml
+          test -f /mnt/cidata/ks.cfg
+          grep -q "#cloud-config" /mnt/cidata/user-data
+          sudo umount /mnt/cidata
+          echo "Linux kernel mounted & read Rust-generated Joliet cidata.iso cleanly!"
+
+      - name: Boot Bundled netboot.xyz.iso in OVMF UEFI QEMU
+        run: |
+          timeout 25s qemu-system-x86_64 \
+            -machine q35,accel=tcg \
+            -m 1024 \
+            -smp 2 \
+            -bios /usr/share/ovmf/OVMF.fd \
+            -cdrom src-tauri/resources/netboot.xyz.iso \
+            -boot d \
+            -display none \
+            -monitor unix:/tmp/qmon_netboot.sock,server,nowait \
+            -serial file:/tmp/netboot_serial.log &
+          QPID=$!
+          sleep 16
+          echo 'screendump /tmp/netboot_uefi.ppm' | socat - UNIX-CONNECT:/tmp/qmon_netboot.sock || true
+          sleep 2
+          kill -9 $QPID || true
+          test -s /tmp/netboot_uefi.ppm
+          convert /tmp/netboot_uefi.ppm netboot_uefi_boot.png
+          ls -lh netboot_uefi_boot.png /tmp/netboot_serial.log
+
+      - name: Boot Alpine Live ISO + Attached cidata.iso in OVMF UEFI QEMU
+        run: |
+          ALPINE_URL=$(jq -r '.alpine.isoUrl' catalog.json)
+          echo "Downloading Alpine ISO from $ALPINE_URL"
+          curl -fL --max-time 180 -o /tmp/alpine.iso "$ALPINE_URL"
+          qemu-img create -f qcow2 /tmp/alpine_disk.qcow2 8G
+          timeout 40s qemu-system-x86_64 \
+            -machine q35,accel=tcg \
+            -m 1536 \
+            -smp 2 \
+            -bios /usr/share/ovmf/OVMF.fd \
+            -drive file=/tmp/alpine_disk.qcow2,if=virtio,format=qcow2 \
+            -cdrom /tmp/alpine.iso \
+            -drive file=/tmp/e2e_cidata.iso,media=cdrom,readonly=on \
+            -boot d \
+            -display none \
+            -monitor unix:/tmp/qmon_alpine.sock,server,nowait \
+            -serial file:/tmp/alpine_serial.log &
+          QPID=$!
+          sleep 22
+          echo 'screendump /tmp/alpine_uefi.ppm' | socat - UNIX-CONNECT:/tmp/qmon_alpine.sock || true
+          sleep 2
+          kill -9 $QPID || true
+          test -s /tmp/alpine_uefi.ppm
+          convert /tmp/alpine_uefi.ppm alpine_uefi_boot.png
+          ls -lh alpine_uefi_boot.png /tmp/alpine_serial.log
+
+      - name: Audit All 101 OS Catalog URLs
+        run: |
+          node - << 'NODEEOF'
+          const fs = require('fs');
+          const { execSync } = require('child_process');
+          const catalog = JSON.parse(fs.readFileSync('catalog.json', 'utf8'));
+          let live = 0, dead = 0, locked = 0;
+          const deadList = [];
+          for (const [id, entry] of Object.entries(catalog)) {
+            if (entry.locked || !entry.isoUrl) { locked++; continue; }
+            try {
+              const code = execSync(`curl -sIL --max-time 8 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`, { encoding: 'utf8' }).trim();
+              const num = parseInt(code, 10);
+              if (num >= 200 && num < 400) live++;
+              else { dead++; deadList.push(`${id}: HTTP ${code}`); }
+            } catch (e) {
+              dead++; deadList.push(`${id}: ERR`);
+            }
+          }
+          console.log(`Catalog Audit -> Live: ${live}, Locked/Manual: ${locked}, Dead/Timeout: ${dead}`);
+          if (deadList.length) console.log('Dead/Timeout:', deadList.join(', '));
+          if (live < 75) process.exit(1);
+          NODEEOF
+
+      - name: Upload Cloud UEFI Boot Screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-uefi-boot-screenshots
+          path: |
+            netboot_uefi_boot.png
+            alpine_uefi_boot.png
+
+  windows-vhd-ventoy-e2e:
+    name: Windows Cloud E2E (Tests + Virtual USB VHD GPT + 9891 Tools Audit)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Frontend Dependencies, Build & Vitest
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+      - name: Run Full Rust Backend Unit & ISO Tests
+        working-directory: ./src-tauri
+        run: cargo test --verbose
+
+      - name: Audit 9,891 Tools Catalog & Spot-Check Winget Live Resolution
+        shell: powershell
+        run: |
+          $tools = Get-Content -Raw "public/tools-catalog.json" | ConvertFrom-Json
+          $names = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
+          $wingets = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
+          foreach ($t in $tools) {
+            if ([string]::IsNullOrWhiteSpace($t.name)) { throw "Empty tool name" }
+            if (-not $names.Add($t.name)) { throw "Duplicate tool name: $($t.name)" }
+            if ($t.wingetId) {
+              if (-not $wingets.Add($t.wingetId)) { throw "Duplicate wingetId: $($t.wingetId)" }
+              if ($t.wingetId -match '[^\x20-\x7E]') { throw "Non-ASCII wingetId: $($t.wingetId)" }
+            }
+          }
+          Write-Host "Tools Catalog Verified: $($tools.Count) unique clean tools (0 duplicates)."
+          winget source update --disable-interactivity | Out-Null
+          foreach ($id in @("Microsoft.VisualStudioCode", "Git.Git", "7zip.7zip", "VideoLAN.VLC", "Mozilla.Firefox")) {
+            winget show --id $id --exact --source winget --accept-source-agreements | Select-Object -First 4
+            if ($LASTEXITCODE -ne 0) { throw "Winget check failed for $id" }
+          }
+
+      - name: Virtual USB (.vhd) GPT Dual-Partition + Ventoy/GRUB Staging E2E
+        shell: powershell
+        run: |
+          $vhdPath = "$env:TEMP\oswitch_virtual_usb.vhd"
+          if (Test-Path $vhdPath) { Remove-Item $vhdPath -Force }
+          # Use diskpart to create & attach a 256MB virtual USB disk cleanly
+          $createScript = @(
+            "create vdisk file=`"$vhdPath`" maximum=256 type=expandable",
+            "select vdisk file=`"$vhdPath`"",
+            "attach vdisk",
+            "clean",
+            "convert gpt",
+            "create partition primary size=64",
+            "format fs=fat32 quick label=`"OSWITCH_EFI`"",
+            "assign letter=V",
+            "create partition primary",
+            "format fs=exfat quick label=`"OSWITCH_DATA`"",
+            "assign letter=W",
+            "exit"
+          ) -join "`r`n"
+          $createScript | Out-File "$env:TEMP\vhd_setup.txt" -Encoding ascii
+          diskpart /s "$env:TEMP\vhd_setup.txt"
+          if ($LASTEXITCODE -ne 0) { throw "diskpart virtual USB setup failed" }
+
+          New-Item -ItemType Directory -Path "V:\EFI\BOOT", "W:\oswitch_isos", "W:\ventoy" -Force | Out-Null
+          Copy-Item "src-tauri\resources\netboot.xyz.iso" "W:\oswitch_isos\netboot.xyz.iso" -Force
+          Copy-Item "src-tauri\resources\ventoy\plugin\ventoy\ventoy.json" "W:\ventoy\ventoy.json" -Force
+          "insmod part_gpt`ninsmod exfat`nmenuentry 'netboot.xyz' { echo ok }" | Set-Content "V:\EFI\BOOT\grub.cfg" -Encoding ascii
+
+          Write-Host "Staged files on Virtual USB:"
+          Get-ChildItem "V:\", "W:\" -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
+
+          if (-not (Test-Path "W:\oswitch_isos\netboot.xyz.iso")) { throw "Missing netboot.xyz.iso on virtual USB" }
+          if (-not (Test-Path "W:\ventoy\ventoy.json")) { throw "Missing ventoy.json on virtual USB" }
+          if (-not (Test-Path "V:\EFI\BOOT\grub.cfg")) { throw "Missing grub.cfg on virtual EFI partition" }
+
+          $detachScript = @(
+            "select vdisk file=`"$vhdPath`"",
+            "detach vdisk",
+            "exit"
+          ) -join "`r`n"
+          $detachScript | Out-File "$env:TEMP\vhd_detach.txt" -Encoding ascii
+          diskpart /s "$env:TEMP\vhd_detach.txt"
+          Remove-Item $vhdPath -Force -ErrorAction SilentlyContinue
+          Write-Host "Virtual USB GPT dual-partition + Ventoy/netboot staging E2E PASSED!"

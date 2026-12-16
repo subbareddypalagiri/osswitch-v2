@@ -40,7 +40,38 @@ fn test_multiboot_distro_detection_and_uefi_grub() {
 
 #[test]
 fn test_unattended_autounattend_generation() {
-    let xml = unattended::generate_autounattend_xml("subba", "pass123", "oswitch-box");
-    assert!(xml.contains("subba"));
+    let xml = unattended::generate_autounattend_xml("subba&test", "pass<123>", "oswitch-box");
+    assert!(xml.contains("subba&amp;test"));
+    assert!(xml.contains("pass&lt;123&gt;"));
     assert!(xml.contains("oswitch-box"));
+}
+
+#[test]
+fn test_cidata_iso_ecma119_and_joliet_structure() {
+    let tmp = std::env::temp_dir().join("oswitch_unit_cidata_test");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).unwrap();
+
+    let user_data_path = unattended::stage_unattended_media(&tmp, "ubuntu", "subba", "pass'123", "oswitch-vm")
+        .expect("stage_unattended_media must succeed");
+    assert!(user_data_path.exists());
+
+    let iso_path = tmp.join("cidata.iso");
+    assert!(iso_path.exists(), "cidata.iso must be generated");
+
+    if let Ok(export_path) = std::env::var("OSWITCH_CIDATA_OUT") {
+        let _ = std::fs::copy(&iso_path, export_path);
+    }
+
+    let bytes = std::fs::read(&iso_path).unwrap();
+    assert!(bytes.len() >= 26 * 2048);
+    // Sector 16: ECMA-119 PVD signature & volume ID
+    assert_eq!(&bytes[16 * 2048 + 1..16 * 2048 + 6], b"CD001");
+    assert_eq!(&bytes[16 * 2048 + 40..16 * 2048 + 46], b"cidata");
+    // Sector 17: Joliet SVD signature & UCS-2 Level 3 escape sequence (%/E)
+    assert_eq!(bytes[17 * 2048], 2);
+    assert_eq!(&bytes[17 * 2048 + 1..17 * 2048 + 6], b"CD001");
+    assert_eq!(&bytes[17 * 2048 + 88..17 * 2048 + 91], b"%/E");
+
+    let _ = std::fs::remove_dir_all(&tmp);
 }
