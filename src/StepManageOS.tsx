@@ -35,7 +35,8 @@ export default function StepManageOS({ onNext, onBack }: { onNext: () => void; o
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [confirmUninstallTarget, setConfirmUninstallTarget] = useState<{ id: string; name: string; partition: string } | null>(null);
 
-  const fetchOS = async () => {
+  const fetchOS = async (showSpinner = false) => {
+    if (showSpinner) setIsLoading(true);
     try {
       const list = await invoke<InstalledOS[]>("get_installed_os_list");
       setInstalledOSList(list);
@@ -48,9 +49,8 @@ export default function StepManageOS({ onNext, onBack }: { onNext: () => void; o
   };
 
   useEffect(() => {
-    setIsLoading(true);
-    fetchOS();
-    const timer = setInterval(fetchOS, 4000);
+    fetchOS(true);
+    const timer = setInterval(() => fetchOS(false), 6000);
     return () => clearInterval(timer);
   }, []);
 
@@ -124,7 +124,7 @@ export default function StepManageOS({ onNext, onBack }: { onNext: () => void; o
           
           <div className="flex items-center gap-3">
             <button
-              onClick={fetchOS}
+              onClick={() => fetchOS(true)}
               disabled={isLoading}
               className="p-2.5 rounded-xl bg-[#f0ebe1] dark:bg-white/5 hover:bg-[#e4ddce] dark:hover:bg-white/10 border border-[#ded3c4] dark:border-white/10 text-stone-700 dark:text-slate-300 transition-all flex items-center gap-2 text-xs font-medium"
               title="Refresh installed OS list"

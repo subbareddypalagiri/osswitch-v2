@@ -4,6 +4,9 @@ pub mod hardware_pci;
 pub mod multiboot_usb;
 pub mod unattended;
 
+#[cfg(test)]
+mod tests;
+
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
@@ -31,6 +34,7 @@ pub fn run() {
             engine::get_gemini_models,
             engine::run_safety_check,
             engine::backup_system,
+            engine::install_bundle,
             engine::install_packages,
             engine::search_winget,
             engine::get_sys_info,

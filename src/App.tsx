@@ -34,42 +34,27 @@ const NAV_SECTIONS = [
     ]
   },
   {
+    title: "INSTALL WIZARD",
+    items: [
+      { index: 2, label: "Choose OS", icon: Disc },
+      { index: 3, label: "Disk Partition", icon: HardDrive },
+      { index: 4, label: "Software Bundles", icon: Package },
+      { index: 5, label: "Tools Store", icon: InfinityIcon },
+      { index: 7, label: "Configure & Auth", icon: ShieldCheck },
+      { index: 8, label: "Run Console", icon: TerminalSquare }
+    ]
+  },
+  {
     title: "OS MANAGEMENT",
     items: [
-      { index: 2, label: "Install OS", icon: Disc },
       { index: 9, label: "Manage OS", icon: Cpu },
       { index: 10, label: "Multi-Boot USB", icon: Usb },
-      { index: 3, label: "Disk Partition", icon: HardDrive },
       { index: 6, label: "Boot Switcher", icon: Power }
-    ]
-  },
-  {
-    title: "APP STORE",
-    items: [
-      { index: 4, label: "Software Bundles", icon: Package },
-      { index: 5, label: "Infinite Store", icon: InfinityIcon }
-    ]
-  },
-  {
-    title: "EXECUTION",
-    items: [
-      { index: 7, label: "Permissions", icon: ShieldCheck },
-      { index: 8, label: "Run Console", icon: TerminalSquare }
     ]
   }
 ];
 
-const STEPS = [
-  "Welcome",
-  "System Scan",
-  "Choose OS",
-  "Disk Partition",
-  "Software Bundles",
-  "Infinite Store",
-  "Boot Switcher",
-  "Permissions",
-  "Run Console"
-];
+const WIZARD_ORDER = [0, 1, 2, 3, 4, 5, 7, 8];
 
 function App() {
   const [viewState, setViewState] = useState<"splash" | "onboarding" | "app">("splash");
@@ -90,7 +75,29 @@ function App() {
   // 0ms Latency Local Caching Engine
   const [catalog, setCatalog] = useState(() => {
     try {
-      localStorage.removeItem("oswitch_catalog_cache");
+      const cached = localStorage.getItem("oswitch_catalog_cache");
+      if (cached) {
+        const cloudData = JSON.parse(cached);
+        if (cloudData && typeof cloudData === "object" && !Array.isArray(cloudData)) {
+          return OS_CATALOG.map(entry => {
+            const cloud = cloudData[entry.id.replace(/-/g, "_")] || cloudData[entry.id];
+            if (cloud && typeof cloud === "object") {
+              const nextIso = (typeof cloud.isoUrl === "string" && cloud.isoUrl.trim() !== "") ? cloud.isoUrl : entry.isoUrl;
+              const nextEditions = entry.editions?.map((ed, idx) =>
+                idx === 0 && nextIso ? { ...ed, isoUrl: nextIso } : ed
+              );
+              return {
+                ...entry,
+                isoUrl: nextIso,
+                editions: nextEditions,
+                officialSite: typeof cloud.officialSite === "string" ? cloud.officialSite : entry.officialSite,
+                locked: typeof cloud.locked === "boolean" ? cloud.locked : entry.locked
+              };
+            }
+            return entry;
+          });
+        }
+      }
     } catch (e) {}
     return OS_CATALOG;
   });
@@ -114,56 +121,102 @@ function App() {
             const currentIds = new Set(prev.map(e => e.id));
             const newEntries: any[] = [];
             for (const key in cloudData) {
-                const normalizedId = key.replace("_", "-");
+                const normalizedId = key.replace(/_/g, "-");
                 if (!currentIds.has(normalizedId) && !currentIds.has(key)) {
                     newEntries.push({
                         id: normalizedId,
                         name: cloudData[key].name || "Unknown OS",
                         category: cloudData[key].category || "Other",
-                        isoUrl: cloudData[key].isoUrl || ""
+                        isoUrl: cloudData[key].isoUrl || "",
+                        officialSite: cloudData[key].officialSite,
+                        locked: !!cloudData[key].locked
                     });
                 }
             }
             return [...prev.map(entry => {
-          const normalizedId = entry.id.replace("-", "_");
-            const cloud = cloudData[normalizedId] || cloudData[entry.id];
-          if (cloud && typeof cloud === "object") {
-            return {
-              ...entry,
-              isoUrl: (typeof cloud.isoUrl === "string" && cloud.isoUrl.trim() !== "") ? cloud.isoUrl : entry.isoUrl,
-              officialSite: typeof cloud.officialSite === "string" ? cloud.officialSite : entry.officialSite
-            };
-          }
-          return entry;
+              const normalizedId = entry.id.replace(/-/g, "_");
+              const cloud = cloudData[normalizedId] || cloudData[entry.id];
+              if (cloud && typeof cloud === "object") {
+                const nextIso = (typeof cloud.isoUrl === "string" && cloud.isoUrl.trim() !== "") ? cloud.isoUrl : entry.isoUrl;
+                const nextEditions = entry.editions?.map((ed, idx) =>
+                  idx === 0 && nextIso ? { ...ed, isoUrl: nextIso } : ed
+                );
+                return {
+                  ...entry,
+                  isoUrl: nextIso,
+                  editions: nextEditions,
+                  officialSite: typeof cloud.officialSite === "string" ? cloud.officialSite : entry.officialSite,
+                  locked: typeof cloud.locked === "boolean" ? cloud.locked : entry.locked
+                };
+              }
+              return entry;
             }), ...newEntries];
         });
-        console.log("✅ [OSwitch] Cloud Edge CDN catalog synced to Local Cache.");
       })
       .catch(() => console.warn("⚠️ [OSwitch] Edge CDN unavailable, relying on Local Cache."));
   }, []);
 
+  const hasBaremetalIntent = selectedOS.some(id => (selectedIntents[id] || "micro_vm") === "baremetal_grub");
+
   const goNext = () => {
-    if (currentStep < STEPS.length - 1) setCurrentStep(prev => prev + 1);
+    const pos = WIZARD_ORDER.indexOf(currentStep);
+    if (pos === -1) {
+      setCurrentStep(0);
+      return;
+    }
+    let nextPos = pos + 1;
+    // Skip Disk Partition step unless user selected Bare-Metal Dual Boot
+    if (WIZARD_ORDER[nextPos] === 3 && !hasBaremetalIntent) {
+      nextPos += 1;
+    }
+    if (nextPos < WIZARD_ORDER.length) {
+      setCurrentStep(WIZARD_ORDER[nextPos]);
+    }
   };
 
   const isStepCompleted = (index: number) => {
     if (index === 2) return selectedOS.length > 0;
-    if (index === 3) return selectedOS.length > 0; // Disk Partition completed if OS selected
+    if (index === 3) return selectedOS.length > 0 && hasBaremetalIntent;
     if (index === 4) return selectedBundles.length > 0;
     if (index === 5) return selectedTools.length > 0;
     return false; 
   };
 
   const goBack = () => {
-    if (currentStep > 0) setCurrentStep(currentStep - 1);
+    const pos = WIZARD_ORDER.indexOf(currentStep);
+    if (pos <= 0) {
+      setCurrentStep(0);
+      return;
+    }
+    let prevPos = pos - 1;
+    if (WIZARD_ORDER[prevPos] === 3 && !hasBaremetalIntent) {
+      prevPos -= 1;
+    }
+    if (prevPos >= 0) {
+      setCurrentStep(WIZARD_ORDER[prevPos]);
+    }
   };
 
   if (viewState === "splash") {
-    return <SplashScreen onFinish={() => setViewState("onboarding")} />;
+    return (
+      <SplashScreen
+        onFinish={() => {
+          const seen = typeof window !== "undefined" && localStorage.getItem("oswitch_onboarded") === "1";
+          setViewState(seen ? "app" : "onboarding");
+        }}
+      />
+    );
   }
 
   if (viewState === "onboarding") {
-    return <Onboarding onFinish={() => setViewState("app")} />;
+    return (
+      <Onboarding
+        onFinish={() => {
+          try { localStorage.setItem("oswitch_onboarded", "1"); } catch {}
+          setViewState("app");
+        }}
+      />
+    );
   }
 
   // Content for the active step

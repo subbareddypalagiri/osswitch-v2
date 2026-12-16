@@ -16,28 +16,27 @@ interface UsbDrive {
 }
 
 interface UsbIsoItem {
-  filename: string;
+  file_name: string;
+  path: string;
   size_mb: number;
-  os_id: string;
-  display_name: string;
-  boot_category: string;
+  detected_distro: string;
+  glyph: string;
 }
 
 interface MultiBootStatus {
-  is_multiboot: boolean;
+  is_oswitch_multiboot: boolean;
   drive_letter: string;
-  label: string;
-  total_space_gb: number;
-  free_space_gb: number;
+  total_gb: number;
+  free_gb: number;
+  iso_count: number;
   isos: UsbIsoItem[];
 }
 
 interface MultiBootProgressEvent {
+  stage: string;
   percent: number;
-  bytes_copied: number;
-  total_bytes: number;
   speed_mbps: number;
-  status: string;
+  message: string;
 }
 
 interface StepMultiBootUSBProps {
@@ -59,6 +58,7 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
 
   // Add ISO modal/form state
   const [addIsoModalOpen, setAddIsoModalOpen] = useState(false);
+  const [addMode, setAddMode] = useState<"local" | "catalog">("catalog");
   const [selectedCatalogId, setSelectedCatalogId] = useState<string>("");
   const [manualIsoPath, setManualIsoPath] = useState<string>("");
   const [manualIsoName, setManualIsoName] = useState<string>("");
@@ -140,6 +140,13 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
   // Format USB as OSwitch MultiBoot Drive
   const handleFormatDrive = async () => {
     if (!selectedDriveLetter) return;
+    const targetDrive = drives.find(d => d.drive_letter === selectedDriveLetter);
+    const match = targetDrive?.device_id?.match(/(\d+)/);
+    const diskNumber = match ? parseInt(match[1], 10) : null;
+    if (diskNumber === null || Number.isNaN(diskNumber)) {
+      setErrorMessage("Could not determine physical USB disk number for formatting.");
+      return;
+    }
     try {
       setIsFormatting(true);
       setErrorMessage(null);
@@ -147,8 +154,8 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
       setFormatModalOpen(false);
 
       const msg = await invoke<string>("format_and_initialize_multiboot_usb", {
-        driveLetter: selectedDriveLetter,
-        driveLabel: "OSWITCH_DATA"
+        diskNumber,
+        driveLetter: selectedDriveLetter
       });
 
       setSuccessMessage(msg);
@@ -184,9 +191,49 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
     }
   };
 
-  // Copy ISO to MultiBoot USB
+  // Copy ISO (from Local Path OR 1-Click Cloud Catalog Download) to MultiBoot USB
   const handleAddIso = async () => {
-    if (!selectedDriveLetter || !manualIsoPath) {
+    if (!selectedDriveLetter) return;
+
+    if (addMode === "catalog") {
+      const catEntry = catalog.find(c => c.id === selectedCatalogId);
+      const isoUrl = catEntry?.editions?.[0]?.isoUrl || catEntry?.isoUrl || "";
+      if (!catEntry || !isoUrl) {
+        setErrorMessage("Selected OS requires a local ISO file. Please switch to 'Local ISO File' tab and browse it.");
+        return;
+      }
+      try {
+        setIsCopying(true);
+        setErrorMessage(null);
+        setSuccessMessage(null);
+        setAddIsoModalOpen(false);
+        setCopyProgress({
+          stage: `Downloading & Flashing ${catEntry.name}`,
+          percent: 15,
+          speed_mbps: 0,
+          message: `Downloading ${catEntry.name} and deploying to Multi-Boot USB (${selectedDriveLetter})...`
+        });
+
+        const msg = await invoke<string>("install_os", {
+          id: catEntry.id,
+          intent: "usb_installer",
+          isoUrl,
+          osSpace: 40,
+        });
+        setSuccessMessage(msg || `Successfully added ${catEntry.name} to Multi-Boot USB!`);
+        setSelectedCatalogId("");
+        await fetchStatus(selectedDriveLetter);
+      } catch (e: any) {
+        console.error("Catalog ISO deploy failed:", e);
+        setErrorMessage(e.toString());
+      } finally {
+        setIsCopying(false);
+        setCopyProgress(null);
+      }
+      return;
+    }
+
+    if (!manualIsoPath) {
       setErrorMessage("Please select a valid ISO file.");
       return;
     }
@@ -197,14 +244,9 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
       setSuccessMessage(null);
       setAddIsoModalOpen(false);
 
-      const osId = selectedCatalogId || "custom-linux";
-      const displayName = manualIsoName || manualIsoPath.split(/[\\/]/).pop() || "Custom OS";
-
       const msg = await invoke<string>("copy_iso_to_multiboot_usb", {
         sourceIsoPath: manualIsoPath,
-        targetDriveLetter: selectedDriveLetter,
-        osId,
-        displayName
+        driveLetter: selectedDriveLetter
       });
 
       setSuccessMessage(msg);
@@ -227,8 +269,8 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
     try {
       setErrorMessage(null);
       const msg = await invoke<string>("remove_iso_from_multiboot_usb", {
-        targetDriveLetter: selectedDriveLetter,
-        filename
+        isoFilename: filename,
+        driveLetter: selectedDriveLetter
       });
       setSuccessMessage(msg);
       await fetchStatus(selectedDriveLetter);
@@ -296,12 +338,12 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                 <Loader2 className="w-4 h-4 animate-spin text-amber-700 dark:text-blue-400" />
                 <span>
                   {isFormatting 
-                    ? "Formatting USB with GPT & Deploying GRUB2 Loopback EFI..." 
-                    : copyProgress?.status || "Writing ISO to Multi-Boot USB..."}
+                    ? "Formatting USB with GPT & Deploying Bootloader..." 
+                    : copyProgress?.message || copyProgress?.stage || "Writing ISO to Multi-Boot USB..."}
                 </span>
               </div>
               <span className="font-mono font-bold text-amber-800 dark:text-blue-400">
-                {isFormatting ? "Configuring EFI..." : `${(copyProgress?.percent || 0).toFixed(1)}%`}
+                {isFormatting ? "Configuring EFI..." : `${copyProgress?.percent || 0}%`}
               </span>
             </div>
 
@@ -315,10 +357,10 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
             {copyProgress && (
               <div className="flex items-center justify-between text-[11px] font-mono text-stone-500 dark:text-slate-400">
                 <span>
-                  {(copyProgress.bytes_copied / (1024 * 1024)).toFixed(1)} MB / {(copyProgress.total_bytes / (1024 * 1024)).toFixed(1)} MB
+                  {copyProgress.stage}
                 </span>
                 <span>
-                  Speed: {copyProgress.speed_mbps.toFixed(1)} MB/s
+                  Speed: {(copyProgress.speed_mbps || 0).toFixed(1)} MB/s
                 </span>
               </div>
             )}
@@ -394,7 +436,7 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                     Inspecting Drive {selectedDriveLetter} structure...
                   </span>
                 </div>
-              ) : status && status.is_multiboot ? (
+              ) : status && status.is_oswitch_multiboot ? (
                 /* Drive IS configured as Multi-Boot */
                 <div className="space-y-6">
                   {/* Status Banner */}
@@ -409,11 +451,11 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                             OSwitch Multi-Boot Master Active
                           </span>
                           <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 rounded-md font-bold">
-                            exFAT + GPT + EFI Loopback
+                            GPT • FAT32 ESP + exFAT
                           </span>
                         </div>
                         <p className="text-xs text-stone-500 dark:text-slate-400 font-mono mt-0.5">
-                          Drive {status.drive_letter} ({status.label}) • {status.isos.length} Operating System(s) Ready to Boot
+                          Drive {status.drive_letter} • {status.iso_count} Operating System(s) Ready to Boot
                         </p>
                       </div>
                     </div>
@@ -442,17 +484,17 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                   <div className="p-4 bg-[#fbf8f3] dark:bg-white/[0.02] border border-[#ebe3d5] dark:border-white/10 rounded-2xl space-y-2">
                     <div className="flex justify-between text-xs font-mono">
                       <span className="text-stone-600 dark:text-slate-400">
-                        Total Capacity: {status.total_space_gb.toFixed(1)} GB
+                        Total Capacity: {(status.total_gb || 0).toFixed(1)} GB
                       </span>
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        {status.free_space_gb.toFixed(1)} GB Available
+                        {(status.free_gb || 0).toFixed(1)} GB Available
                       </span>
                     </div>
                     <div className="w-full bg-stone-200 dark:bg-white/10 h-2 rounded-full overflow-hidden">
                       <div 
                         className="bg-amber-600 dark:bg-blue-500 h-full rounded-full transition-all duration-300"
                         style={{ 
-                          width: `${Math.min(100, Math.max(0, ((status.total_space_gb - status.free_space_gb) / (status.total_space_gb || 1)) * 100))}%` 
+                          width: `${Math.min(100, Math.max(0, (((status.total_gb || 0) - (status.free_gb || 0)) / (status.total_gb || 1)) * 100))}%` 
                         }}
                       />
                     </div>
@@ -466,7 +508,7 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                         Installed Operating Systems ({status.isos.length})
                       </h3>
                       <span className="text-[11px] text-stone-400 dark:text-slate-500">
-                        GRUB2 loopback auto-discovery active
+                        Boot Menu Auto-Discovery Active
                       </span>
                     </div>
 
@@ -477,7 +519,7 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                           No ISOs installed yet on this drive
                         </p>
                         <p className="text-[11px] text-stone-500 dark:text-slate-400">
-                          Click "Add OS Image" above to drop an Ubuntu, Arch, Kali, or custom ISO directly onto the drive.
+                          Click "Add OS Image" above to drop an Ubuntu, Arch, Kali, Windows, or Netboot ISO onto the drive.
                         </p>
                       </div>
                     ) : (
@@ -489,22 +531,22 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                           >
                             <div className="space-y-1">
                               <div className="flex items-center gap-2">
-                                <Disc className="w-4 h-4 text-amber-700 dark:text-blue-400" />
-                                <span className="font-bold text-xs text-stone-900 dark:text-white truncate max-w-[220px]" title={iso.display_name}>
-                                  {iso.display_name}
+                                <span className="text-base">{iso.glyph || "💿"}</span>
+                                <span className="font-bold text-xs text-stone-900 dark:text-white truncate max-w-[220px]" title={iso.file_name}>
+                                  {iso.file_name}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2 text-[11px] font-mono text-stone-500 dark:text-slate-400">
                                 <span>{(iso.size_mb / 1024).toFixed(2)} GB</span>
                                 <span>•</span>
                                 <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-white/10 text-stone-700 dark:text-stone-300">
-                                  {iso.boot_category}
+                                  {iso.detected_distro}
                                 </span>
                               </div>
                             </div>
 
                             <button
-                              onClick={() => handleRemoveIso(iso.filename)}
+                              onClick={() => handleRemoveIso(iso.file_name)}
                               disabled={isCopying}
                               className="p-2 text-stone-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-colors"
                               title="Delete ISO from USB"
@@ -568,9 +610,9 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
               <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-800 dark:text-amber-300 text-xs space-y-1">
                 <p className="font-bold">What will happen:</p>
                 <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
-                  <li>Creates a clean GPT partition layout</li>
-                  <li>Formats partition with exFAT labeled <code>OSWITCH_DATA</code></li>
-                  <li>Deploys standalone EFI loopback GRUB2 bootloader</li>
+                  <li>Deploys genuine <strong>Ventoy GPT + VTOYEFI Secure Boot</strong> (or Dual FAT32+exFAT)</li>
+                  <li>Pre-loads <strong>netboot.xyz (2.4 MB Pocket Cloud Boot List)</strong> for 50+ live internet OSes</li>
+                  <li>Supports &gt;4 GB Windows 11/10, Ubuntu, Arch, Kali &amp; Fedora ISOs out-of-the-box</li>
                 </ul>
               </div>
 
@@ -605,68 +647,81 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                     Add OS Image to Multi-Boot USB
                   </h4>
                   <p className="text-xs text-stone-500 dark:text-slate-400">
-                    Select an ISO from your PC or match against the 101+ catalog.
+                    Deploy any OS from OSwitch's catalog or pick a local ISO on your PC.
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3 pt-2">
-                <div>
-                  <label className="text-xs font-mono font-semibold text-stone-600 dark:text-slate-400 block mb-1">
-                    Select ISO File on PC
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={manualIsoPath}
-                      placeholder="Click Browse to select .iso file..."
-                      className="w-full bg-[#fbf8f3] dark:bg-white/5 border border-stone-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-stone-800 dark:text-stone-200 font-mono truncate"
-                    />
-                    <button
-                      onClick={handleBrowseLocalIso}
-                      className="px-4 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-white/10 dark:hover:bg-white/15 text-stone-800 dark:text-white text-xs font-semibold rounded-xl shrink-0 transition-colors"
-                    >
-                      Browse...
-                    </button>
-                  </div>
-                </div>
+              <div className="flex gap-2 p-1 rounded-xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setAddMode("catalog")}
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${addMode === "catalog" ? "bg-amber-800 dark:bg-blue-600 text-white shadow-sm" : "text-stone-600 dark:text-slate-300"}`}
+                >
+                  1-Click Download from OS Catalog
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddMode("local")}
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${addMode === "local" ? "bg-amber-800 dark:bg-blue-600 text-white shadow-sm" : "text-stone-600 dark:text-slate-300"}`}
+                >
+                  Local ISO File on PC
+                </button>
+              </div>
 
-                <div>
-                  <label className="text-xs font-mono font-semibold text-stone-600 dark:text-slate-400 block mb-1">
-                    Display Name in Boot Menu
-                  </label>
-                  <input
-                    type="text"
-                    value={manualIsoName}
-                    onChange={(e) => setManualIsoName(e.target.value)}
-                    placeholder="e.g. Ubuntu 24.04 LTS (Noble Numbat)"
-                    className="w-full bg-[#fbf8f3] dark:bg-white/5 border border-stone-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-stone-800 dark:text-stone-200"
-                  />
-                </div>
-
-                {catalog.length > 0 && (
+              <div className="space-y-3 pt-1">
+                {addMode === "catalog" ? (
                   <div>
                     <label className="text-xs font-mono font-semibold text-stone-600 dark:text-slate-400 block mb-1">
-                      Link with OS Catalog Profile (Optional)
+                      Select Operating System to Download & Flash
                     </label>
                     <select
                       value={selectedCatalogId}
-                      onChange={(e) => {
-                        setSelectedCatalogId(e.target.value);
-                        const match = catalog.find(c => c.id === e.target.value);
-                        if (match && !manualIsoName) {
-                          setManualIsoName(match.name);
-                        }
-                      }}
-                      className="w-full bg-[#fbf8f3] dark:bg-white/5 border border-stone-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-stone-800 dark:text-stone-200"
+                      onChange={(e) => setSelectedCatalogId(e.target.value)}
+                      className="w-full bg-[#fbf8f3] dark:bg-[#0e121d] border border-stone-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-stone-800 dark:text-stone-200"
                     >
-                      <option value="">-- Generic Loopback Linux --</option>
-                      {catalog.slice(0, 50).map(c => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
+                      <option value="">-- Choose an OS from Catalog ({catalog.length} available) --</option>
+                      {catalog.filter(c => !c.locked && (c.isoUrl || c.editions?.[0]?.isoUrl)).map(c => (
+                        <option key={c.id} value={c.id}>{c.name} ({c.category})</option>
                       ))}
                     </select>
                   </div>
+                ) : (
+                  <>
+                    <div>
+                      <label className="text-xs font-mono font-semibold text-stone-600 dark:text-slate-400 block mb-1">
+                        Select ISO File on PC
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          readOnly
+                          value={manualIsoPath}
+                          placeholder="Click Browse to select .iso file..."
+                          className="w-full bg-[#fbf8f3] dark:bg-white/5 border border-stone-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-stone-800 dark:text-stone-200 font-mono truncate"
+                        />
+                        <button
+                          onClick={handleBrowseLocalIso}
+                          className="px-4 py-2 bg-stone-100 hover:bg-stone-200 dark:bg-white/10 dark:hover:bg-white/15 text-stone-800 dark:text-white text-xs font-semibold rounded-xl shrink-0 transition-colors"
+                        >
+                          Browse...
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-mono font-semibold text-stone-600 dark:text-slate-400 block mb-1">
+                        Display Name in Boot Menu
+                      </label>
+                      <input
+                        type="text"
+                        value={manualIsoName}
+                        onChange={(e) => setManualIsoName(e.target.value)}
+                        placeholder="e.g. Ubuntu 24.04 LTS (Noble Numbat)"
+                        className="w-full bg-[#fbf8f3] dark:bg-white/5 border border-stone-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-stone-800 dark:text-stone-200"
+                      />
+                    </div>
+                  </>
                 )}
               </div>
 
@@ -679,14 +734,14 @@ export default function StepMultiBootUSB({ catalog = [] }: StepMultiBootUSBProps
                 </button>
                 <button
                   onClick={handleAddIso}
-                  disabled={!manualIsoPath}
+                  disabled={addMode === "catalog" ? !selectedCatalogId : !manualIsoPath}
                   className={`px-4 py-2 text-xs font-semibold rounded-xl text-white shadow-md transition-all flex items-center gap-1.5 ${
-                    manualIsoPath 
+                    (addMode === "catalog" ? selectedCatalogId : manualIsoPath)
                       ? 'bg-amber-800 hover:bg-amber-900 dark:bg-blue-600 dark:hover:bg-blue-500' 
                       : 'bg-stone-400 cursor-not-allowed'
                   }`}
                 >
-                  <Plus className="w-3.5 h-3.5" /> Flash to Multi-Boot USB
+                  <Plus className="w-3.5 h-3.5" /> {addMode === "catalog" ? "Download & Flash to USB" : "Flash to Multi-Boot USB"}
                 </button>
               </div>
             </div>

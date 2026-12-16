@@ -1,10 +1,12 @@
 import { useState, useEffect, memo, useRef } from "react";
-import { OS_LIST } from "./StepChooseOS";
+import { OS_CATALOG } from "./constants";
 import { OSLogo } from "./Logo";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn, Event } from "@tauri-apps/api/event";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { getPreFlightGuide } from "./preFlightGuides";
+import PreFlightNote from "./PreFlightNote";
 
 // Safety guard: Tauri APIs only work inside the desktop app, not in a browser
 const isTauri = () => typeof window !== 'undefined' && !!(window as any).__TAURI_INTERNALS__;
@@ -178,7 +180,9 @@ export default function StepInstall({
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // AI Integration States
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem("gemini_api_key") || "");
+  const [apiKey, setApiKey] = useState(() => {
+    try { return typeof window !== "undefined" && typeof window.localStorage?.getItem === "function" ? window.localStorage.getItem("gemini_api_key") || "" : ""; } catch { return ""; }
+  });
   const [modelsList, setModelsList] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
   const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
@@ -368,6 +372,7 @@ export default function StepInstall({
       setInstallStatus(prev => ({ ...prev, [id]: { status: "error", message: "Please open the OSwitch desktop app, not a browser. Tauri APIs are not available in browser mode." } }));
       return;
     }
+    let iso_url = "";
     try {
       setIsInstalling(true);
       setInstallStatus(prev => ({ ...prev, [id]: { status: "idle", message: "" } })); // clear previous
@@ -382,7 +387,7 @@ export default function StepInstall({
       const selectedEditionId = selectedEditions?.[id];
       const editionObj = catalogEntry?.editions?.find((e: any) => e.id === selectedEditionId) || (catalogEntry?.editions && catalogEntry.editions.length > 0 ? catalogEntry.editions[0] : null);
       const effectivePath = localIsoPath || localIsoPaths?.[id];
-      const iso_url = effectivePath || editionObj?.isoUrl || catalogEntry?.isoUrl || "";
+      iso_url = effectivePath || editionObj?.isoUrl || catalogEntry?.isoUrl || "";
       
       // Step 1: Install OS (Skip if tools_only)
       if (id !== "tools_only") {
@@ -466,7 +471,7 @@ export default function StepInstall({
         errMsg.includes("Forbidden") || 
         errMsg.includes("expired") || 
         errMsg.includes("session") || 
-        !catalog.find(o => o.id === id)?.isoUrl
+        !iso_url
       )) {
         const catalogEntry = catalog.find(o => o.id === id);
         const officialUrl = catalogEntry?.officialSite || "https://google.com/search?q=" + encodeURIComponent((catalogEntry?.name || id) + " download");
@@ -521,18 +526,19 @@ export default function StepInstall({
   }
 
   const getOSDetails = (osId: string) => {
-    const staticMeta = OS_LIST.find(o => o.id === osId);
-    const catalogMeta = catalog.find((o: any) => o.id === osId);
-    if (!staticMeta && !catalogMeta) return null;
-    const editions = (catalogMeta as any)?.editions;
+    const fallbackMeta = OS_CATALOG.find(o => o.id === osId);
+    const catalogMeta = catalog.find((o: any) => o.id === osId) || fallbackMeta;
+    if (!catalogMeta) return null;
+    const editions = (catalogMeta as any)?.editions || fallbackMeta?.editions;
     const selectedEditionId = selectedEditions?.[osId];
     const activeEdition = editions?.find((e: any) => e.id === selectedEditionId) || (editions && editions.length > 0 ? editions[0] : null);
     return {
       id: osId,
-      name: catalogMeta?.name || staticMeta?.name || osId,
-      sub: staticMeta?.sub || (catalogMeta as any)?.category || "",
-      glyph: staticMeta?.glyph || "📦",
-      locked: staticMeta?.locked || false,
+      name: catalogMeta?.name || osId,
+      sub: (catalogMeta as any)?.category || "Operating System",
+      glyph: "💿",
+      locked: !!(catalogMeta as any)?.locked,
+      officialSite: (catalogMeta as any)?.officialSite || fallbackMeta?.officialSite,
       editions: editions,
       activeEdition: activeEdition
     };
@@ -874,6 +880,22 @@ export default function StepInstall({
                 </button>
               </div>
             )}
+
+            {activeTab !== "tools_only" && activeOSDetails && !isInstalling && (
+              <div className="mb-4">
+                <PreFlightNote
+                  guide={getPreFlightGuide(
+                    activeOSDetails,
+                    selectedIntents[activeTab || ""] || "micro_vm",
+                    !!localIsoPaths?.[activeTab || ""]
+                  )}
+                  officialSite={activeOSDetails.officialSite}
+                  onPickLocalIso={handlePickLocalIsoForActive}
+                  showManualButtons={activeOSDetails.locked && !localIsoPaths?.[activeTab || ""]}
+                  compact
+                />
+              </div>
+            )}
             
             <button 
               className={`w-full py-3.5 rounded-xl font-bold flex justify-center items-center gap-2 transition-all mb-6 text-base tracking-wide
@@ -924,9 +946,13 @@ export default function StepInstall({
           </button>
           
           <button 
-            className={`font-semibold py-3 px-8 rounded-xl transition-all flex items-center gap-2 text-white ${isInstalling ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.4)]'}`}
+            className={`font-semibold py-3 px-8 rounded-xl transition-all flex items-center gap-2 text-white ${
+              isInstalling || !Object.values(installStatus).some(s => s?.status === "success")
+                ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                : 'bg-emerald-600 hover:bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.4)]'
+            }`}
             onClick={() => setShowSuccessModal(true)}
-            disabled={isInstalling}
+            disabled={isInstalling || !Object.values(installStatus).some(s => s?.status === "success")}
           >
             Finish <span>✓</span>
           </button>
@@ -1054,26 +1080,33 @@ export default function StepInstall({
             <div className="mb-4 p-3.5 rounded-xl bg-black/40 border border-white/10 relative z-10">
               <div className="text-[11px] uppercase tracking-wider font-mono text-slate-400 mb-2 flex justify-between items-center">
                 <span>7-Layer Pre-Flight Safety Matrix</span>
-                <span className="text-emerald-400 font-bold">{isCheckingSafety ? "Verifying..." : "Verified"}</span>
+                <span className={`font-bold ${isCheckingSafety ? "text-amber-400" : safetyCheck?.can_proceed === false ? "text-red-400" : "text-emerald-400"}`}>
+                  {isCheckingSafety ? "Verifying..." : safetyCheck?.can_proceed === false ? "Action Needed" : "Verified"}
+                </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px] font-medium">
                 <div className={`p-2 rounded-lg border ${safetyCheck?.ac_power_ok !== false ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-yellow-500/10 text-yellow-300 border-yellow-500/30'}`}>
                   <span>⚡ AC Power</span>
                   <div className="text-[10px] opacity-80">{safetyCheck?.ac_power_ok !== false ? "Safe" : "Low Batt"}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                <div className={`p-2 rounded-lg border ${safetyCheck?.bitlocker_active ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'}`}>
                   <span>🛡️ BitLocker</span>
-                  <div className="text-[10px] opacity-80">{safetyCheck?.bitlocker_active ? "Auto-Paused" : "Clean"}</div>
+                  <div className="text-[10px] opacity-80">{safetyCheck?.bitlocker_active ? "Active (Auto-Pause)" : "Clean"}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                <div className={`p-2 rounded-lg border ${(safetyCheck?.max_shrinkable_gb ?? 999) < osSpace ? 'bg-red-500/10 text-red-300 border-red-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'}`}>
                   <span>💾 Safe Shrink</span>
-                  <div className="text-[10px] opacity-80">{safetyCheck?.c_drive_free_gb ? `${safetyCheck.c_drive_free_gb} GB Free` : "Ready"}</div>
+                  <div className="text-[10px] opacity-80">{safetyCheck?.c_drive_free_gb ? `${safetyCheck.c_drive_free_gb} GB Free` : "Checked"}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                <div className={`p-2 rounded-lg border ${(safetyCheck?.esp_free_mb ?? 100) < 20 ? 'bg-red-500/10 text-red-300 border-red-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'}`}>
                   <span>⚙️ ESP Guard</span>
-                  <div className="text-[10px] opacity-80">{safetyCheck?.esp_free_mb ? `${safetyCheck.esp_free_mb} MB Free` : "Healthy"}</div>
+                  <div className="text-[10px] opacity-80">{safetyCheck?.esp_free_mb ? `${safetyCheck.esp_free_mb} MB Free` : "Checked"}</div>
                 </div>
               </div>
+              {safetyCheck?.messages && safetyCheck.messages.length > 0 && (
+                <div className="mt-2 pt-2 border-t border-white/10 text-[11px] font-mono text-amber-300 space-y-0.5">
+                  {safetyCheck.messages.map((m, i) => <div key={i}>• {m}</div>)}
+                </div>
+              )}
             </div>
 
             {/* 2-in-1 Features Card */}
@@ -1157,34 +1190,50 @@ export default function StepInstall({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 relative z-10">
               <div className="bg-black/40 rounded-xl p-4 border border-white/5 shadow-inner">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-green-400">✅</span>
-                  <h4 className="text-white font-bold text-sm">UEFI Firmware Ready</h4>
+                  <span className={safetyCheck?.esp_free_mb !== undefined && safetyCheck.esp_free_mb < 20 ? "text-red-400" : "text-green-400"}>
+                    {safetyCheck?.esp_free_mb !== undefined && safetyCheck.esp_free_mb < 20 ? "❌" : "✅"}
+                  </span>
+                  <h4 className="text-white font-bold text-sm">UEFI ESP Free Space</h4>
                 </div>
-                <p className="text-slate-400 text-xs pl-6">Modern boot architecture detected. Ready for BCD injection.</p>
+                <p className="text-slate-400 text-xs pl-6">
+                  {safetyCheck ? `${safetyCheck.esp_free_mb} MB available in EFI System Partition.` : "Checking EFI System Partition capacity..."}
+                </p>
               </div>
               
               <div className="bg-black/40 rounded-xl p-4 border border-white/5 shadow-inner">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-green-400">✅</span>
-                  <h4 className="text-white font-bold text-sm">BitLocker Auto-Suspend</h4>
+                  <span className={safetyCheck?.bitlocker_active ? "text-amber-400" : "text-green-400"}>
+                    {safetyCheck?.bitlocker_active ? "⚠️" : "✅"}
+                  </span>
+                  <h4 className="text-white font-bold text-sm">BitLocker Guard</h4>
                 </div>
-                <p className="text-slate-400 text-xs pl-6">PRO engine will pause encryption to prevent recovery lockouts.</p>
+                <p className="text-slate-400 text-xs pl-6">
+                  {safetyCheck?.bitlocker_active ? "BitLocker is ON — will auto-suspend for 1 reboot." : "BitLocker not locking C: drive."}
+                </p>
               </div>
 
               <div className="bg-black/40 rounded-xl p-4 border border-white/5 shadow-inner">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-green-400">✅</span>
-                  <h4 className="text-white font-bold text-sm">Smart WIM Splitting</h4>
+                  <span className={safetyCheck?.ac_power_ok === false ? "text-amber-400" : "text-green-400"}>
+                    {safetyCheck?.ac_power_ok === false ? "⚠️" : "✅"}
+                  </span>
+                  <h4 className="text-white font-bold text-sm">AC Power Check</h4>
                 </div>
-                <p className="text-slate-400 text-xs pl-6">Dynamic ISO chunking enabled. Bypassing FAT32 4GB limits.</p>
+                <p className="text-slate-400 text-xs pl-6">
+                  {safetyCheck?.ac_power_ok === false ? "Battery mode detected — plug in charger before continuing." : "AC / Safe battery power confirmed."}
+                </p>
               </div>
 
               <div className="bg-black/40 rounded-xl p-4 border border-white/5 shadow-inner">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-green-400">✅</span>
-                  <h4 className="text-white font-bold text-sm">Safe Partitioning</h4>
+                  <span className={(safetyCheck?.c_drive_free_gb ?? 999) < 15 ? "text-red-400" : "text-green-400"}>
+                    {(safetyCheck?.c_drive_free_gb ?? 999) < 15 ? "❌" : "✅"}
+                  </span>
+                  <h4 className="text-white font-bold text-sm">Host Disk Capacity</h4>
                 </div>
-                <p className="text-slate-400 text-xs pl-6">Using robocopy & diskpart. Personal data remains untouched.</p>
+                <p className="text-slate-400 text-xs pl-6">
+                  {safetyCheck ? `${safetyCheck.c_drive_free_gb} GB free on C: (BCD backup staged before edits).` : "Validating host drive space..."}
+                </p>
               </div>
             </div>
 

@@ -236,6 +236,42 @@ pub async fn pick_local_iso() -> Result<Option<LocalIsoMeta>, String> {
     }
 }
 
+pub fn get_qemu_ovmf_firmware(qemu_exe: Option<&Path>) -> Option<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(exe) = qemu_exe {
+        if let Some(parent) = exe.parent() {
+            dirs.push(parent.join("share").join("qemu"));
+            dirs.push(parent.to_path_buf());
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        dirs.push(PathBuf::from("C:\\Program Files\\qemu\\share"));
+        dirs.push(PathBuf::from("C:\\OSwitch\\bin\\qemu\\share"));
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        dirs.push(PathBuf::from("/usr/share/edk2/x64"));
+        dirs.push(PathBuf::from("/usr/share/OVMF"));
+        dirs.push(PathBuf::from("/usr/share/qemu"));
+    }
+    let names = [
+        "edk2-x86_64-code.fd",
+        "OVMF_CODE.fd",
+        "OVMF.fd",
+        "OVMF_CODE.4m.fd",
+    ];
+    for d in dirs {
+        for n in names {
+            let candidate = d.join(n);
+            if candidate.exists() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
 pub fn get_qemu_executable() -> Option<PathBuf> {
     #[cfg(target_os = "windows")]
     {
@@ -450,17 +486,14 @@ fn get_mirrors_for_os(id: &str, primary_url: &str) -> Vec<String> {
             mirrors.push("https://blackarch.org/blackarch/iso/blackarch-linux-slim-2023.05.01-x86_64.iso".into());
         },
         "kali" => {
-            mirrors.push("https://cdimage.kali.org/kali-images/current/kali-linux-2024.2-installer-amd64.iso".into());
-            mirrors.push("https://mirrors.ocf.berkeley.edu/kali-images/current/kali-linux-2024.2-installer-amd64.iso".into());
-            mirrors.push("https://mirror.clarkson.edu/kali-images/current/kali-linux-2024.2-installer-amd64.iso".into());
-            mirrors.push("https://archive.kali.org/kali-images/kali-2024.2/kali-linux-2024.2-installer-amd64.iso".into());
+            mirrors.push("https://cdimage.kali.org/current/".into());
+            mirrors.push("https://mirrors.ocf.berkeley.edu/kali-images/current/".into());
+            mirrors.push("https://mirror.clarkson.edu/kali-images/current/".into());
         },
         "ubuntu" => {
-            mirrors.push("https://releases.ubuntu.com/24.04/ubuntu-24.04.1-desktop-amd64.iso".into());
-            mirrors.push("https://mirror.math.princeton.edu/pub/ubuntu-iso/24.04.1/ubuntu-24.04.1-desktop-amd64.iso".into());
-            mirrors.push("https://mirrors.mit.edu/ubuntu-releases/24.04.1/ubuntu-24.04.1-desktop-amd64.iso".into());
-            mirrors.push("http://old-releases.ubuntu.com/releases/24.04.1/ubuntu-24.04.1-desktop-amd64.iso".into());
-            mirrors.push("http://old-releases.ubuntu.com/releases/24.04/ubuntu-24.04-desktop-amd64.iso".into());
+            mirrors.push("https://releases.ubuntu.com/24.04/".into());
+            mirrors.push("https://mirror.math.princeton.edu/pub/ubuntu-iso/24.04/".into());
+            mirrors.push("https://mirrors.mit.edu/ubuntu-releases/24.04/".into());
         },
         "arch" => {
             mirrors.push("https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso".into());
@@ -469,23 +502,27 @@ fn get_mirrors_for_os(id: &str, primary_url: &str) -> Vec<String> {
             mirrors.push("https://archive.archlinux.org/iso/latest/archlinux-x86_64.iso".into());
         },
         "debian" => {
-            mirrors.push("https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.6.0-amd64-netinst.iso".into());
-            mirrors.push("https://mirrors.kernel.org/debian-cd/current/amd64/iso-cd/debian-13.6.0-amd64-netinst.iso".into());
-            mirrors.push("https://cdimage.debian.org/cd-image-archive/12.6.0/amd64/iso-cd/debian-12.6.0-amd64-netinst.iso".into());
+            mirrors.push("https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/".into());
+            mirrors.push("https://mirrors.kernel.org/debian-cd/current/amd64/iso-cd/".into());
         },
         "fedora" => {
-            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/Fedora-Workstation-Live-x86_64-41-1.4.iso".into());
-            mirrors.push("https://mirrors.mit.edu/fedora/linux/releases/41/Workstation/x86_64/iso/Fedora-Workstation-Live-x86_64-41-1.4.iso".into());
-            mirrors.push("https://archives.fedoraproject.org/pub/archive/fedora/linux/releases/40/Workstation/x86_64/iso/Fedora-Workstation-Live-x86_64-40-1.14.iso".into());
+            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/".into());
+            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/40/Workstation/x86_64/iso/".into());
         },
         "mint" => {
-            mirrors.push("https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-cinnamon-64bit.iso".into());
-            mirrors.push("https://mirror.cs.uchicago.edu/linuxmint-images/stable/22/linuxmint-22-cinnamon-64bit.iso".into());
-            mirrors.push("https://mirrors.kernel.org/linuxmint-archive/stable/21.3/linuxmint-21.3-cinnamon-64bit.iso".into());
+            mirrors.push("https://mirrors.edge.kernel.org/linuxmint/stable/22/".into());
+            mirrors.push("https://mirror.cs.uchicago.edu/linuxmint-images/stable/22/".into());
         },
         "rocky" => {
-            mirrors.push("https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9.3-x86_64-dvd.iso".into());
-            mirrors.push("https://mirror.math.princeton.edu/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso".into());
+            mirrors.push("https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso".into());
+            mirrors.push("https://download.rockylinux.org/pub/rocky/9/isos/x86_64/".into());
+        },
+        "almalinux" => {
+            mirrors.push("https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-dvd.iso".into());
+            mirrors.push("https://repo.almalinux.org/almalinux/9/isos/x86_64/".into());
+        },
+        "parrot" => {
+            mirrors.push("https://deb.parrot.sh/parrot/iso/current/".into());
         },
         "almalinux" => {
             mirrors.push("https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9.3-x86_64-dvd.iso".into());
@@ -882,21 +919,27 @@ pub async fn safe_carve_unallocated_space(target_space_gb: u32) -> Result<String
     {
         let ps_script = format!(r#"
         $targetGb = {};
-        # 1. Neutralize Fast Startup / Hiberboot
+        $targetBytes = [uint64]$targetGb * 1073741824;
+        # 1. Neutralize Fast Startup / Hiberboot (prevents NTFS dirty-bit mounts on dual-boot)
         reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power" /v HiberbootEnabled /t REG_DWORD /d 0 /f 2>$null;
-        
-        # 2. Suspend BitLocker for 1 reboot
+
+        # 2. Check Windows Virtual Disk Service maximum safe shrinkable size BEFORE making changes
+        $part = Get-Partition -DriveLetter C -ErrorAction Stop;
+        $supported = Get-PartitionSupportedSize -DriveLetter C -ErrorAction Stop;
+        $maxShrinkBytes = $part.Size - $supported.SizeMin;
+        if ($maxShrinkBytes -lt $targetBytes) {{
+            $maxGb = [math]::Floor($maxShrinkBytes / 1073741824);
+            Write-Error "Cannot shrink C: by $targetGb GB safely due to unmovable system files. Maximum safe shrinkable space right now is $maxGb GB.";
+            exit 1;
+        }}
+
+        # 3. Suspend BitLocker for 1 reboot if active
         Suspend-BitLocker -MountPoint C: -RebootCount 1 -ErrorAction SilentlyContinue;
-        
-        # 3. Unmovable Files Optimizer: Clear hibernation file & VSS shadow copies so partition shrinks cleanly
-        powercfg -h off 2>$null;
-        vssadmin delete shadows /all /quiet 2>$null;
 
         # 4. Native Windows Shrink via Virtual Disk Service
-        $part = Get-Partition -DriveLetter C -ErrorAction Stop;
-        $newSizeBytes = $part.Size - ($targetGb * 1073741824);
+        $newSizeBytes = $part.Size - $targetBytes;
         Resize-Partition -DriveLetter C -Size $newSizeBytes -ErrorAction Stop;
-        
+
         "Successfully carved $targetGb GB clean unallocated space alongside Windows C:"
         "#, target_space_gb);
         
@@ -1036,10 +1079,7 @@ pub async fn install_os(
     let unatted_pass = password.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("oswitch123");
     let unatted_host = hostname.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("oswitch-workstation");
 
-    // Stage FAANG-Grade Zero-Touch Unattended Automation Media
-    let _ = crate::unattended::stage_unattended_media(&temp_dir, &id, unatted_user, unatted_pass, unatted_host);
-
-    // Pre-stage First-Logon Developer Suite bootstrap scripts
+    // Pre-stage First-Logon Developer Suite bootstrap scripts BEFORE building cidata.iso so scripts are embedded inside the guest ISO
     let default_pkgs = vec!["git".to_string(), "curl".to_string(), "wget".to_string(), "vscode".to_string(), "docker".to_string()];
     let dev_script_sh = generate_deterministic_installer_script(&id, &default_pkgs);
     let dev_script_bat = generate_deterministic_installer_script("windows", &default_pkgs);
@@ -1057,6 +1097,9 @@ pub async fn install_os(
         let _ = std::fs::write("/tmp/OSwitch_setup_dev_env.sh", &dev_script_sh);
         let _ = Command::new("chmod").args(["+x", "/tmp/OSwitch_setup_dev_env.sh"]).output().await;
     }
+
+    // Stage FAANG-Grade Zero-Touch Unattended Automation Media (with embedded guest dev scripts)
+    let _ = crate::unattended::stage_unattended_media(&temp_dir, &id, unatted_user, unatted_pass, unatted_host);
     
     // Pre-Flight Disk Capacity Guard: Ensure drive has enough free space before downloading/provisioning
     {
@@ -1107,12 +1150,21 @@ pub async fn install_os(
     }
 
     let client = reqwest::Client::builder()
-        .danger_accept_invalid_certs(true)
         .redirect(reqwest::redirect::Policy::limited(10))
         .tcp_keepalive(Some(std::time::Duration::from_secs(15)))
         .connect_timeout(std::time::Duration::from_secs(30))
         .read_timeout(std::time::Duration::from_secs(3600))
         .build().unwrap_or_default();
+
+    let is_mini_iso = id == "netboot"
+        || id == "kolibrios"
+        || id == "templeos"
+        || id == "freedos"
+        || id == "tinycore"
+        || iso_url.contains("netboot")
+        || iso_url.contains("bootonly")
+        || iso_url.contains("miniroot");
+    let min_iso_bytes: u64 = if is_mini_iso { 100_000 } else { 40_000_000 };
 
     // Determine if ISO is already 100% fully downloaded or provided locally
     let mut already_downloaded = false;
@@ -1133,8 +1185,8 @@ pub async fn install_os(
         if iso_path.exists() {
             if let Ok(meta) = std::fs::metadata(&iso_path) {
                 let local_len = meta.len();
-                // Auto-clean corrupted/cached HTML redirect files under 20MB
-                if local_len < 20_000_000 {
+                // Auto-clean corrupted/cached HTML redirect files below expected threshold
+                if local_len < min_iso_bytes {
                     let _ = std::fs::remove_file(&iso_path);
                 } else if iso_url.starts_with("http") {
                     // Verify against remote mirror Content-Length
@@ -1186,13 +1238,20 @@ pub async fn install_os(
             // Probe server for Content-Length and Range support
             let mut probe_res = client.head(&active_url).send().await;
 
-            // 🌟 SELF-HEALING RESOLVER: If mirror returns 404 (due to point-release or relocation), auto-resolve live ISO!
-            let is_not_found = match &probe_res {
-                Ok(r) => r.status() == reqwest::StatusCode::NOT_FOUND || r.status() == reqwest::StatusCode::FORBIDDEN,
+            // Directory index URLs OR 404/403/HTML responses trigger live directory ISO resolver
+            let is_html_or_dir = active_url.ends_with('/') || match &probe_res {
+                Ok(r) => {
+                    let status_bad = r.status() == reqwest::StatusCode::NOT_FOUND || r.status() == reqwest::StatusCode::FORBIDDEN;
+                    let is_html = r.headers().get(reqwest::header::CONTENT_TYPE)
+                        .and_then(|v| v.to_str().ok())
+                        .map(|ct| ct.contains("text/html"))
+                        .unwrap_or(false);
+                    status_bad || (is_html && !active_url.contains("sourceforge.net"))
+                },
                 Err(_) => true,
             };
 
-            if is_not_found {
+            if is_html_or_dir {
                 let _ = app.emit("command-output", Payload { 
                     message: format!("⚠️ Mirror returned 404 for {}. Activating Self-Healing Live Directory Resolver...\n", active_url) 
                 });
@@ -1521,7 +1580,7 @@ pub async fn install_os(
                 last_download_err = format!("Flush error: {}", e);
             }
 
-            if !stream_failed && downloaded >= 50_000_000 && (s_total_size == 0 || downloaded >= s_total_size) {
+            if !stream_failed && downloaded >= min_iso_bytes && (s_total_size == 0 || downloaded >= s_total_size) {
                 download_success = true;
                 break;
             }
@@ -1531,7 +1590,7 @@ pub async fn install_os(
             return Err(format!("ISO_DOWNLOAD_FAILED: All mirrors exhausted. Last error: {}", last_download_err));
         }
 
-        // Stage 3: Cryptographic Integrity Verification
+        // Stage 3: SHA-256 Digest Computation
         let _ = app.emit("download-telemetry", DownloadTelemetry {
             mbps: 0.0,
             downloaded_mb: (iso_path.metadata().map(|m| m.len()).unwrap_or(0) as f64) / (1024.0 * 1024.0),
@@ -1541,10 +1600,10 @@ pub async fn install_os(
             sha256: "".into(),
             is_accelerated: true,
             eta_seconds: 0,
-            stage: "Stage 3: Cryptographic & Integrity Guard".into(),
+            stage: "Stage 3: Computing SHA-256 Digest".into(),
             stage_index: 3,
         });
-        let _ = app.emit("install-progress", InstallProgress { i: 99, text: "🔒 Stage 3: Cryptographic Integrity Check...".into(), total: 100, done: false });
+        let _ = app.emit("install-progress", InstallProgress { i: 99, text: "🔒 Stage 3: Computing SHA-256 Checksum...".into(), total: 100, done: false });
 
         if let Ok(mut f) = tokio::fs::File::open(&iso_path).await {
             use sha2::{Sha256, Digest};
@@ -1556,13 +1615,13 @@ pub async fn install_os(
             }
             let hash_hex = format!("{:x}", hasher.finalize());
             let short_hash = if hash_hex.len() > 12 { &hash_hex[..12] } else { &hash_hex };
-            let _ = app.emit("command-output", Payload { message: format!("🟢 SHA256 Checksum Verified: {}\n", hash_hex) });
-            let _ = app.emit("install-progress", InstallProgress { i: 100, text: format!("🟢 ISO Verified 100% Safe (SHA256: {}...)", short_hash), total: 100, done: false });
+            let _ = app.emit("command-output", Payload { message: format!("🟢 SHA256 Digest Computed: {}\n", hash_hex) });
+            let _ = app.emit("install-progress", InstallProgress { i: 100, text: format!("🟢 ISO Ready (SHA256: {}...)", short_hash), total: 100, done: false });
         }
     }
     
-    // Strict Pre-VM Boot Check: Ensure ISO exists and size > 50MB before attempting to mount/boot
-    if iso_url.starts_with("http") && (!iso_path.exists() || std::fs::metadata(&iso_path).map(|m| m.len()).unwrap_or(0) < 50_000_000) {
+    // Strict Pre-VM Boot Check: Ensure ISO exists and meets minimum expected size
+    if iso_url.starts_with("http") && (!iso_path.exists() || std::fs::metadata(&iso_path).map(|m| m.len()).unwrap_or(0) < min_iso_bytes) {
         let size_mb = std::fs::metadata(&iso_path).map(|m| m.len() / 1024 / 1024).unwrap_or(0);
         return Err(format!("ISO file is incomplete (Downloaded: {} MB). Please allow the download to finish before launching VM.", size_mb));
     }
@@ -1620,51 +1679,75 @@ pub async fn install_os(
                 micro_exe = get_qemu_executable();
             }
 
+            let disk_gb = os_space.unwrap_or(40).clamp(20, 120) as u64;
             let micro_disk = temp_dir.join(format!("OSwitch_{}_micro.raw", id));
             if !micro_disk.exists() {
                 if let Ok(f) = std::fs::File::create(&micro_disk) {
-                    let _ = f.set_len(40 * 1024 * 1024 * 1024); // 40GB sparse virtual disk
-                }
-                #[cfg(target_os = "windows")]
-                {
-                    let _ = create_silent_cmd("fsutil")
-                        .args(["sparse", "setflag", &micro_disk.to_string_lossy()])
-                        .output()
-                        .await;
+                    drop(f);
+                    #[cfg(target_os = "windows")]
+                    {
+                        let _ = create_silent_cmd("fsutil")
+                            .args(["sparse", "setflag", &micro_disk.to_string_lossy()])
+                            .output()
+                            .await;
+                    }
+                    if let Ok(f2) = std::fs::OpenOptions::new().write(true).open(&micro_disk) {
+                        let _ = f2.set_len(disk_gb * 1024 * 1024 * 1024);
+                    }
                 }
             }
 
             // Save micro-vm descriptor for Manage OS and instant 1-click reboot
             let microvm_json = temp_dir.join(format!("OSwitch_{}.microvm.json", id));
+            let is_windows_guest = id.to_lowercase().contains("win");
             let meta = serde_json::json!({
                 "id": id,
                 "name": display_name,
                 "iso_path": iso_path.to_string_lossy(),
                 "disk_path": micro_disk.to_string_lossy(),
                 "engine": "standalone_micro_vm",
-                "ram_mb": 3072,
-                "cpus": 2
+                "ram_mb": if is_windows_guest { 4096 } else { 3072 },
+                "cpus": 2,
+                "storage_bus": if is_windows_guest { "ahci" } else { "virtio" }
             });
             let _ = tokio::fs::write(&microvm_json, meta.to_string()).await;
 
             // Spawn Standalone Micro-Engine detached in Win32
             let cidata_iso = temp_dir.join("cidata.iso");
+            let ram_str = if is_windows_guest { "4096" } else { "3072" };
+            let drive_args: Vec<String> = if is_windows_guest {
+                vec![
+                    "-device".into(), "ahci,id=ahci".into(),
+                    "-drive".into(), format!("file={},format=raw,if=none,id=disk0", micro_disk.display()),
+                    "-device".into(), "ide-hd,drive=disk0,bus=ahci.0".into(),
+                ]
+            } else {
+                vec![
+                    "-drive".into(), format!("file={},format=raw,if=virtio", micro_disk.display()),
+                ]
+            };
             #[cfg(target_os = "windows")]
             {
-                let exe_str = micro_exe
-                    .map(|p| p.to_string_lossy().to_string())
-                    .unwrap_or_else(|| "qemu-system-x86_64.exe".to_string());
+                let exe_path = micro_exe
+                    .ok_or_else(|| "QEMU micro-engine executable not found. Please install QEMU (SoftwareFreedomConservancy.QEMU) or check network access.".to_string())?;
+                let ovmf = if is_windows_guest { get_qemu_ovmf_firmware(Some(&exe_path)) } else { None };
+                let exe_str = exe_path.to_string_lossy().to_string();
 
                 let mut q_args = vec![
                     "/c".to_string(), "start".to_string(), "".to_string(),
                     exe_str,
-                    "-m".to_string(), "3072".to_string(),
+                    "-m".to_string(), ram_str.to_string(),
                     "-smp".to_string(), "2".to_string(),
-                    "-accel".to_string(), "whpx,kernel-irqchip=off".to_string(),
-                    "-accel".to_string(), "tcg".to_string(),
-                    "-drive".to_string(), format!("file={},format=raw,if=virtio", micro_disk.display()),
-                    "-cdrom".to_string(), iso_path.to_string_lossy().to_string(),
+                    "-accel".to_string(), "whpx,kernel-irqchip=off:tcg".to_string(),
                 ];
+                if let Some(fw) = ovmf {
+                    q_args.push("-drive".into());
+                    q_args.push(format!("if=pflash,format=raw,readonly=on,file={}", fw.display()));
+                }
+                q_args.extend(drive_args.clone());
+                q_args.extend([
+                    "-cdrom".to_string(), iso_path.to_string_lossy().to_string(),
+                ]);
                 if cidata_iso.exists() {
                     q_args.push("-drive".to_string());
                     q_args.push(format!("file={},media=cdrom,readonly=on", cidata_iso.display()));
@@ -1677,19 +1760,22 @@ pub async fn install_os(
                     "-name".to_string(), format!("OSwitch Standalone Micro-Engine - {}", display_name),
                 ]);
 
-                let _ = std::process::Command::new("cmd")
+                std::process::Command::new("cmd")
                     .args(&q_args)
-                    .spawn();
+                    .spawn()
+                    .map_err(|e| format!("Failed to spawn QEMU micro-engine: {}", e))?;
             }
             #[cfg(not(target_os = "windows"))]
             {
                 let mut q_args = vec![
-                    "-m".to_string(), "3072".to_string(),
+                    "-m".to_string(), ram_str.to_string(),
                     "-smp".to_string(), "2".to_string(),
                     "-enable-kvm".to_string(),
-                    "-drive".to_string(), format!("file={},format=raw,if=virtio", micro_disk.display()),
-                    "-cdrom".to_string(), iso_path.to_string_lossy().to_string(),
                 ];
+                q_args.extend(drive_args);
+                q_args.extend([
+                    "-cdrom".to_string(), iso_path.to_string_lossy().to_string(),
+                ]);
                 if cidata_iso.exists() {
                     q_args.push("-drive".to_string());
                     q_args.push(format!("file={},media=cdrom,readonly=on", cidata_iso.display()));
@@ -1702,9 +1788,10 @@ pub async fn install_os(
                     "-name".to_string(), format!("OSwitch Standalone Micro-Engine - {}", display_name),
                 ]);
 
-                let _ = Command::new("qemu-system-x86_64")
+                Command::new("qemu-system-x86_64")
                     .args(&q_args)
-                    .spawn();
+                    .spawn()
+                    .map_err(|e| format!("Failed to spawn qemu-system-x86_64: {}", e))?;
             }
 
             let _ = app.emit("download-telemetry", DownloadTelemetry {
@@ -1748,9 +1835,30 @@ pub async fn install_os(
             let _ = app.emit("install-progress", InstallProgress { i: 2, text: "⚙️ Stage 4: Provisioning VirtualBox VM...".into(), total: 3, done: false });
             let vm_name = format!("OSwitch-{}-VM", id);
             let vdi_path = temp_dir.join(format!("OSwitch_{}.vdi", id));
-            let ostype = if id.contains("win") { "Windows10_64" } else { "Linux26_64" };
-            let disk_size_mb = os_space.unwrap_or(30) * 1024;
-            
+            let cidata_iso = temp_dir.join("cidata.iso");
+            let id_lower = id.to_lowercase();
+            let ostype = if id_lower.contains("win11") || id_lower.contains("win") {
+                "Windows11_64"
+            } else if id_lower.contains("ubuntu") || id_lower.contains("mint") || id_lower.contains("pop") {
+                "Ubuntu_64"
+            } else if id_lower.contains("debian") || id_lower.contains("kali") {
+                "Debian_64"
+            } else if id_lower.contains("fedora") || id_lower.contains("rhel") || id_lower.contains("rocky") {
+                "Fedora_64"
+            } else if id_lower.contains("arch") || id_lower.contains("manjaro") {
+                "ArchLinux_64"
+            } else {
+                "Linux_64"
+            };
+            let is_win_vm = id_lower.contains("win");
+            let disk_size_mb = os_space.unwrap_or(40).clamp(20, 200) * 1024;
+            let cidata_attach = if cidata_iso.exists() {
+                format!("& $vbox storageattach $vm --storagectl 'SATA' --port 2 --device 0 --type dvddrive --medium '{}';", cidata_iso.display())
+            } else {
+                String::new()
+            };
+            let efi_tpm_flags = if is_win_vm { "--firmware efi --tpm-type 2.0 --chipset ich9" } else { "--firmware efi" };
+
             #[cfg(target_os = "windows")]
             {
                 let ps_script = format!(
@@ -1758,24 +1866,34 @@ pub async fn install_os(
                     $vm = '{}';\n\
                     $vdi = '{}';\n\
                     $iso = '{}';\n\
-                    Stop-Process -Name 'VirtualBoxVM' -Force -ErrorAction SilentlyContinue;\n\
-                    Start-Sleep -Seconds 1;\n\
                     & $vbox controlvm $vm poweroff 2>$null;\n\
                     & $vbox unregistervm $vm --delete 2>$null;\n\
                     & $vbox closemedium disk $vdi --delete 2>$null;\n\
                     if (Test-Path $vdi) {{ Remove-Item $vdi -Force -ErrorAction SilentlyContinue; }}\n\
                     & $vbox createvm --name $vm --ostype '{}' --register;\n\
-                    & $vbox modifyvm $vm --memory 4096 --cpus 2 --vram 128;\n\
+                    if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}\n\
+                    & $vbox modifyvm $vm --memory 4096 --cpus 2 --vram 128 {};\n\
                     & $vbox storagectl $vm --name 'SATA' --add sata --controller IntelAhci;\n\
                     & $vbox createmedium disk --filename $vdi --size {};\n\
                     & $vbox storageattach $vm --storagectl 'SATA' --port 0 --device 0 --type hdd --medium $vdi;\n\
                     & $vbox storageattach $vm --storagectl 'SATA' --port 1 --device 0 --type dvddrive --medium $iso;\n\
+                    {}\n\
                     & $vbox unattended install $vm --iso $iso --user '{}' --password '{}' --full-user-name '{}' --hostname '{}' 2>$null;\n\
-                    & $vbox startvm $vm;",
-                    vm_name, vdi_path.display(), iso_path.display(), ostype, disk_size_mb,
+                    & $vbox startvm $vm;\n\
+                    exit $LASTEXITCODE;",
+                    vm_name, vdi_path.display(), iso_path.display(), ostype, efi_tpm_flags, disk_size_mb,
+                    cidata_attach,
                     unatted_user, unatted_pass, unatted_user, unatted_host
                 );
-                let _ = create_silent_powershell().args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_script]).output().await;
+                let out = create_silent_powershell()
+                    .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_script])
+                    .output()
+                    .await
+                    .map_err(|e| format!("Failed launching VirtualBox PowerShell orchestrator: {}", e))?;
+                if !out.status.success() {
+                    let err = String::from_utf8_lossy(&out.stderr);
+                    return Err(format!("VirtualBox VM provisioning failed: {}", err.trim()));
+                }
             }
 
             #[cfg(not(target_os = "windows"))]
@@ -1881,14 +1999,17 @@ pub async fn install_os(
 
             if !vmdk_flat_path.exists() {
                 if let Ok(file) = std::fs::File::create(&vmdk_flat_path) {
-                    let _ = file.set_len(40 * 1024 * 1024 * 1024); // 40GB virtual disk
-                }
-                #[cfg(target_os = "windows")]
-                {
-                    let _ = create_silent_cmd("fsutil")
-                        .args(["sparse", "setflag", &vmdk_flat_path.to_string_lossy()])
-                        .output()
-                        .await;
+                    drop(file);
+                    #[cfg(target_os = "windows")]
+                    {
+                        let _ = create_silent_cmd("fsutil")
+                            .args(["sparse", "setflag", &vmdk_flat_path.to_string_lossy()])
+                            .output()
+                            .await;
+                    }
+                    if let Ok(f2) = std::fs::OpenOptions::new().write(true).open(&vmdk_flat_path) {
+                        let _ = f2.set_len(40 * 1024 * 1024 * 1024);
+                    }
                 }
             }
 
@@ -1941,6 +2062,25 @@ pub async fn install_os(
             let user_data_b64 = base64_encode(user_data.as_bytes());
             let meta_data_b64 = base64_encode(meta_data.as_bytes());
 
+            let disk_bus_vmx = if id.contains("win") {
+                format!(
+                    "firmware = \"efi\"\n\
+                    sata0:2.present = \"TRUE\"\n\
+                    sata0:2.fileName = \"{}\"\n\
+                    sata0:2.deviceType = \"sata-hardDisk\"\n",
+                    vmdk_path.display()
+                )
+            } else {
+                format!(
+                    "scsi0.present = \"TRUE\"\n\
+                    scsi0.virtualDev = \"lsilogic\"\n\
+                    scsi0:0.present = \"TRUE\"\n\
+                    scsi0:0.fileName = \"{}\"\n\
+                    scsi0:0.deviceType = \"scsi-hardDisk\"\n",
+                    vmdk_path.display()
+                )
+            };
+
             let vmx_content = format!(
                 ".encoding = \"UTF-8\"\n\
                 config.version = \"8\"\n\
@@ -1949,11 +2089,7 @@ pub async fn install_os(
                 guestOS = \"{}\"\n\
                 memsize = \"4096\"\n\
                 numvcpus = \"2\"\n\
-                scsi0.present = \"TRUE\"\n\
-                scsi0.virtualDev = \"lsilogic\"\n\
-                scsi0:0.present = \"TRUE\"\n\
-                scsi0:0.fileName = \"{}\"\n\
-                scsi0:0.deviceType = \"scsi-hardDisk\"\n\
+                {}\
                 sata0.present = \"TRUE\"\n\
                 sata0:0.present = \"TRUE\"\n\
                 sata0:0.fileName = \"{}\"\n\
@@ -1975,12 +2111,11 @@ pub async fn install_os(
                 guestinfo.metadata = \"{}\"\n\
                 guestinfo.metadata.encoding = \"base64\"\n\
                 guestinfo.oswitch.username = \"{}\"\n\
-                guestinfo.oswitch.password = \"{}\"\n\
                 guestinfo.oswitch.hostname = \"{}\"\n",
-                id, vmware_guest_os, vmdk_path.display(), iso_path.display(),
+                id, vmware_guest_os, disk_bus_vmx, iso_path.display(),
                 cidata_vmx,
                 user_data_b64, meta_data_b64,
-                unatted_user, unatted_pass, unatted_host
+                unatted_user, unatted_host
             );
             let _ = tokio::fs::write(&vmx_path, vmx_content).await;
             
@@ -2052,19 +2187,19 @@ pub async fn install_os(
                 message: format!("⚡ Partitioning USB Flash Device (PhysicalDrive{} / {}) with GPT + exFAT persistent storage...\n", disk_number_u32, target_drive_letter) 
             });
 
-            // 1. Format USB with GPT layout & exFAT partition
-            let _ = crate::multiboot_usb::format_and_initialize_multiboot_usb(
+            // 1. Format USB with Ventoy / Dual-Partition GPT layout
+            crate::multiboot_usb::format_and_initialize_multiboot_usb(
                 app.clone(),
                 disk_number_u32,
                 target_drive_letter.clone()
-            ).await;
+            ).await?;
 
             // 2. Transfer ISO into oswitch_isos folder
-            let _ = crate::multiboot_usb::copy_iso_to_multiboot_usb(
+            crate::multiboot_usb::copy_iso_to_multiboot_usb(
                 app.clone(),
                 iso_path.to_string_lossy().to_string(),
                 target_drive_letter.clone()
-            ).await;
+            ).await?;
 
             // 3. Inject universal unattended answers onto writable partition
             let usb_clean = format!("{}:\\", target_drive_letter.trim_end_matches([':', '\\', '/']));
@@ -2094,6 +2229,8 @@ pub async fn install_os(
         }
 
         // 🌟 NATIVE HIGH-SPEED RAW DD SECTOR FLASHER
+        let target_path = device_id.clone();
+
         // 1. Clean & Dismount USB partitions to prevent volume-lock collisions
         #[cfg(target_os = "windows")]
         {
@@ -2118,7 +2255,6 @@ pub async fn install_os(
 
         // 2. Stream Raw ISO bytes directly to physical drive using native Win32 FileStream in 4MB blocks
         let mut flash_success = false;
-        let target_path = device_id.clone();
         let mut flash_error_msg = String::new();
         
         let mut raw_disk_opt = std::fs::OpenOptions::new();
@@ -2205,8 +2341,11 @@ pub async fn install_os(
                 }
                 if rufus_path.exists() {
                     let _ = app.emit("command-output", Payload { message: "ℹ️ Launching Rufus: Please select 'Write in DD Image mode' for 100% genuine sector copy.\n".into() });
-                    let _ = create_silent_powershell().args(["-NoProfile", "-NonInteractive", "-Command", &format!("Start-Process '{}' -ArgumentList '-i \"{}\"' -Wait", rufus_path.display(), iso_path.display())]).output().await;
-                    flash_success = true;
+                    if let Ok(r_out) = create_silent_powershell().args(["-NoProfile", "-NonInteractive", "-Command", &format!("$p = Start-Process '{}' -ArgumentList '-i \"{}\"' -Wait -PassThru; exit $p.ExitCode", rufus_path.display(), iso_path.display())]).output().await {
+                        if r_out.status.success() {
+                            flash_success = true;
+                        }
+                    }
                 }
             }
 
@@ -2383,41 +2522,61 @@ menuentry \"OSwitch - Arch/Fedora (Fallback)\" {{\n\
                 $name = '{display_name}';\n\
                 $isoName = \"$id.iso\";\n\
                 $targetIsoPath = '{iso_path}';\n\
-                mountvol S: /S 2>$null;\n\
-                if (Test-Path 'S:\\') {{\n\
-                    New-Item -ItemType Directory -Force -Path 'S:\\EFI\\OSwitch' | Out-Null;\n\
+                $espLetter = $null;\n\
+                foreach ($cand in @('Z','Y','X','W','V','U','T','S','R','Q','P','O','N','M')) {{\n\
+                    if (-not (Test-Path \"$($cand):\\\")) {{ $espLetter = $cand; break; }}\n\
+                }}\n\
+                if (-not $espLetter) {{ Write-Error 'No free drive letter available to mount EFI System Partition.'; exit 1; }}\n\
+                $espDrive = \"$($espLetter):\\\";\n\
+                mountvol \"$($espLetter):\" /S 2>$null;\n\
+                if (Test-Path $espDrive) {{\n\
+                    $oswitchEfiDir = \"$($espDrive)EFI\\OSwitch\";\n\
+                    New-Item -ItemType Directory -Force -Path $oswitchEfiDir | Out-Null;\n\
                     $grubCfg = @\"\n\
 set timeout=10\n\
 set default=0\n\
-insmod gpt\n\
+insmod part_gpt\n\
+insmod fat\n\
+insmod exfat\n\
 insmod ntfs\n\
+insmod iso9660\n\
 insmod loopback\n\
 \n\
 {grub_entries}\n\
 \"@;\n\
-                    Set-Content -Path 'S:\\EFI\\OSwitch\\grub.cfg' -Value $grubCfg -Force;\n\
+                    Set-Content -Path \"$oswitchEfiDir\\grub.cfg\" -Value $grubCfg -Force;\n\
+                    $bootGrubDir = \"$($espDrive)boot\\grub\";\n\
+                    if (-not (Test-Path \"$bootGrubDir\\grub.cfg\")) {{\n\
+                        New-Item -ItemType Directory -Force -Path $bootGrubDir | Out-Null;\n\
+                        Set-Content -Path \"$bootGrubDir\\grub.cfg\" -Value $grubCfg -Force;\n\
+                    }}\n\
                     $extractedEfi = $false;\n\
                     try {{\n\
                         $m = Mount-DiskImage -ImagePath $targetIsoPath -PassThru -ErrorAction SilentlyContinue;\n\
                         $vol = ($m | Get-Volume -ErrorAction SilentlyContinue).DriveLetter;\n\
                         if ($vol) {{\n\
                             $cEfi = \"$($vol):\\EFI\\BOOT\";\n\
-                            if (Test-Path \"$cEfi\\BOOTX64.EFI\") {{ Copy-Item \"$cEfi\\BOOTX64.EFI\" 'S:\\EFI\\OSwitch\\bootx64.efi' -Force; $extractedEfi = $true; }}\n\
-                            if (Test-Path \"$cEfi\\grubx64.efi\") {{ Copy-Item \"$cEfi\\grubx64.efi\" 'S:\\EFI\\OSwitch\\grubx64.efi' -Force; }}\n\
-                            if (Test-Path \"$cEfi\\mmx64.efi\") {{ Copy-Item \"$cEfi\\mmx64.efi\" 'S:\\EFI\\OSwitch\\mmx64.efi' -Force; }}\n\
+                            if (Test-Path \"$cEfi\\BOOTX64.EFI\") {{ Copy-Item \"$cEfi\\BOOTX64.EFI\" \"$oswitchEfiDir\\bootx64.efi\" -Force; $extractedEfi = $true; }}\n\
+                            if (Test-Path \"$cEfi\\grubx64.efi\") {{ Copy-Item \"$cEfi\\grubx64.efi\" \"$oswitchEfiDir\\grubx64.efi\" -Force; }}\n\
+                            if (Test-Path \"$cEfi\\mmx64.efi\") {{ Copy-Item \"$cEfi\\mmx64.efi\" \"$oswitchEfiDir\\mmx64.efi\" -Force; }}\n\
                             if (-not $extractedEfi) {{\n\
                                 Get-ChildItem -Path \"$($vol):\\EFI\" -Filter \"*.efi\" -Recurse -ErrorAction SilentlyContinue | ForEach-Object {{\n\
-                                    Copy-Item $_.FullName 'S:\\EFI\\OSwitch\\' -Force;\n\
+                                    Copy-Item $_.FullName \"$oswitchEfiDir\\\" -Force;\n\
                                     if ($_.Name -like '*bootx64*' -or $_.Name -like '*grub*') {{ $extractedEfi = $true; }}\n\
                                 }}\n\
                             }}\n\
                         }}\n\
                         Dismount-DiskImage -ImagePath $targetIsoPath -ErrorAction SilentlyContinue | Out-Null;\n\
                     }} catch {{}}\n\
-                    if (-not $extractedEfi -and (Test-Path 'S:\\EFI\\Boot\\bootx64.efi')) {{\n\
-                        Copy-Item -Path 'S:\\EFI\\Boot\\bootx64.efi' -Destination 'S:\\EFI\\OSwitch\\bootx64.efi' -Force;\n\
+                    if (-not $extractedEfi) {{\n\
+                        mountvol \"$($espLetter):\" /D 2>$null;\n\
+                        Write-Error 'Failed to extract UEFI bootloader from ISO for Bare-Metal boot.';\n\
+                        exit 1;\n\
                     }}\n\
-                    mountvol S: /D 2>$null;\n\
+                    mountvol \"$($espLetter):\" /D 2>$null;\n\
+                }} else {{\n\
+                    Write-Error 'Failed to mount EFI System Partition. Ensure OSwitch is running as Administrator.';\n\
+                    exit 1;\n\
                 }}\n\
                 $osTitle = \"OSwitch - $name (Bare-Metal)\";\n\
                 $out = bcdedit /create /d \"$osTitle\" /application bootapp;\n\
@@ -2427,6 +2586,9 @@ insmod loopback\n\
                     bcdedit /set $guid path \\EFI\\OSwitch\\bootx64.efi;\n\
                     bcdedit /displayorder $guid /addlast;\n\
                     bcdedit /timeout 10;\n\
+                }} else {{\n\
+                    Write-Error \"bcdedit failed to create boot entry: $out\";\n\
+                    exit 1;\n\
                 }}",
                 id = id,
                 display_name = display_name,
@@ -2434,7 +2596,16 @@ insmod loopback\n\
                 grub_entries = grub_entries
             );
 
-            let _ = create_silent_powershell().args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_script]).output().await;
+            let ps_out = create_silent_powershell()
+                .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_script])
+                .output()
+                .await
+                .map_err(|e| format!("Failed to invoke PowerShell for Bare-Metal setup: {}", e))?;
+            if !ps_out.status.success() {
+                let err_txt = String::from_utf8_lossy(&ps_out.stderr);
+                let out_txt = String::from_utf8_lossy(&ps_out.stdout);
+                return Err(format!("Bare-Metal UEFI setup failed: {} {}", err_txt.trim(), out_txt.trim()));
+            }
         } else {
             // Linux Dual-Boot configuration (systemd-boot and GRUB)
             // 1. Check systemd-boot (/boot/loader/entries)
@@ -2571,13 +2742,30 @@ pub async fn install_bundle(winget_ids: String) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).into())
 }
 
+pub fn validate_command_safety(cmd: &str) -> Result<(), String> {
+    let lower = cmd.trim().to_lowercase();
+    let blocked = [
+        "format ", "format.com", "rm -rf", "rmdir ", "del /", "diskpart",
+        "clear-disk", "mkfs", "dd if=", "shutdown", ":(){", ">/dev/sd",
+    ];
+    if blocked.iter().any(|pat| lower.contains(pat)) {
+        return Err("Command blocked by OSwitch Regex Security Guard.".into());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn run_command_secure(cmd: String) -> Result<String, String> {
-    if cmd.to_lowercase().contains("systeminfo") {
+    validate_command_safety(&cmd)?;
+    let lower = cmd.trim().to_lowercase();
+    if lower == "systeminfo" {
         let out = create_silent_cmd("systeminfo").output().await.map_err(|e| e.to_string())?;
         return Ok(String::from_utf8_lossy(&out.stdout).into());
     }
-    Err("Command blocked by strict security policy.".into())
+    if lower.starts_with("echo ") {
+        return Ok(cmd.trim()[5..].to_string());
+    }
+    Err("Command not in allowlist (allowed: systeminfo, echo).".into())
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -2625,9 +2813,25 @@ pub async fn boot_os(os: String) -> Result<String, String> {
             if let Ok(meta) = serde_json::from_str::<serde_json::Value>(&content) {
                 let iso_path = meta["iso_path"].as_str().unwrap_or("");
                 let disk_path = meta["disk_path"].as_str().unwrap_or("");
+                let ram_mb = meta["ram_mb"].as_u64().unwrap_or(3072).to_string();
+                let cpus = meta["cpus"].as_u64().unwrap_or(2).to_string();
+                let use_ahci = meta["storage_bus"].as_str() == Some("ahci") || os_raw.contains("win");
                 let micro_exe = get_qemu_executable()
-                    .map(|p| p.to_string_lossy().to_string())
-                    .unwrap_or_else(|| "qemu-system-x86_64.exe".to_string());
+                    .ok_or_else(|| "QEMU micro-engine executable not found on system.".to_string())?
+                    .to_string_lossy()
+                    .to_string();
+
+                let drive_args: Vec<String> = if use_ahci {
+                    vec![
+                        "-device".into(), "ahci,id=ahci".into(),
+                        "-drive".into(), format!("file={},format=raw,if=none,id=disk0", disk_path),
+                        "-device".into(), "ide-hd,drive=disk0,bus=ahci.0".into(),
+                    ]
+                } else {
+                    vec![
+                        "-drive".into(), format!("file={},format=raw,if=virtio", disk_path),
+                    ]
+                };
 
                 let cidata_iso = oswitch_dir.join("cidata.iso");
                 #[cfg(target_os = "windows")]
@@ -2635,13 +2839,14 @@ pub async fn boot_os(os: String) -> Result<String, String> {
                     let mut q_args = vec![
                         "/c".to_string(), "start".to_string(), "".to_string(),
                         micro_exe,
-                        "-m".to_string(), "3072".to_string(),
-                        "-smp".to_string(), "2".to_string(),
-                        "-accel".to_string(), "whpx,kernel-irqchip=off".to_string(),
-                        "-accel".to_string(), "tcg".to_string(),
-                        "-drive".to_string(), format!("file={},format=raw,if=virtio", disk_path),
-                        "-cdrom".to_string(), iso_path.to_string(),
+                        "-m".to_string(), ram_mb,
+                        "-smp".to_string(), cpus,
+                        "-accel".to_string(), "whpx,kernel-irqchip=off:tcg".to_string(),
                     ];
+                    q_args.extend(drive_args);
+                    q_args.extend([
+                        "-cdrom".to_string(), iso_path.to_string(),
+                    ]);
                     if cidata_iso.exists() {
                         q_args.push("-drive".to_string());
                         q_args.push(format!("file={},media=cdrom,readonly=on", cidata_iso.display()));
@@ -2654,7 +2859,7 @@ pub async fn boot_os(os: String) -> Result<String, String> {
                         "-name".to_string(), format!("OSwitch Standalone Micro-Engine - {}", os_raw),
                     ]);
 
-                    let _ = std::process::Command::new("cmd")
+                    std::process::Command::new("cmd")
                         .args(&q_args)
                         .spawn()
                         .map_err(|e| format!("Failed to launch OSwitch Standalone Micro-Engine: {}", e))?;
@@ -2664,12 +2869,14 @@ pub async fn boot_os(os: String) -> Result<String, String> {
                 #[cfg(not(target_os = "windows"))]
                 {
                     let mut q_args = vec![
-                        "-m".to_string(), "3072".to_string(),
-                        "-smp".to_string(), "2".to_string(),
+                        "-m".to_string(), ram_mb,
+                        "-smp".to_string(), cpus,
                         "-enable-kvm".to_string(),
-                        "-drive".to_string(), format!("file={},format=raw,if=virtio", disk_path),
-                        "-cdrom".to_string(), iso_path.to_string(),
                     ];
+                    q_args.extend(drive_args);
+                    q_args.extend([
+                        "-cdrom".to_string(), iso_path.to_string(),
+                    ]);
                     if cidata_iso.exists() {
                         q_args.push("-drive".to_string());
                         q_args.push(format!("file={},media=cdrom,readonly=on", cidata_iso.display()));
@@ -2681,7 +2888,7 @@ pub async fn boot_os(os: String) -> Result<String, String> {
                         "-vga".to_string(), "std".to_string(),
                     ]);
 
-                    let _ = Command::new("qemu-system-x86_64")
+                    Command::new("qemu-system-x86_64")
                         .args(&q_args)
                         .spawn().map_err(|e| e.to_string())?;
                     return Ok("Successfully launched OSwitch Micro-Engine!".into());
@@ -2869,25 +3076,67 @@ pub async fn stop_os(os: String) -> Result<String, String> {
 #[tauri::command]
 pub async fn clean_orphaned_downloads() -> Result<String, String> {
     let temp_dir = get_oswitch_dir();
-    let mut cleaned = 0;
-    if let Ok(mut entries) = tokio::fs::read_dir(temp_dir).await {
+    let mut referenced_isos = std::collections::HashSet::new();
+
+    if let Ok(mut entries) = tokio::fs::read_dir(&temp_dir).await {
         while let Ok(Some(entry)) = entries.next_entry().await {
-            if entry.file_name().to_string_lossy().ends_with(".iso")
-                && tokio::fs::remove_file(entry.path()).await.is_ok()
-            {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.ends_with(".microvm.json") {
+                if let Ok(txt) = tokio::fs::read_to_string(entry.path()).await {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) {
+                        if let Some(p) = v["iso_path"].as_str() {
+                            referenced_isos.insert(p.to_lowercase());
+                        }
+                    }
+                }
+            } else if name.ends_with(".vmx") {
+                if let Ok(txt) = tokio::fs::read_to_string(entry.path()).await {
+                    for line in txt.lines() {
+                        if line.contains(".fileName") && line.to_lowercase().contains(".iso") {
+                            if let Some((_, rhs)) = line.split_once('=') {
+                                referenced_isos.insert(rhs.trim().trim_matches('"').to_lowercase());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut cleaned = 0;
+    if let Ok(mut entries) = tokio::fs::read_dir(&temp_dir).await {
+        while let Ok(Some(entry)) = entries.next_entry().await {
+            let name = entry.file_name().to_string_lossy().to_string();
+            let is_part = name.contains(".part") || name.ends_with(".tmp");
+            let is_unreferenced_iso = name.to_lowercase().ends_with(".iso")
+                && name != "cidata.iso"
+                && !referenced_isos.contains(&entry.path().to_string_lossy().to_lowercase());
+            if (is_part || is_unreferenced_iso) && tokio::fs::remove_file(entry.path()).await.is_ok() {
                 cleaned += 1;
             }
         }
     }
-    Ok(format!("Cleaned {} orphaned ISO files.", cleaned))
+    Ok(format!("Cleaned {} orphaned partial/unreferenced download files.", cleaned))
 }
 
 #[tauri::command]
 pub async fn uninstall_os(os: String) -> Result<String, String> {
-    let target_vm_name = if os.starts_with("OSwitch-") {
-        os.clone()
+    let stripped = if let Some(rest) = os.strip_prefix("micro:") {
+        rest.trim_start_matches("OSwitch_")
+            .trim_end_matches(".microvm.json")
+            .to_string()
+    } else if let Some(rest) = os.strip_prefix("vmware:") {
+        rest.trim_start_matches("OSwitch_")
+            .trim_end_matches(".vmx")
+            .to_string()
     } else {
-        format!("OSwitch-{}-VM", os)
+        os.clone()
+    };
+
+    let target_vm_name = if stripped.starts_with("OSwitch-") {
+        stripped.clone()
+    } else {
+        format!("OSwitch-{}-VM", stripped)
     };
     let os_raw = target_vm_name
         .trim_start_matches("OSwitch-")
@@ -3876,7 +4125,7 @@ pub async fn ai_fix(error_msg: String, api_key: String, model: String) -> Result
 pub async fn get_gemini_models(api_key: String) -> Result<Vec<String>, String> {
     if api_key.trim().is_empty() { return Err("No API key provided.".into()); }
     let url = format!("https://generativelanguage.googleapis.com/v1beta/models?key={}", api_key);
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).danger_accept_invalid_certs(true).build().unwrap_or_default();
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(10)).build().unwrap_or_default();
     
     if let Ok(res) = client.get(&url).send().await {
         if res.status().is_success() {

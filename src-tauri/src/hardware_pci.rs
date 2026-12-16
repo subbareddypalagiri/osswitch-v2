@@ -247,6 +247,7 @@ fn probe_wifi() -> Option<WifiInfo> {
                         let is_mediatek = desc_lower.contains("mediatek") || desc_lower.contains("mt79");
                         let is_realtek = desc_lower.contains("realtek") || desc_lower.contains("rtl");
                         let is_broadcom = desc_lower.contains("broadcom") || desc_lower.contains("bcm");
+                        let is_qualcomm = desc_lower.contains("qualcomm") || desc_lower.contains("atheros") || desc_lower.contains("qca") || desc_lower.contains("killer");
 
                         let (vendor, status, packages, warning) = if is_intel {
                             (
@@ -254,6 +255,13 @@ fn probe_wifi() -> Option<WifiInfo> {
                                 "native_supported".to_string(),
                                 vec!["linux-firmware".to_string(), "iwlwifi".to_string()],
                                 None
+                            )
+                        } else if is_qualcomm {
+                            (
+                                "Qualcomm/Atheros".to_string(),
+                                "requires_firmware".to_string(),
+                                vec!["linux-firmware".to_string()],
+                                Some("Qualcomm/Atheros Wi-Fi (ath10k/ath11k/ath12k) requires recent Linux kernel 6.1+ & linux-firmware.".to_string())
                             )
                         } else if is_mediatek {
                             (
@@ -399,10 +407,10 @@ fn probe_storage_controller() -> StorageControllerInfo {
             }
         }
 
-        // 2. Check if storahci service is enabled in registry
+        // 2. Check if storahci service (and StartOverride) is enabled in registry
         let reg_out = create_silent_cmd("powershell")
             .args(["-NoProfile", "-NonInteractive", "-Command",
-                "try { (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\storahci' -ErrorAction Stop).Start } catch { -1 }"
+                "try { $s = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\storahci' -ErrorAction Stop).Start; $so = $null; try { $so = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\storahci\\StartOverride' -ErrorAction Stop).'0' } catch {}; if ($s -eq 0 -and ($null -eq $so -or $so -eq 0)) { 0 } else { 3 } } catch { -1 }"
             ])
             .output();
 
@@ -418,7 +426,7 @@ fn probe_storage_controller() -> StorageControllerInfo {
     {
         if let Ok(out) = Command::new("lspci").args(["-nn"]).output() {
             let s = String::from_utf8_lossy(&out.stdout).to_lowercase();
-            if s.contains("volume management device") || s.contains("vmd") || s.contains("8086:9a0b") || s.contains("8086:28c0") {
+            if s.contains("volume management device") || s.contains("vmd") || s.contains("8086:9a0b") || s.contains("8086:28c0") || s.contains("8086:467f") || s.contains("8086:a77f") || s.contains("8086:7d0b") {
                 is_vmd = true;
                 name = "Intel Volume Management Device (VMD / RST)".to_string();
             } else if s.contains("non-volatile memory") || s.contains("nvme") {
@@ -486,13 +494,14 @@ fn probe_firmware_security() -> FirmwareSecurityInfo {
             fast_startup = String::from_utf8_lossy(&out.stdout).trim() == "1";
         }
 
-        // TPM check
+        // TPM check (query real SpecVersion via Win32_Tpm instead of hardcoding 2.0)
         if let Ok(out) = create_silent_cmd("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", "try { (Get-Tpm).TpmPresent } catch { $false }"])
+            .args(["-NoProfile", "-NonInteractive", "-Command", "try { $t = Get-CimInstance -Namespace root\\cimv2\\security\\microsofttpm -ClassName Win32_Tpm -ErrorAction Stop; if ($t -and $t.SpecVersion) { ($t.SpecVersion -split ',')[0].Trim() } elseif ((Get-Tpm).TpmPresent) { 'Present' } else { 'None' } } catch { 'Unknown' }"])
             .output()
         {
-            if String::from_utf8_lossy(&out.stdout).trim().to_lowercase() != "true" {
-                tpm_version = "None".to_string();
+            let ver = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !ver.is_empty() {
+                tpm_version = ver;
             }
         }
     }

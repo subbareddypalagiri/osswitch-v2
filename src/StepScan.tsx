@@ -278,10 +278,10 @@ export default function StepScan({
                                 {gpu.vendor}
                               </span>
                             </div>
-                            {gpu.requires_nomodeset && (
+                            {(gpu.is_nvidia && gpu.is_hybrid && gpu.recommended_kernel_args) && (
                               <div className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-400 font-mono bg-amber-500/10 p-1.5 rounded-lg border border-amber-500/20 flex items-center gap-1.5">
                                 <AlertTriangle className="w-3 h-3 shrink-0" />
-                                <span>Optimus freeze guard: auto-injecting <code className="text-amber-900 dark:text-amber-300 font-bold">{gpu.recommended_param}</code></span>
+                                <span>Optimus freeze guard: auto-injecting <code className="text-amber-900 dark:text-amber-300 font-bold">{gpu.recommended_kernel_args}</code></span>
                               </div>
                             )}
                           </div>
@@ -297,28 +297,31 @@ export default function StepScan({
                           <span className="text-xs font-bold text-stone-900 dark:text-white">Wi-Fi & Wireless Chipsets</span>
                         </div>
                         <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-stone-200 dark:bg-white/10 text-stone-700 dark:text-stone-300">
-                          {deepDiag.wifis?.length || 0} Detected
+                          {deepDiag.wifi ? "1 Detected" : "0 Detected"}
                         </span>
                       </div>
 
                       <div className="space-y-2 mt-2">
-                        {deepDiag.wifis?.length > 0 ? (
-                          deepDiag.wifis.map((wifi: any, idx: number) => (
-                            <div key={idx} className="bg-white/60 dark:bg-white/5 p-2.5 rounded-xl border border-stone-200/60 dark:border-white/5 text-xs">
-                              <div className="flex items-center justify-between">
-                                <span className="font-semibold text-stone-900 dark:text-white truncate max-w-[200px]" title={wifi.name}>
-                                  {wifi.name}
-                                </span>
-                                <span className="text-[10px] font-mono text-stone-600 dark:text-stone-400 bg-stone-200/80 dark:bg-white/10 px-1.5 py-0.5 rounded">
-                                  {wifi.vendor}
-                                </span>
-                              </div>
-                              <div className="mt-1 flex items-center gap-1.5 text-[11px] text-stone-600 dark:text-slate-400 font-mono">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <span>{wifi.linux_driver_status}</span>
-                              </div>
+                        {deepDiag.wifi ? (
+                          <div className="bg-white/60 dark:bg-white/5 p-2.5 rounded-xl border border-stone-200/60 dark:border-white/5 text-xs">
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold text-stone-900 dark:text-white truncate max-w-[200px]" title={deepDiag.wifi.name}>
+                                {deepDiag.wifi.name}
+                              </span>
+                              <span className="text-[10px] font-mono text-stone-600 dark:text-stone-400 bg-stone-200/80 dark:bg-white/10 px-1.5 py-0.5 rounded">
+                                {deepDiag.wifi.vendor}
+                              </span>
                             </div>
-                          ))
+                            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-stone-600 dark:text-slate-400 font-mono">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <span>{deepDiag.wifi.driver_status}</span>
+                            </div>
+                            {deepDiag.wifi.warning && (
+                              <div className="mt-1 text-[10px] text-amber-700 dark:text-amber-400 font-mono">
+                                {deepDiag.wifi.warning}
+                              </div>
+                            )}
+                          </div>
                         ) : (
                           <div className="text-xs text-stone-500 dark:text-slate-400 italic p-3 text-center">
                             No dedicated wireless chip detected. Default kernel net drivers will be used.
@@ -334,7 +337,7 @@ export default function StepScan({
                           <HardDrive className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                           <span className="text-xs font-bold text-stone-900 dark:text-white">NVMe / Storage Controller</span>
                         </div>
-                        {deepDiag.storage?.has_intel_vmd ? (
+                        {deepDiag.storage_controller?.is_intel_vmd ? (
                           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30">
                             Intel VMD RAID Active
                           </span>
@@ -346,18 +349,18 @@ export default function StepScan({
                       </div>
 
                       <div className="space-y-2 mt-2">
-                        {deepDiag.storage?.controller_names?.map((ctrl: string, idx: number) => (
-                          <div key={idx} className="bg-white/60 dark:bg-white/5 p-2 rounded-xl border border-stone-200/60 dark:border-white/5 text-xs text-stone-700 dark:text-slate-300 font-mono truncate">
-                            {ctrl}
+                        {deepDiag.storage_controller?.name && (
+                          <div className="bg-white/60 dark:bg-white/5 p-2 rounded-xl border border-stone-200/60 dark:border-white/5 text-xs text-stone-700 dark:text-slate-300 font-mono truncate" title={deepDiag.storage_controller.name}>
+                            {deepDiag.storage_controller.name}
                           </div>
-                        ))}
+                        )}
 
-                        {deepDiag.storage?.has_intel_vmd && (
+                        {deepDiag.storage_controller?.is_intel_vmd && (
                           <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs space-y-2 mt-2">
                             <div className="flex items-start gap-2 text-amber-800 dark:text-amber-300 font-medium">
                               <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                               <span>
-                                Intel VMD hides NVMe drives from Linux installers. Pre-staging AHCI allows safe switching in BIOS without causing Windows BSOD.
+                                {deepDiag.storage_controller.advice || "Intel VMD hides NVMe drives from Linux installers. Pre-staging AHCI allows safe switching in BIOS without causing Windows BSOD."}
                               </span>
                             </div>
 
@@ -395,16 +398,16 @@ export default function StepScan({
 
                       <div className="space-y-2 mt-2">
                         <div className="bg-white/60 dark:bg-white/5 p-2.5 rounded-xl border border-stone-200/60 dark:border-white/5 text-xs flex items-center justify-between">
-                          <span className="text-stone-700 dark:text-slate-300">Fast Startup Dirty-Bit:</span>
-                          <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                          <span className="text-stone-700 dark:text-slate-300">Fast Startup Status:</span>
+                          <span className={`font-mono font-bold flex items-center gap-1 ${deepDiag.firmware?.fast_startup_enabled ? "text-amber-700 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            {deepDiag.firmware?.fast_startup_dirty_bit_cleared ? "Cleared / NTFS Safe" : "Checked"}
+                            {deepDiag.firmware?.fast_startup_enabled ? "Enabled (Auto-Disabled on Dual-Boot)" : "Disabled / NTFS Safe"}
                           </span>
                         </div>
 
                         <div className="bg-white/60 dark:bg-white/5 p-2.5 rounded-xl border border-stone-200/60 dark:border-white/5 text-xs">
                           <div className="flex items-center justify-between">
-                            <span className="text-stone-700 dark:text-slate-300">BitLocker PCR7 Protection:</span>
+                            <span className="text-stone-700 dark:text-slate-300">BitLocker Protection:</span>
                             <span className={`font-mono font-bold ${
                               deepDiag.firmware?.bitlocker_active 
                                 ? 'text-amber-700 dark:text-amber-400' 
@@ -439,13 +442,13 @@ export default function StepScan({
                   </div>
 
                   {/* Predicted Kernel Parameters Bar */}
-                  {deepDiag.recommended_kernel_params?.length > 0 && (
+                  {deepDiag.recommended_boot_args?.length > 0 && (
                     <div className="bg-stone-900 dark:bg-black/50 border border-stone-800 dark:border-white/10 rounded-2xl p-3 text-xs flex flex-wrap items-center gap-2">
                       <span className="text-amber-400 font-mono text-[11px] font-bold flex items-center gap-1.5">
                         <Terminal className="w-3.5 h-3.5" />
                         Predicted Kernel Boot Args:
                       </span>
-                      {deepDiag.recommended_kernel_params.map((param: string, idx: number) => (
+                      {deepDiag.recommended_boot_args.map((param: string, idx: number) => (
                         <span key={idx} className="bg-stone-800 text-emerald-400 font-mono text-[11px] px-2.5 py-0.5 rounded-md border border-stone-700">
                           {param}
                         </span>
@@ -511,17 +514,28 @@ export default function StepScan({
               <div className="bg-[#181d28] border border-white/5 rounded-2xl p-4 mb-4 space-y-2.5">
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="text-slate-400">Detected Processor:</span>
-                  <span className="text-white font-bold">{sysInfo?.cpu_brand || "x86_64 Processor"}</span>
+                  <span className="text-white font-bold">{sysInfo?.cpu || "x86_64 Processor"}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs font-mono">
                   <span className="text-slate-400">Target Feature Flag:</span>
                   <span className="text-amber-400 font-bold">
-                    {sysInfo?.cpu_brand?.toLowerCase().includes("intel")
+                    {sysInfo?.cpu?.toLowerCase().includes("intel")
                       ? "Intel VT-x (VMX) Technology"
                       : "AMD SVM Mode (Secure Virtual Machine)"}
                   </span>
                 </div>
               </div>
+
+              {actionError && (
+                <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-mono">
+                  {actionError}
+                </div>
+              )}
+              {hypervisorSuccessMsg && (
+                <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-xs font-mono">
+                  {hypervisorSuccessMsg}
+                </div>
+              )}
 
               {/* Guided BIOS Instructions */}
               <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-4 mb-5 text-xs text-slate-300 space-y-2 font-mono">
@@ -534,7 +548,7 @@ export default function StepScan({
                 <div className="text-slate-300 leading-relaxed">
                   2. Navigate to:{" "}
                   <span className="text-emerald-400 font-semibold">
-                    {sysInfo?.cpu_brand?.toLowerCase().includes("intel")
+                    {sysInfo?.cpu?.toLowerCase().includes("intel")
                       ? "Advanced → CPU Configuration → Intel Virtualization Technology → [Enabled]"
                       : "Advanced → CPU Configuration / OC → SVM Mode → [Enabled]"}
                   </span>

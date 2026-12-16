@@ -173,7 +173,14 @@ export default function StepTools({
 
   const totalPages = Math.ceil(filteredTools.length / ITEMS_PER_PAGE);
 
-  const toggleTool = (_toolId: string, wingetId: string) => {
+  const toggleTool = (tool: Tool) => {
+    if (tool.eligibility === "web_app" || tool.eligibility === "vendor_direct") {
+      if (tool.vendorUrl) {
+        openUrl(tool.vendorUrl);
+      }
+      return;
+    }
+    const wingetId = tool.wingetId;
     if (selectedTools.includes(wingetId)) {
       setSelectedTools(selectedTools.filter(t => t !== wingetId));
     } else {
@@ -183,39 +190,49 @@ export default function StepTools({
 
   const openAiGuide = (tool: Tool) => {
     setActiveTool(tool);
-    setAiGuide(null);
-    setTimeout(() => {
-      const linuxPkg = tool.wingetId.split('.').pop()?.toLowerCase() || tool.name.toLowerCase();
-      const installCmd = hostPlatform === 'linux'
+    const linuxPkg = tool.wingetId.split('.').pop()?.toLowerCase() || tool.name.toLowerCase();
+    const isWebOrVendor = tool.eligibility === "web_app" || tool.eligibility === "vendor_direct";
+    const installCmd = isWebOrVendor
+      ? (tool.vendorUrl || tool.wingetId)
+      : hostPlatform === 'linux'
         ? `sudo apt install ${linuxPkg}  # or: sudo pacman -S ${linuxPkg}`
-        : `winget install ${tool.wingetId}`;
-      const launchNote = hostPlatform === 'linux'
+        : `winget install --id ${tool.wingetId} -e`;
+    const launchNote = isWebOrVendor
+      ? `Open directly via the vendor URL (${tool.vendorUrl || "Vendor portal"}) using the 'Open Link' button.`
+      : hostPlatform === 'linux'
         ? `Open a terminal and run \`${linuxPkg}\`, or search your application launcher.`
         : `Press the Windows Key and type '${tool.name}' or click 'Launch App' directly inside OSwitch.`;
-      setAiGuide(`### How to Use ${tool.name}\n\n1. **Installation:** OSwitch will automatically install this via \`${installCmd}\`.\n2. **Launch:** ${launchNote}\n3. **First Steps:** This tool is widely used by ${tool.role}s in the ${tool.department} industry. Begin by setting up a new project workspace.\n\n*Generated dynamically by OSwitch AI Engine.*`);
-    }, 600);
+    setAiGuide(
+      `### How to Use ${tool.name}\n\n` +
+      `1. **${isWebOrVendor ? "Access" : "Installation"}:** \`${installCmd}\`\n` +
+      `2. **Launch:** ${launchNote}\n` +
+      `3. **Category:** Used by ${tool.role}s in ${tool.department}.\n\n` +
+      `*OSwitch Package Guide • Verified Catalog Metadata*`
+    );
   };
 
   if (!catalog) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-900 dark:text-white">
+      <div className="min-h-screen flex items-center justify-center text-stone-900 dark:text-white">
         <div className="animate-pulse flex flex-col items-center">
-          <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-          <p className="text-xl">Booting Infinite App Store (Loading 10,000+ Tools)...</p>
+          <div className="w-12 h-12 border-4 border-amber-700 dark:border-cyan-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+          <p className="text-xl">Loading Verified Tools Catalog...</p>
         </div>
       </div>
     );
   }
 
+  const totalCatalogCount = catalog.tools.length.toLocaleString();
+
   return (
-    <div className="w-full h-full flex flex-col text-slate-900 dark:text-white relative">
+    <div className="w-full h-full flex flex-col text-stone-900 dark:text-white relative">
       <div className="absolute top-0 left-0 w-full h-full -z-10 pointer-events-none">
          <div className="absolute top-[10%] left-[20%] w-[30vw] h-[30vw] bg-cyan-600/10 rounded-full blur-[120px]"></div>
          <div className="absolute bottom-[10%] right-[20%] w-[40vw] h-[40vw] bg-purple-600/10 rounded-full blur-[150px]"></div>
       </div>
 
       {launchMessage && (
-        <div className="fixed top-6 right-6 z-50 bg-slate-900 border border-emerald-500/50 text-emerald-300 px-4 py-2.5 rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.3)] font-mono text-xs flex items-center gap-2 animate-bounce">
+        <div className="fixed top-20 right-6 z-50 bg-stone-900 border border-emerald-500/50 text-emerald-300 px-4 py-2.5 rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.3)] font-mono text-xs flex items-center gap-2">
           <span>⚡</span> {launchMessage}
         </div>
       )}
@@ -225,31 +242,31 @@ export default function StepTools({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></span>
-              <span className="text-blue-400 text-xs font-mono font-bold uppercase tracking-wider">Step 5 of 7</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-600 dark:bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></span>
+              <span className="text-amber-800 dark:text-blue-400 text-xs font-mono font-bold uppercase tracking-wider">Tools & App Store</span>
               {/* Host OS badge */}
               <span className={`ml-2 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
                 hostPlatform === 'linux'
-                  ? 'bg-orange-500/10 text-orange-300 border-orange-500/30'
-                  : 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+                  ? 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30'
+                  : 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30'
               }`}>
                 {hostPlatform === 'linux' ? '🐧 Linux Host' : '🪟 Windows Host'}
               </span>
             </div>
-            <h2 className="text-2xl font-extrabold text-white tracking-tight">
+            <h2 className="text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight">
               Software & Tool Ecosystem
             </h2>
-            <p className="text-slate-400 text-xs mt-0.5">
+            <p className="text-stone-600 dark:text-slate-400 text-xs mt-0.5">
               {hostPlatform === 'linux'
-                ? 'Browse 10,500+ tools — Linux-native packages auto-installed via apt / pacman / flatpak / pip.'
-                : 'Browse 10,500+ curated tools powered by direct repository mirrors and Microsoft Winget.'}
+                ? `Browse ${totalCatalogCount} deduplicated tools — Linux-native packages auto-installed via apt / pacman / flatpak.`
+                : `Browse ${totalCatalogCount} deduplicated, verified tools powered by Microsoft Winget & direct mirrors.`}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <button 
               onClick={onBack}
-              className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white font-semibold text-xs border border-white/10 transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#f0ebe1] hover:bg-[#e4ddce] text-stone-800 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white font-semibold text-xs border border-[#ded3c4] dark:border-white/10 transition-colors"
             >
               Back
             </button>
@@ -265,7 +282,7 @@ export default function StepTools({
         {/* Quick Filter Category Tabs */}
         <div className="flex flex-wrap items-center gap-2 mb-3">
           {[
-            { id: "all", label: `All Tools (10,500+)`, icon: "🌐" },
+            { id: "all", label: `All Tools (${totalCatalogCount})`, icon: "🌐" },
             { id: "installed", label: `Installed on ${hostPlatform === 'linux' ? 'Linux' : 'PC'} (${installedCount})`, icon: "🟢", glow: installedCount > 0 },
             { id: "windows_winget", label: hostPlatform === 'linux' ? "Linux Native" : "Windows 1-Click", icon: hostPlatform === 'linux' ? "🐧" : "⚡" },
             { id: "linux_vm", label: "Linux / VM", icon: "🐉" },
@@ -295,10 +312,11 @@ export default function StepTools({
             <input 
               type="text" 
               placeholder={hostPlatform === 'linux'
-                ? "Search 10,500+ tools by name, category, or Linux package name..."
-                : "Search 10,500+ tools by name, category, or Winget ID..."} 
+                ? `Search ${totalCatalogCount} tools by name, category, or package...`
+                : `Search ${totalCatalogCount} tools by name, category, or Winget ID...`} 
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              onKeyDown={(e) => { if (e.key === "Enter") handleLiveSearch(); }}
               className="w-full bg-[#fbf8f3] dark:bg-[#090b10] border border-[#dcd2c4] dark:border-white/15 rounded-xl px-4 py-2 text-stone-900 dark:text-white text-xs placeholder-stone-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-700 dark:focus:border-blue-500 transition-colors"
             />
             {isSearchingLive && (
@@ -360,7 +378,7 @@ export default function StepTools({
                   } rounded-2xl p-4.5 transition-all flex flex-col justify-between`}
                 >
                   <div>
-                    <div className="flex items-start gap-3 mb-2.5 cursor-pointer" onClick={() => !installed && toggleTool(tool.id, tool.wingetId)}>
+                    <div className="flex items-start gap-3 mb-2.5 cursor-pointer" onClick={() => !installed && toggleTool(tool)}>
                       <img src={tool.icon} alt={tool.name} className="w-9 h-9 rounded-xl object-cover border border-[#ded3c4] dark:border-white/10 shrink-0" />
                       <div className="flex-grow min-w-0">
                         <div className="flex items-center gap-2">
@@ -374,7 +392,7 @@ export default function StepTools({
                         <p className="text-[11px] text-amber-800 dark:text-blue-400 font-mono mt-0.5 truncate">{tool.department} • {tool.role}</p>
                       </div>
                       
-                      {!installed && (
+                      {!installed && tool.eligibility !== "web_app" && tool.eligibility !== "vendor_direct" && (
                         <div className={`w-4.5 h-4.5 rounded-md border flex items-center justify-center transition-colors shrink-0 ${selectedTools.includes(tool.wingetId) ? 'border-amber-800 bg-amber-800 dark:border-blue-500 dark:bg-blue-500 text-white' : 'border-[#dcd2c4] dark:border-white/20 bg-white dark:bg-black/40'}`}>
                           {selectedTools.includes(tool.wingetId) && (
                             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
@@ -504,12 +522,21 @@ export default function StepTools({
             </div>
             
             <div className="p-6 border-t border-black/10 dark:border-white/10 bg-white/5 flex justify-end">
-              <button 
-                onClick={() => { toggleTool(activeTool.id, activeTool.wingetId); setActiveTool(null); }}
-                className="px-6 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/50 hover:bg-cyan-500/30 font-bold transition-colors"
-              >
-                {selectedTools.includes(activeTool.wingetId) ? "Remove from Install Queue" : "Add to Install Queue"}
-              </button>
+              {activeTool.eligibility === "web_app" || activeTool.eligibility === "vendor_direct" ? (
+                <button 
+                  onClick={() => { if (activeTool.vendorUrl) openUrl(activeTool.vendorUrl); setActiveTool(null); }}
+                  className="px-6 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/50 hover:bg-cyan-500/30 font-bold transition-colors"
+                >
+                  Open Official Portal ↗
+                </button>
+              ) : (
+                <button 
+                  onClick={() => { toggleTool(activeTool); setActiveTool(null); }}
+                  className="px-6 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/50 hover:bg-cyan-500/30 font-bold transition-colors"
+                >
+                  {selectedTools.includes(activeTool.wingetId) ? "Remove from Install Queue" : "Add to Install Queue"}
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -30,9 +30,12 @@ jobs:
       - name: TypeCheck & Build Frontend
         run: npm run build
 
+      - name: Run Frontend Unit Tests
+        run: npm test
+
       - name: Validate Tauri Rust Backend
         working-directory: ./src-tauri
-        run: cargo check --verbose
+        run: cargo test --verbose
 
   e2e-cloud-boot-test:
     name: E2E Cloud OS Boot & Screenshot Test

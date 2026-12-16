@@ -19,6 +19,7 @@ import { act, fireEvent } from "@testing-library/react";
 
 describe("App Component", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
   });
 

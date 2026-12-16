@@ -11,7 +11,9 @@ export interface BootEntry {
 export default function StepBootSwitch({ onBack, onNext }: { onBack: () => void, onNext?: () => void }) {
   const [entries, setEntries] = useState<BootEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const fetchEntries = async () => {
@@ -20,7 +22,7 @@ export default function StepBootSwitch({ onBack, onNext }: { onBack: () => void,
       setError(null);
       const data: BootEntry[] = await invoke("get_boot_menu");
       setEntries(data);
-      if (data.length > 0) setSelectedId(data[0].id);
+      if (data.length > 0 && !selectedId) setSelectedId(data[0].id);
     } catch (e: any) {
       setError(e?.toString() || "Failed to load boot menu");
     } finally {
@@ -29,6 +31,22 @@ export default function StepBootSwitch({ onBack, onNext }: { onBack: () => void,
   };
 
   useEffect(() => { fetchEntries(); }, []);
+
+  const handleSetDefaultBoot = async () => {
+    if (!selectedId) return;
+    try {
+      setApplying(true);
+      setError(null);
+      setStatusMsg(null);
+      const res = await invoke<string>("set_default_boot", { identifier: selectedId });
+      setStatusMsg(res || "Default boot entry updated.");
+      await fetchEntries();
+    } catch (e: any) {
+      setError(e?.toString() || "Failed to update default boot entry");
+    } finally {
+      setApplying(false);
+    }
+  };
 
 
   return (
@@ -45,6 +63,12 @@ export default function StepBootSwitch({ onBack, onNext }: { onBack: () => void,
         <p className="text-stone-600 dark:text-slate-400 mb-8">
           Select which operating system to boot into on your next restart.
         </p>
+
+        {statusMsg && (
+          <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 mb-6 text-emerald-700 dark:text-emerald-400 text-xs font-mono">
+            {statusMsg}
+          </div>
+        )}
 
         {error && (
           <div role="alert" className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6 text-red-600 dark:text-red-400">
@@ -112,14 +136,23 @@ export default function StepBootSwitch({ onBack, onNext }: { onBack: () => void,
           >
             Back
           </button>
-          {onNext && (
-            <button 
-              className="bg-amber-800 hover:bg-amber-900 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold py-3 px-8 rounded-xl transition-all shadow-[0_0_20px_rgba(180,100,50,0.35)] dark:shadow-[0_0_20px_rgba(59,130,246,0.3)]"
-              onClick={onNext}
+          <div className="flex items-center gap-3">
+            <button
+              disabled={!selectedId || applying || loading}
+              onClick={handleSetDefaultBoot}
+              className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-sm"
             >
-              Next ➔
+              {applying ? "Applying..." : "Set as Default Boot"}
             </button>
-          )}
+            {onNext && (
+              <button 
+                className="bg-amber-800 hover:bg-amber-900 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold py-3 px-8 rounded-xl transition-all shadow-[0_0_20px_rgba(180,100,50,0.35)] dark:shadow-[0_0_20px_rgba(59,130,246,0.3)]"
+                onClick={onNext}
+              >
+                Next ➔
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

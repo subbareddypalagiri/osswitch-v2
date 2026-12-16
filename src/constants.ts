@@ -38,30 +38,28 @@ export const OS_CATALOG: OSConfig[] = [
     id: "ubuntu", 
     name: "Ubuntu 24.04 LTS", 
     category: "Linux", 
-    isoUrl: "https://releases.ubuntu.com/24.04.1/ubuntu-24.04.1-desktop-amd64.iso", 
+    isoUrl: "https://releases.ubuntu.com/24.04/", 
     officialSite: "https://ubuntu.com/download/desktop", 
     frugalKernel: "/casper/vmlinuz", 
     frugalInitrd: "/casper/initrd", 
     frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
     editions: [
-      { id: "desktop", name: "Desktop (GNOME GUI)", size: "5.8 GB", desc: "Recommended • Full Official Ubuntu Desktop Experience", isoUrl: "https://releases.ubuntu.com/24.04.1/ubuntu-24.04.1-desktop-amd64.iso", recommended: true },
-      { id: "server", name: "Server Edition (CLI)", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.1-live-server-amd64.iso" },
-      { id: "minimal", name: "Minimal Netboot", size: "150 MB", desc: "Ultra-Lightweight Core Base", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.1-live-server-amd64.iso" }
+      { id: "desktop", name: "Desktop (GNOME GUI)", size: "5.8 GB", desc: "Recommended • Full Official Ubuntu Desktop Experience", isoUrl: "https://releases.ubuntu.com/24.04/", recommended: true },
+      { id: "server", name: "Server Edition (CLI)", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso" }
     ]
   },
   { 
     id: "kali", 
-    name: "Kali Linux 2024.2", 
+    name: "Kali Linux", 
     category: "Security", 
-    isoUrl: "https://cdimage.kali.org/kali-images/current/kali-linux-2024.2-installer-amd64.iso", 
+    isoUrl: "https://cdimage.kali.org/current/", 
     officialSite: "https://www.kali.org/get-kali/#kali-installer-images", 
     frugalKernel: "/install.amd/vmlinuz", 
     frugalInitrd: "/install.amd/initrd.gz", 
     frugalAppend: "iso-scan/filename=__ISO_PATH__",
     editions: [
-      { id: "installer", name: "Installer XFCE", size: "3.9 GB", desc: "Recommended • Standard Penetration Testing Environment", isoUrl: "https://cdimage.kali.org/kali-images/current/kali-linux-2024.2-installer-amd64.iso", recommended: true },
-      { id: "everything", name: "Everything Live", size: "9.8 GB", desc: "Complete Pre-Packaged Offline Security Tools", isoUrl: "https://cdimage.kali.org/kali-images/current/kali-linux-2024.2-live-everything-amd64.iso" },
-      { id: "netinst", name: "Netinstaller", size: "500 MB", desc: "Minimal Network Boot Installer", isoUrl: "https://cdimage.kali.org/kali-images/current/kali-linux-2024.2-netinst-amd64.iso" }
+      { id: "installer", name: "Installer XFCE (Latest)", size: "4.0 GB", desc: "Recommended • Standard Penetration Testing Environment", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.3-installer-amd64.iso", recommended: true },
+      { id: "netinst", name: "Netinstaller", size: "550 MB", desc: "Minimal Network Boot Installer", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.3-installer-netinst-amd64.iso" }
     ]
   },
   { 
@@ -77,17 +75,17 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "fedora", 
-    name: "Fedora Workstation 41", 
+    name: "Fedora Workstation", 
     category: "Linux", 
-    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/Fedora-Workstation-Live-x86_64-41-1.4.iso", 
+    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/", 
     officialSite: "https://fedoraproject.org/workstation/download", 
     frugalKernel: "/images/pxeboot/vmlinuz", 
     frugalInitrd: "/images/pxeboot/initrd.img", 
     frugalAppend: "root=live:CDLABEL=Fedora iso-scan/filename=__ISO_PATH__",
     editions: [
-      { id: "workstation", name: "Workstation (GNOME)", size: "2.2 GB", desc: "Official Flagship Fedora Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/Fedora-Workstation-Live-x86_64-41-1.4.iso", recommended: true },
-      { id: "kde", name: "KDE Plasma Spin", size: "2.4 GB", desc: "Modern Wayland Plasma Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Spins/x86_64/iso/Fedora-KDE-Live-x86_64-41-1.4.iso" },
-      { id: "server", name: "Server Edition", size: "2.5 GB", desc: "Enterprise Server Infrastructure", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Server/x86_64/iso/Fedora-Server-dvd-x86_64-41-1.4.iso" }
+      { id: "workstation", name: "Workstation (GNOME)", size: "2.3 GB", desc: "Official Flagship Fedora Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/", recommended: true },
+      { id: "kde", name: "KDE Plasma Spin", size: "2.5 GB", desc: "Modern Wayland Plasma Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Spins/x86_64/iso/" },
+      { id: "server", name: "Server Edition", size: "2.6 GB", desc: "Enterprise Server Infrastructure", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Server/x86_64/iso/" }
     ]
   },
   { 
@@ -108,15 +106,15 @@ export const OS_CATALOG: OSConfig[] = [
     id: "debian", 
     name: "Debian 12", 
     category: "Linux", 
-    isoUrl: "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.6.0-amd64-netinst.iso", 
+    isoUrl: "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/", 
     officialSite: "https://www.debian.org/distrib/", 
     frugalKernel: "/install.amd/vmlinuz", 
     frugalInitrd: "/install.amd/initrd.gz", 
     frugalAppend: "iso-scan/filename=__ISO_PATH__",
     editions: [
-      { id: "netinst", name: "Netinst Minimal", size: "620 MB", desc: "Recommended Standard Rock-Solid Installer", isoUrl: "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.6.0-amd64-netinst.iso", recommended: true },
-      { id: "gnome_live", name: "Live GNOME Desktop", size: "3.2 GB", desc: "Full Live Graphical Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/debian-live-12.6.0-amd64-gnome.iso" },
-      { id: "kde_live", name: "Live KDE Plasma", size: "3.4 GB", desc: "Feature-rich Plasma Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/debian-live-12.6.0-amd64-kde.iso" }
+      { id: "netinst", name: "Netinst Minimal (Latest)", size: "630 MB", desc: "Recommended Standard Rock-Solid Installer", isoUrl: "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/", recommended: true },
+      { id: "gnome_live", name: "Live GNOME Desktop", size: "3.2 GB", desc: "Full Live Graphical Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/" },
+      { id: "kde_live", name: "Live KDE Plasma", size: "3.4 GB", desc: "Feature-rich Plasma Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/" }
     ]
   },
   { 
@@ -150,49 +148,49 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "manjaro", 
-    name: "Manjaro KDE", 
+    name: "Manjaro 26.1 KDE", 
     category: "Linux", 
-    isoUrl: "https://download.manjaro.org/kde/24.0.2/manjaro-kde-24.0.2-240618-linux69.iso", 
+    isoUrl: "https://download.manjaro.org/kde/26.1.0/manjaro-kde-26.1.0-260812-linux71.iso", 
     officialSite: "https://manjaro.org/download/",
     editions: [
-      { id: "kde", name: "KDE Plasma Edition", size: "3.6 GB", desc: "Modern Wayland Experience (Recommended)", isoUrl: "https://download.manjaro.org/kde/24.0.2/manjaro-kde-24.0.2-240618-linux69.iso", recommended: true },
-      { id: "xfce", name: "XFCE Edition", size: "3.4 GB", desc: "Lightweight Flagship Edition", isoUrl: "https://download.manjaro.org/xfce/24.0.2/manjaro-xfce-24.0.2-240618-linux69.iso" },
-      { id: "gnome", name: "GNOME Edition", size: "3.5 GB", desc: "Gesture-Driven Clean Desktop", isoUrl: "https://download.manjaro.org/gnome/24.0.2/manjaro-gnome-24.0.2-240618-linux69.iso" }
+      { id: "kde", name: "KDE Plasma Edition", size: "3.6 GB", desc: "Modern Wayland Experience (Recommended)", isoUrl: "https://download.manjaro.org/kde/26.1.0/manjaro-kde-26.1.0-260812-linux71.iso", recommended: true },
+      { id: "xfce", name: "XFCE Edition", size: "3.4 GB", desc: "Lightweight Flagship Edition", isoUrl: "https://download.manjaro.org/xfce/26.1.0/manjaro-xfce-26.1.0-260812-linux71.iso" },
+      { id: "gnome", name: "GNOME Edition", size: "3.5 GB", desc: "Gesture-Driven Clean Desktop", isoUrl: "https://download.manjaro.org/gnome/26.1.0/manjaro-gnome-26.1.0-260812-linux71.iso" }
     ]
   },
   { 
     id: "centos", 
     name: "CentOS Stream 9", 
     category: "Server", 
-    isoUrl: "https://mirrors.centos.org/mirrorlist?path=9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-dvd1.iso", 
+    isoUrl: "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-dvd1.iso", 
     officialSite: "https://www.centos.org/download/",
     editions: [
-      { id: "dvd", name: "Full Binary DVD", size: "9.5 GB", desc: "Complete Enterprise BaseOS & AppStream Packages", isoUrl: "https://mirrors.centos.org/mirrorlist?path=9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-dvd1.iso", recommended: true },
-      { id: "boot", name: "Network Boot ISO", size: "980 MB", desc: "Lightweight Minimal Network Installer", isoUrl: "https://mirrors.centos.org/mirrorlist?path=9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-boot.iso" }
+      { id: "dvd", name: "Full Binary DVD", size: "9.5 GB", desc: "Complete Enterprise BaseOS & AppStream Packages", isoUrl: "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-dvd1.iso", recommended: true },
+      { id: "boot", name: "Network Boot ISO", size: "980 MB", desc: "Lightweight Minimal Network Installer", isoUrl: "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-boot.iso" }
     ]
   },
   { 
     id: "rocky", 
     name: "Rocky Linux 9", 
     category: "Server", 
-    isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9.3-x86_64-dvd.iso", 
+    isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso", 
     officialSite: "https://rockylinux.org/download",
     editions: [
-      { id: "dvd", name: "Rocky 9.4 Full DVD", size: "10.2 GB", desc: "1:1 Bug-for-Bug Compatible Enterprise Server", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9.3-x86_64-dvd.iso", recommended: true },
-      { id: "minimal", name: "Rocky 9.4 Minimal", size: "1.6 GB", desc: "Clean Headless Server Core", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9.3-x86_64-minimal.iso" },
-      { id: "boot", name: "Rocky 9.4 Boot", size: "1.0 GB", desc: "Network Installation Boot", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9.3-x86_64-boot.iso" }
+      { id: "dvd", name: "Rocky 9 Latest Full DVD", size: "10.2 GB", desc: "1:1 Bug-for-Bug Compatible Enterprise Server", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso", recommended: true },
+      { id: "minimal", name: "Rocky 9 Latest Minimal", size: "1.8 GB", desc: "Clean Headless Server Core", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-minimal.iso" },
+      { id: "boot", name: "Rocky 9 Latest Boot", size: "1.0 GB", desc: "Network Installation Boot", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-boot.iso" }
     ]
   },
   { 
     id: "almalinux", 
     name: "AlmaLinux 9", 
     category: "Server", 
-    isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9.3-x86_64-dvd.iso", 
+    isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-dvd.iso", 
     officialSite: "https://almalinux.org/get-almalinux/",
     editions: [
-      { id: "dvd", name: "AlmaLinux 9.4 Full DVD", size: "10.0 GB", desc: "Community-driven Enterprise Linux Distribution", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9.3-x86_64-dvd.iso", recommended: true },
-      { id: "minimal", name: "AlmaLinux 9.4 Minimal", size: "1.8 GB", desc: "Fast Minimal Server Base", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9.3-x86_64-minimal.iso" },
-      { id: "boot", name: "AlmaLinux 9.4 Boot", size: "1.0 GB", desc: "Network Boot ISO", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9.3-x86_64-boot.iso" }
+      { id: "dvd", name: "AlmaLinux 9 Latest Full DVD", size: "10.0 GB", desc: "Community-driven Enterprise Linux Distribution", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-dvd.iso", recommended: true },
+      { id: "minimal", name: "AlmaLinux 9 Latest Minimal", size: "1.8 GB", desc: "Fast Minimal Server Base", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-minimal.iso" },
+      { id: "boot", name: "AlmaLinux 9 Latest Boot", size: "1.0 GB", desc: "Network Boot ISO", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-boot.iso" }
     ]
   },
   { 
@@ -203,7 +201,7 @@ export const OS_CATALOG: OSConfig[] = [
     officialSite: "https://get.opensuse.org/tumbleweed/",
     editions: [
       { id: "tumbleweed", name: "Tumbleweed (Rolling)", size: "4.4 GB", desc: "Latest Bleeding-Edge Rolling Release", isoUrl: "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso", recommended: true },
-      { id: "leap", name: "Leap 15.6 (Enterprise LTS)", size: "4.0 GB", desc: "Rock-Solid Long Term Stability", isoUrl: "https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Media.iso" }
+      { id: "leap", name: "Leap 15.6 (Enterprise LTS)", size: "4.0 GB", desc: "Rock-Solid Long Term Stability", isoUrl: "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso" }
     ]
   },
   { 
@@ -231,29 +229,32 @@ export const OS_CATALOG: OSConfig[] = [
     id: "sles", 
     name: "SUSE Linux Enterprise", 
     category: "Server", 
-    isoUrl: "https://www.suse.com/download/sles/",
+    isoUrl: "",
+    officialSite: "https://www.suse.com/download/sles/",
+    locked: true,
     editions: [
-      { id: "sles15", name: "SLES 15 SP6 Enterprise", size: "4.2 GB", desc: "Mission-Critical Enterprise Server Platform", isoUrl: "https://www.suse.com/download/sles/", recommended: true }
+      { id: "sles15", name: "SLES 15 SP6 Enterprise (Account / Local ISO)", size: "4.2 GB", desc: "Mission-Critical Enterprise Server (Download from SUSE Portal or Link Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "tails", 
-    name: "Tails 6.5", 
+    name: "Tails 7", 
     category: "Security", 
-    isoUrl: "https://mirrors.wikimedia.org/tails/stable/tails-amd64-6.5/tails-amd64-6.5.iso",
+    isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19/tails-amd64-7.19.iso",
+    officialSite: "https://tails.net/install/",
     editions: [
-      { id: "iso", name: "Tails 6.5 ISO (VM & DVD)", size: "1.3 GB", desc: "The Amnesic Incognito Live System (Tor Network)", isoUrl: "https://mirrors.wikimedia.org/tails/stable/tails-amd64-6.5/tails-amd64-6.5.iso", recommended: true },
-      { id: "usb", name: "Tails 6.5 USB Direct Image", size: "1.3 GB", desc: "Flashable directly to Physical USB Drive", isoUrl: "https://mirrors.wikimedia.org/tails/stable/tails-amd64-6.5/tails-amd64-6.5.img" }
+      { id: "iso", name: "Tails 7.19 ISO (VM & DVD)", size: "1.4 GB", desc: "The Amnesic Incognito Live System (Tor Network)", isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19/tails-amd64-7.19.iso", recommended: true },
+      { id: "usb", name: "Tails 7.19 USB Direct Image", size: "1.4 GB", desc: "Flashable directly to Physical USB Drive", isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19/tails-amd64-7.19.img" }
     ]
   },
   { 
     id: "parrot", 
-    name: "Parrot Security 6.1", 
+    name: "Parrot Security", 
     category: "Security", 
-    isoUrl: "https://deb.parrot.sh/parrot/iso/6.1/Parrot-security-6.1_amd64.iso",
+    isoUrl: "https://deb.parrot.sh/parrot/iso/",
+    officialSite: "https://www.parrotsec.org/download/",
     editions: [
-      { id: "security", name: "Security Edition (Pentest)", size: "4.8 GB", desc: "Full Pentest & Vulnerability Assessment Suite", isoUrl: "https://deb.parrot.sh/parrot/iso/6.1/Parrot-security-6.1_amd64.iso", recommended: true },
-      { id: "home", name: "Home Edition (Workstation)", size: "2.4 GB", desc: "Lightweight Privacy & Daily Development Desktop", isoUrl: "https://deb.parrot.sh/parrot/iso/6.1/Parrot-home-6.1_amd64.iso" }
+      { id: "security", name: "Security Edition (Pentest)", size: "4.8 GB", desc: "Full Pentest & Vulnerability Assessment Suite", isoUrl: "https://deb.parrot.sh/parrot/iso/", recommended: true }
     ]
   },
   { 
@@ -292,9 +293,9 @@ export const OS_CATALOG: OSConfig[] = [
     id: "ubuntu-server", 
     name: "Ubuntu Server 24.04", 
     category: "Server", 
-    isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.1-live-server-amd64.iso",
+    isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso",
     editions: [
-      { id: "live", name: "Ubuntu Server 24.04 LTS Live", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.1-live-server-amd64.iso", recommended: true }
+      { id: "live", name: "Ubuntu Server 24.04 LTS Live", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso", recommended: true }
     ]
   },
   { 
@@ -320,21 +321,23 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "elementary", 
-    name: "elementary OS 7.1", 
+    name: "elementary OS 8.1", 
     category: "Linux", 
-    isoUrl: "https://ams3.dl.elementary.io/elementaryos-7.1-stable.20230926rc.iso",
+    isoUrl: "https://dl.elementaryos.org/MTc5NzQ1ODMwOQ==/elementaryos-8.1-stable-amd64.20260219.iso",
+    officialSite: "https://elementary.io/",
     editions: [
-      { id: "pantheon", name: "elementary OS 7.1 Horus", size: "3.0 GB", desc: "Elegant macOS-Inspired Pantheon Desktop", isoUrl: "https://ams3.dl.elementary.io/elementaryos-7.1-stable.20230926rc.iso", recommended: true }
+      { id: "pantheon", name: "elementary OS 8.1 Circe", size: "3.2 GB", desc: "Elegant macOS-Inspired Pantheon Desktop", isoUrl: "https://dl.elementaryos.org/MTc5NzQ1ODMwOQ==/elementaryos-8.1-stable-amd64.20260219.iso", recommended: true }
     ]
   },
   { 
     id: "zorin", 
-    name: "Zorin OS 17.1", 
+    name: "Zorin OS 17.3", 
     category: "Linux", 
-    isoUrl: "https://mirrors.edge.kernel.org/zorinos/17/Zorin-OS-17.1-Core-64-bit.iso",
+    isoUrl: "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Core-64-bit-r2.iso",
+    officialSite: "https://zorin.com/os/download/",
     editions: [
-      { id: "core", name: "Zorin OS 17.1 Core", size: "3.2 GB", desc: "Full Windows-like Desktop", isoUrl: "https://mirrors.edge.kernel.org/zorinos/17/Zorin-OS-17.1-Core-64-bit.iso", recommended: true },
-      { id: "lite", name: "Zorin OS 17.1 Lite", size: "2.6 GB", desc: "For Lower Spec / Older Hardware", isoUrl: "https://mirrors.edge.kernel.org/zorinos/17/Zorin-OS-17.1-Lite-64-bit.iso" }
+      { id: "core", name: "Zorin OS 17.3 Core", size: "3.5 GB", desc: "Full Windows-like Desktop", isoUrl: "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Core-64-bit-r2.iso", recommended: true },
+      { id: "lite", name: "Zorin OS 17.3 Lite", size: "2.8 GB", desc: "For Lower Spec / Older Hardware", isoUrl: "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Lite-64-bit-r2.iso" }
     ]
   },
   { 
@@ -350,19 +353,19 @@ export const OS_CATALOG: OSConfig[] = [
     id: "garuda", 
     name: "Garuda Linux Dr460nized", 
     category: "Linux", 
-    isoUrl: "https://iso.builds.garudalinux.org/iso/garuda/dr460nized/231029/garuda-dr460nized-linux-zen-231029.iso",
+    isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/dr460nized/latest.iso",
     editions: [
-      { id: "dr460nized", name: "Garuda Dr460nized", size: "3.2 GB", desc: "Ultimate Neon Gaming & Performance UI", isoUrl: "https://iso.builds.garudalinux.org/iso/garuda/dr460nized/231029/garuda-dr460nized-linux-zen-231029.iso", recommended: true },
-      { id: "kde_lite", name: "Garuda KDE Lite", size: "2.4 GB", desc: "Clean Lightweight Performance Arch", isoUrl: "https://iso.builds.garudalinux.org/iso/garuda/kde-lite/240501/garuda-kde-lite-linux-zen-240501.iso" }
+      { id: "dr460nized", name: "Garuda Dr460nized", size: "3.2 GB", desc: "Ultimate Neon Gaming & Performance UI", isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/dr460nized/latest.iso", recommended: true },
+      { id: "mokka", name: "Garuda Mokka KDE", size: "2.8 GB", desc: "Clean Modern Performance Arch Desktop", isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/mokka/latest.iso" }
     ]
   },
   { 
     id: "endeavouros", 
     name: "EndeavourOS", 
     category: "Linux", 
-    isoUrl: "https://mirrors.kernel.org/endeavouros/iso/EndeavourOS_Galileo-Neo-2024.01.25.iso",
+    isoUrl: "https://mirror.alpix.eu/endeavouros/iso/",
     editions: [
-      { id: "calamares", name: "EndeavourOS Galileo-Neo", size: "2.5 GB", desc: "Arch-Based Friendly Installer with Calamares", isoUrl: "https://mirrors.kernel.org/endeavouros/iso/EndeavourOS_Galileo-Neo-2024.01.25.iso", recommended: true }
+      { id: "calamares", name: "EndeavourOS Live (Auto-Latest)", size: "2.7 GB", desc: "Arch-Based Friendly Installer with Calamares", isoUrl: "https://mirror.alpix.eu/endeavouros/iso/", recommended: true }
     ]
   },
   { 
@@ -380,58 +383,59 @@ export const OS_CATALOG: OSConfig[] = [
     id: "linuxlite", 
     name: "Linux Lite 6.8", 
     category: "Linux", 
-    isoUrl: "https://osdn.net/dl/linuxlite/linux-lite-6.8-64bit.iso",
+    isoUrl: "https://sourceforge.net/projects/linux-lite/files/latest/download",
+    officialSite: "https://www.linuxliteos.com/download.php",
     editions: [
-      { id: "xfce", name: "Linux Lite 6.8 XFCE", size: "2.4 GB", desc: "Fast, Simple, and Free Windows Alternative", isoUrl: "https://osdn.net/dl/linuxlite/linux-lite-6.8-64bit.iso", recommended: true }
+      { id: "xfce", name: "Linux Lite 6.8 XFCE", size: "2.4 GB", desc: "Fast, Simple, and Free Windows Alternative", isoUrl: "https://sourceforge.net/projects/linux-lite/files/latest/download", recommended: true }
     ]
   },
   { 
     id: "peppermint", 
     name: "Peppermint OS", 
     category: "Linux", 
-    isoUrl: "https://peppermintos.com/iso/Peppermint-12-20240101-amd64.iso",
+    isoUrl: "https://sourceforge.net/projects/peppermintos/files/latest/download",
+    officialSite: "https://peppermintos.com/",
     editions: [
-      { id: "debian", name: "Peppermint Debian Base", size: "1.6 GB", desc: "Rock-Solid Debian Core (Recommended)", isoUrl: "https://peppermintos.com/iso/Peppermint-12-20240101-amd64.iso", recommended: true },
-      { id: "devuan", name: "Peppermint Devuan (No systemd)", size: "1.5 GB", desc: "SysVinit Lightweight Core", isoUrl: "https://peppermintos.com/iso/Peppermint-Devuan-12-20240101-amd64.iso" }
+      { id: "debian", name: "Peppermint Debian Base", size: "1.6 GB", desc: "Rock-Solid Debian Core (Recommended)", isoUrl: "https://sourceforge.net/projects/peppermintos/files/latest/download", recommended: true }
     ]
   },
   { 
     id: "kubuntu", 
     name: "Kubuntu 24.04", 
     category: "Linux", 
-    isoUrl: "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04-desktop-amd64.iso",
+    isoUrl: "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04.5-desktop-amd64.iso",
     editions: [
-      { id: "kde", name: "Kubuntu 24.04 Desktop (KDE)", size: "4.2 GB", desc: "Ubuntu with KDE Plasma Desktop Experience", isoUrl: "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04-desktop-amd64.iso", recommended: true }
+      { id: "kde", name: "Kubuntu 24.04 Desktop (KDE)", size: "4.2 GB", desc: "Ubuntu with KDE Plasma Desktop Experience", isoUrl: "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04.5-desktop-amd64.iso", recommended: true }
     ]
   },
   { 
     id: "xubuntu", 
     name: "Xubuntu 24.04", 
     category: "Linux", 
-    isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04-desktop-amd64.iso",
+    isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04.5-desktop-amd64.iso",
     editions: [
-      { id: "xfce", name: "Xubuntu 24.04 Desktop (XFCE)", size: "3.1 GB", desc: "Lightweight and Stable Ubuntu Flavor", isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04-desktop-amd64.iso", recommended: true },
-      { id: "minimal", name: "Xubuntu Minimal", size: "1.8 GB", desc: "Lean Base with Essential Apps Only", isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04-minimal-amd64.iso" }
+      { id: "xfce", name: "Xubuntu 24.04 Desktop (XFCE)", size: "3.1 GB", desc: "Lightweight and Stable Ubuntu Flavor", isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04.5-desktop-amd64.iso", recommended: true },
+      { id: "minimal", name: "Xubuntu Minimal", size: "1.8 GB", desc: "Lean Base with Essential Apps Only", isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/" }
     ]
   },
   { 
     id: "lubuntu", 
     name: "Lubuntu 24.04", 
     category: "Linux", 
-    isoUrl: "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04-desktop-amd64.iso",
+    isoUrl: "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04.5-desktop-amd64.iso",
     editions: [
-      { id: "lxqt", name: "Lubuntu 24.04 Desktop (LXQt)", size: "3.0 GB", desc: "Fast & Energy Efficient LXQt Environment", isoUrl: "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04-desktop-amd64.iso", recommended: true }
+      { id: "lxqt", name: "Lubuntu 24.04 Desktop (LXQt)", size: "3.0 GB", desc: "Fast & Energy Efficient LXQt Environment", isoUrl: "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04.5-desktop-amd64.iso", recommended: true }
     ]
   },
   { 
     id: "bodhi", 
     name: "Bodhi Linux 7.0", 
     category: "Linux", 
-    isoUrl: "https://sourceforge.net/projects/bodhl/files/7.0.0/bodhi-7.0.0-64.iso/download",
+    isoUrl: "https://sourceforge.net/projects/bodhilinux/files/7.0.0/bodhi-7.0.0-64.iso/download",
+    officialSite: "https://www.bodhilinux.com/download/",
     editions: [
-      { id: "standard", name: "Bodhi 7.0 Standard", size: "1.3 GB", desc: "Moksha Desktop Lightweight Environment", isoUrl: "https://sourceforge.net/projects/bodhl/files/7.0.0/bodhi-7.0.0-64.iso/download", recommended: true },
-      { id: "hwe", name: "Bodhi 7.0 HWE (Newer Kernels)", size: "1.4 GB", desc: "With Hardware Enablement Drivers for Modern PCs", isoUrl: "https://sourceforge.net/projects/bodhl/files/7.0.0/bodhi-7.0.0-64-hwe.iso/download" },
-      { id: "apppack", name: "Bodhi 7.0 AppPack", size: "2.0 GB", desc: "Preloaded with Full Productivity Suite", isoUrl: "https://sourceforge.net/projects/bodhl/files/7.0.0/bodhi-7.0.0-64-apppack.iso/download" }
+      { id: "standard", name: "Bodhi 7.0 Standard", size: "1.3 GB", desc: "Moksha Desktop Lightweight Environment", isoUrl: "https://sourceforge.net/projects/bodhilinux/files/7.0.0/bodhi-7.0.0-64.iso/download", recommended: true },
+      { id: "hwe", name: "Bodhi 7.0 HWE (Newer Kernels)", size: "1.4 GB", desc: "With Hardware Enablement Drivers for Modern PCs", isoUrl: "https://sourceforge.net/projects/bodhilinux/files/7.0.0/bodhi-7.0.0-64-hwe.iso/download" }
     ]
   },
   { 
@@ -459,10 +463,11 @@ export const OS_CATALOG: OSConfig[] = [
     id: "slax", 
     name: "Slax", 
     category: "Linux", 
-    isoUrl: "https://github.com/Tomas-M/slax/releases/download/15.0.0/slax-64bit-15.0.0.iso",
+    isoUrl: "",
+    officialSite: "https://www.slax.org/",
+    locked: true,
     editions: [
-      { id: "debian", name: "Slax Debian Based", size: "280 MB", desc: "Pocket Operating System based on Debian", isoUrl: "https://github.com/Tomas-M/slax/releases/download/15.0.0/slax-64bit-15.0.0.iso", recommended: true },
-      { id: "slackware", name: "Slax Slackware Based", size: "290 MB", desc: "Modular OS based on Slackware", isoUrl: "https://github.com/Tomas-M/slax/releases/download/15.0.0/slax-64bit-slackware-15.0.0.iso" }
+      { id: "debian", name: "Slax Debian Based (Manual Site Download)", size: "280 MB", desc: "Pocket Operating System based on Debian (Browser Download or Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
@@ -488,9 +493,11 @@ export const OS_CATALOG: OSConfig[] = [
     id: "whonix", 
     name: "Whonix XFCE", 
     category: "Security", 
-    isoUrl: "https://whonix.org/wiki/Special:Download?os=windows",
+    isoUrl: "",
+    officialSite: "https://www.whonix.org/wiki/VirtualBox",
+    locked: true,
     editions: [
-      { id: "xfce", name: "Whonix Gateway + Workstation", size: "2.2 GB", desc: "Full Anonymous Tor-Routed OS for VirtualBox", isoUrl: "https://whonix.org/wiki/Special:Download?os=windows", recommended: true }
+      { id: "xfce", name: "Whonix OVA Appliance (Official Site / Local)", size: "2.2 GB", desc: "Full Anonymous Tor-Routed OVA for VirtualBox (Download from Whonix.org)", isoUrl: "", recommended: true }
     ]
   },
   { 
@@ -507,59 +514,59 @@ export const OS_CATALOG: OSConfig[] = [
     id: "freebsd", 
     name: "FreeBSD", 
     category: "Server", 
-    isoUrl: "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.0/FreeBSD-14.0-RELEASE-amd64-disc1.iso",
+    isoUrl: "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.4/",
     editions: [
-      { id: "disc1", name: "FreeBSD 14.0 DVD Image", size: "4.5 GB", desc: "Complete Offline Packages & System Tools", isoUrl: "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.0/FreeBSD-14.0-RELEASE-amd64-disc1.iso", recommended: true },
-      { id: "bootonly", name: "FreeBSD 14.0 Netboot", size: "450 MB", desc: "Minimal Network Installation CD", isoUrl: "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.0/FreeBSD-14.0-RELEASE-amd64-bootonly.iso" }
+      { id: "disc1", name: "FreeBSD 14.4 DVD / Disc1", size: "4.5 GB", desc: "Complete Offline Packages & System Tools", isoUrl: "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.4/", recommended: true }
     ]
   },
   { 
     id: "reactos", 
     name: "ReactOS", 
     category: "Windows", 
-    isoUrl: "https://reactos.org/getbuilds/ReactOS-0.4.15-live.iso",
+    isoUrl: "https://sourceforge.net/projects/reactos/files/latest/download",
+    officialSite: "https://reactos.org/download/",
     editions: [
-      { id: "live", name: "ReactOS 0.4.15 Live CD", size: "120 MB", desc: "Free Open-Source Windows NT/XP Compatible Live OS", isoUrl: "https://reactos.org/getbuilds/ReactOS-0.4.15-live.iso", recommended: true },
-      { id: "boot", name: "ReactOS 0.4.15 Install CD", size: "130 MB", desc: "Full Bootable Installer", isoUrl: "https://reactos.org/getbuilds/ReactOS-0.4.15-iso.zip" }
+      { id: "live", name: "ReactOS Latest Live / Boot ISO", size: "130 MB", desc: "Free Open-Source Windows NT/XP Compatible OS", isoUrl: "https://sourceforge.net/projects/reactos/files/latest/download", recommended: true }
     ]
   },
   { 
     id: "haiku", 
     name: "Haiku OS", 
     category: "Linux", 
-    isoUrl: "https://s3.wasabisys.com/haiku-nightly/x86_64/haiku-master-hrev57662-x86_64-anyboot.iso",
+    isoUrl: "https://mirrors.rit.edu/haiku/r1beta5/haiku-r1beta5-x86_64-anyboot.iso",
+    officialSite: "https://www.haiku-os.org/get-haiku/",
     editions: [
-      { id: "anyboot", name: "Haiku R1/Beta Anyboot", size: "1.4 GB", desc: "Fast, Clean, and Elegant BeOS Successor", isoUrl: "https://s3.wasabisys.com/haiku-nightly/x86_64/haiku-master-hrev57662-x86_64-anyboot.iso", recommended: true }
+      { id: "anyboot", name: "Haiku R1/Beta5 Anyboot", size: "1.4 GB", desc: "Fast, Clean, and Elegant BeOS Successor", isoUrl: "https://mirrors.rit.edu/haiku/r1beta5/haiku-r1beta5-x86_64-anyboot.iso", recommended: true }
     ]
   },
   { 
     id: "openbsd", 
     name: "OpenBSD", 
     category: "Server", 
-    isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/7.5/amd64/install75.iso",
+    isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/",
     editions: [
-      { id: "install", name: "OpenBSD 7.5 Full Install", size: "650 MB", desc: "Ultra-Secure by Default Unix System", isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/7.5/amd64/install75.iso", recommended: true },
-      { id: "miniroot", name: "OpenBSD 7.5 Miniroot", size: "10 MB", desc: "Minimal Network Boot", isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/7.5/amd64/miniroot75.img" }
+      { id: "install", name: "OpenBSD 8.0 Full Install", size: "680 MB", desc: "Ultra-Secure by Default Unix System", isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/", recommended: true }
     ]
   },
   { 
     id: "netbsd", 
-    name: "NetBSD", 
+    name: "NetBSD 10.2", 
     category: "Server", 
-    isoUrl: "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.0/images/NetBSD-10.0-amd64.iso",
+    isoUrl: "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/images/NetBSD-10.2-amd64.iso",
+    officialSite: "https://www.netbsd.org/releases/",
     editions: [
-      { id: "install", name: "NetBSD 10.0 Full ISO", size: "640 MB", desc: "Highly Portable Clean Architecture Unix", isoUrl: "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.0/images/NetBSD-10.0-amd64.iso", recommended: true }
+      { id: "install", name: "NetBSD 10.2 Full ISO", size: "640 MB", desc: "Highly Portable Clean Architecture Unix", isoUrl: "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/images/NetBSD-10.2-amd64.iso", recommended: true }
     ]
   },
   { 
     id: "macos", 
     name: "macOS", 
     category: "macOS", 
-    isoUrl: "https://swcdn.apple.com/content/downloads/macos/official-recovery.dmg", 
+    isoUrl: "", 
     officialSite: "https://support.apple.com/en-us/102662", 
     locked: true,
     editions: [
-      { id: "sonoma", name: "macOS Sonoma (14.5)", size: "650 MB", desc: "Apple Recovery Base Image", isoUrl: "https://swcdn.apple.com/content/downloads/macos/official-recovery.dmg", recommended: true }
+      { id: "sonoma", name: "macOS Sonoma (Apple Hardware Only)", size: "650 MB", desc: "Requires Genuine Apple Hardware / Local Recovery Image", isoUrl: "", recommended: true }
     ]
   },
   { 
@@ -575,9 +582,9 @@ export const OS_CATALOG: OSConfig[] = [
     id: "gentoo", 
     name: "Gentoo", 
     category: "Linux", 
-    isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/20240407T170428Z/install-amd64-minimal-20240407T170428Z.iso",
+    isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-install-amd64-minimal/",
     editions: [
-      { id: "minimal", name: "Gentoo Minimal CD", size: "500 MB", desc: "Source-based meta-distribution minimal installer", isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/20240407T170428Z/install-amd64-minimal-20240407T170428Z.iso", recommended: true },
+      { id: "minimal", name: "Gentoo Minimal CD (Latest)", size: "500 MB", desc: "Source-based meta-distribution minimal installer", isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-install-amd64-minimal/", recommended: true },
       { id: "livegui", name: "Gentoo LiveGUI", size: "4.8 GB", desc: "Full Graphical Live Environment for Gentoo", isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-livegui-amd64/livegui-amd64-20240407T170428Z.iso" }
     ]
   },
@@ -594,30 +601,31 @@ export const OS_CATALOG: OSConfig[] = [
     id: "kdeneon", 
     name: "KDE Neon", 
     category: "Linux", 
-    isoUrl: "https://files.kde.org/neon/images/user/20240411-0714/neon-user-20240411-0714.iso",
+    isoUrl: "https://files.kde.org/neon/images/desk/user/20261025-1825/neon-user-desk-20261025-1825.iso",
+    officialSite: "https://neon.kde.org/download",
     editions: [
-      { id: "user", name: "KDE Neon User Edition", size: "2.5 GB", desc: "Latest Bleeding-Edge Official KDE Software", isoUrl: "https://files.kde.org/neon/images/user/20240411-0714/neon-user-20240411-0714.iso", recommended: true },
-      { id: "testing", name: "KDE Neon Testing Edition", size: "2.6 GB", desc: "Pre-release Quality KDE Frameworks & Apps", isoUrl: "https://files.kde.org/neon/images/testing/20240411-0714/neon-testing-20240411-0714.iso" }
+      { id: "user", name: "KDE Neon User Edition", size: "2.7 GB", desc: "Latest Bleeding-Edge Official KDE Software", isoUrl: "https://files.kde.org/neon/images/desk/user/20261025-1825/neon-user-desk-20261025-1825.iso", recommended: true }
     ]
   },
   { 
     id: "nobara", 
     name: "Nobara Linux", 
     category: "Linux", 
-    isoUrl: "https://nobaraproject.org/download/nobara-39-official.iso",
+    isoUrl: "https://nobara-images.nobaraproject.org/Nobara-44-Desktop-2026-12-11.iso",
+    officialSite: "https://nobaraproject.org/download-nobara/",
     editions: [
-      { id: "official", name: "Nobara 39 Official (GNOME)", size: "3.8 GB", desc: "Gaming-Optimized Kernel with Proton & Wine Patches", isoUrl: "https://nobaraproject.org/download/nobara-39-official.iso", recommended: true },
-      { id: "kde", name: "Nobara 39 KDE Plasma", size: "3.9 GB", desc: "Gaming & Content Creation with Plasma Desktop", isoUrl: "https://nobaraproject.org/download/nobara-39-kde.iso" },
-      { id: "steamdeck", name: "Nobara 39 Handheld / Steam Deck", size: "4.0 GB", desc: "Customized for Handheld PCs (ROG Ally, Legion Go)", isoUrl: "https://nobaraproject.org/download/nobara-39-steamdeck.iso" }
+      { id: "official", name: "Nobara 44 Desktop Official", size: "4.0 GB", desc: "Gaming-Optimized Kernel with Proton & Wine Patches", isoUrl: "https://nobara-images.nobaraproject.org/Nobara-44-Desktop-2026-12-11.iso", recommended: true },
+      { id: "steamdeck", name: "Nobara 44 Steam HTPC", size: "4.1 GB", desc: "Couch Gaming Console Experience", isoUrl: "https://nobara-images.nobaraproject.org/Nobara-44-Steam-HTPC-2026-12-11.iso" }
     ]
   },
   { 
     id: "vanillaos", 
     name: "Vanilla OS", 
     category: "Linux", 
-    isoUrl: "https://github.com/Vanilla-OS/os/releases/download/v2.0.0/VanillaOS-2.0.0.iso",
+    isoUrl: "https://github.com/Vanilla-OS/live-iso/releases/download/3.0/Vanilla-OS-3-stable-amd64.20261106.iso",
+    officialSite: "https://vanillaos.org/",
     editions: [
-      { id: "orchid", name: "Vanilla OS 2 Orchid", size: "2.5 GB", desc: "Immutable On-Demand OCI Subsystem Container OS", isoUrl: "https://github.com/Vanilla-OS/os/releases/download/v2.0.0/VanillaOS-2.0.0.iso", recommended: true }
+      { id: "orchid", name: "Vanilla OS 3 Stable", size: "2.6 GB", desc: "Immutable On-Demand OCI Subsystem Container OS", isoUrl: "https://github.com/Vanilla-OS/live-iso/releases/download/3.0/Vanilla-OS-3-stable-amd64.20261106.iso", recommended: true }
     ]
   },
   { 
@@ -643,30 +651,33 @@ export const OS_CATALOG: OSConfig[] = [
     id: "kolibrios", 
     name: "KolibriOS", 
     category: "Linux", 
-    isoUrl: "http://kolibrios.org/releases/KolibriOS-0.7.7.0.iso",
+    isoUrl: "https://builds.kolibrios.org/ci/0.7.7.0-9279-g330d5026/en_US/kolibrios-0.7.7.0-9279-g330d5026-en_US.iso",
+    officialSite: "https://kolibrios.org/en/",
     editions: [
-      { id: "standard", name: "KolibriOS 0.7.7 Live", size: "5 MB", desc: "100% Written in Assembly (Boots in 1 Second)", isoUrl: "http://kolibrios.org/releases/KolibriOS-0.7.7.0.iso", recommended: true }
+      { id: "standard", name: "KolibriOS 0.7.7 Live", size: "5 MB", desc: "100% Written in Assembly (Boots in 1 Second)", isoUrl: "https://builds.kolibrios.org/ci/0.7.7.0-9279-g330d5026/en_US/kolibrios-0.7.7.0-9279-g330d5026-en_US.iso", recommended: true }
     ]
   },
   { 
     id: "rhel", 
     name: "Red Hat Enterprise Linux", 
     category: "Server", 
-    isoUrl: "https://developers.redhat.com/content-gateway/rest/mirror/pub/openshift-v4/dependencies/rhcos/latest/rhcos-live.x86_64.iso", 
+    isoUrl: "", 
     officialSite: "https://developers.redhat.com/products/rhel/download", 
     locked: true,
     editions: [
-      { id: "dvd", name: "RHEL 9.4 Binary DVD", size: "9.8 GB", desc: "Industry Standard Enterprise Server OS", isoUrl: "https://developers.redhat.com/products/rhel/download", recommended: true },
-      { id: "boot", name: "RHEL 9.4 Boot ISO", size: "950 MB", desc: "Network Installation Media", isoUrl: "https://developers.redhat.com/products/rhel/download" }
+      { id: "dvd", name: "RHEL 9.4 Binary DVD (Red Hat Account / Local ISO)", size: "9.8 GB", desc: "Industry Standard Enterprise Server OS (Free Developer Account or Local ISO)", isoUrl: "", recommended: true },
+      { id: "boot", name: "RHEL 9.4 Boot ISO", size: "950 MB", desc: "Network Installation Media", isoUrl: "" }
     ]
   },
   { 
     id: "tens", 
     name: "TENS (NSA/DoD)", 
     category: "Security", 
-    isoUrl: "https://www.tens.af.mil/iso/tens-3.1.2-public.iso",
+    isoUrl: "",
+    officialSite: "https://www.tens.af.mil/",
+    locked: true,
     editions: [
-      { id: "public", name: "TENS 3.1.2 Public", size: "650 MB", desc: "US Air Force / DoD Trusted End System", isoUrl: "https://www.tens.af.mil/iso/tens-3.1.2-public.iso", recommended: true }
+      { id: "public", name: "TENS Public (Discontinued / Local ISO)", size: "650 MB", desc: "US Air Force / DoD Trusted End System (Provide Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
@@ -682,59 +693,65 @@ export const OS_CATALOG: OSConfig[] = [
     id: "hardenedbsd", 
     name: "HardenedBSD", 
     category: "Security", 
-    isoUrl: "https://installer.hardenedbsd.org/pub/HardenedBSD/releases/amd64/amd64/ISO-IMAGES/13-STABLE/HardenedBSD-13-STABLE-v1300063-amd64-disc1.iso",
+    isoUrl: "",
+    officialSite: "https://installers.hardenedbsd.org/",
+    locked: true,
     editions: [
-      { id: "disc1", name: "HardenedBSD 13-STABLE", size: "1.2 GB", desc: "Exploit Mitigation & PaX ASLR Hardened Unix", isoUrl: "https://installer.hardenedbsd.org/pub/HardenedBSD/releases/amd64/amd64/ISO-IMAGES/13-STABLE/HardenedBSD-13-STABLE-v1300063-amd64-disc1.iso", recommended: true }
+      { id: "disc1", name: "HardenedBSD (Manual Mirror / Local ISO)", size: "1.2 GB", desc: "Exploit Mitigation & PaX ASLR Hardened Unix (Select Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "integrity", 
     name: "Green Hills INTEGRITY", 
     category: "Server", 
-    isoUrl: "https://www.ghs.com/products/rtos/integrity.html", 
+    isoUrl: "", 
     officialSite: "https://www.ghs.com/products/rtos/integrity.html", 
     locked: true,
     editions: [
-      { id: "rtos", name: "INTEGRITY 178B RTOS", size: "150 MB", desc: "DO-178C / EAL 6+ Certified Safety Critical OS", isoUrl: "https://www.ghs.com/products/rtos/integrity.html", recommended: true }
+      { id: "rtos", name: "INTEGRITY 178B RTOS (Commercial License)", size: "150 MB", desc: "DO-178C / EAL 6+ Certified Safety Critical OS", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "subgraph", 
     name: "Subgraph OS", 
     category: "Security", 
-    isoUrl: "https://subgraph.com/sgos/download/subgraph-os-alpha-latest.iso",
+    isoUrl: "",
+    officialSite: "https://subgraph.com/",
+    locked: true,
     editions: [
-      { id: "alpha", name: "Subgraph OS Alpha", size: "1.8 GB", desc: "Adversary-Resistant Sandbox Computing", isoUrl: "https://subgraph.com/sgos/download/subgraph-os-alpha-latest.iso", recommended: true }
+      { id: "alpha", name: "Subgraph OS (Archived / Local ISO)", size: "1.8 GB", desc: "Adversary-Resistant Sandbox Computing (Select Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "pureos", 
-    name: "PureOS", 
+    name: "PureOS 11", 
     category: "Linux", 
-    isoUrl: "https://downloads.puri.sm/pureos/gnome/gnome-live-latest-amd64.iso",
+    isoUrl: "https://storage.puri.sm/pureos/images/crimson/2026.05/gnome/pureos-11-gnome-live-20260515_amd64.iso",
+    officialSite: "https://pureos.net/download/",
     editions: [
-      { id: "gnome", name: "PureOS GNOME Live", size: "2.4 GB", desc: "FSF Endorsed 100% Free Software OS", isoUrl: "https://downloads.puri.sm/pureos/gnome/gnome-live-latest-amd64.iso", recommended: true }
+      { id: "gnome", name: "PureOS 11 GNOME Live", size: "2.6 GB", desc: "FSF Endorsed 100% Free Software OS", isoUrl: "https://storage.puri.sm/pureos/images/crimson/2026.05/gnome/pureos-11-gnome-live-20260515_amd64.iso", recommended: true }
     ]
   },
   { 
     id: "sel4", 
     name: "seL4 Microkernel", 
     category: "Security", 
-    isoUrl: "https://github.com/seL4/seL4/releases/download/v12.1.0/seL4-x86_64.iso", 
+    isoUrl: "", 
     officialSite: "https://sel4.systems/", 
     locked: true,
     editions: [
-      { id: "x86", name: "seL4 Microkernel Live", size: "50 MB", desc: "Formally Verified High-Assurance Security Kernel", isoUrl: "https://github.com/seL4/seL4/releases/download/v12.1.0/seL4-x86_64.iso", recommended: true }
+      { id: "x86", name: "seL4 Microkernel (Source / Local Image)", size: "50 MB", desc: "Formally Verified High-Assurance Security Kernel", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "clearlinux", 
     name: "Clear Linux", 
     category: "Linux", 
-    isoUrl: "https://cdn.download.clearlinux.org/releases/latest/clear/clear-linux-live-desktop.iso",
+    isoUrl: "",
+    officialSite: "https://clearlinux.org/",
+    locked: true,
     editions: [
-      { id: "desktop", name: "Clear Linux Desktop", size: "3.2 GB", desc: "Intel Optimized AVX-512 Performance OS", isoUrl: "https://cdn.download.clearlinux.org/releases/latest/clear/clear-linux-live-desktop.iso", recommended: true },
-      { id: "server", name: "Clear Linux Server", size: "800 MB", desc: "Cloud & Container Workloads", isoUrl: "https://cdn.download.clearlinux.org/releases/latest/clear/clear-linux-server.iso" }
+      { id: "desktop", name: "Clear Linux Desktop (Discontinued / Local ISO)", size: "3.2 GB", desc: "Intel Optimized AVX-512 Performance OS (Provide Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
@@ -759,184 +776,179 @@ export const OS_CATALOG: OSConfig[] = [
     id: "grapheneos", 
     name: "GrapheneOS", 
     category: "Security", 
-    isoUrl: "https://releases.grapheneos.org/shiba-install-2024050100.zip", 
+    isoUrl: "", 
     officialSite: "https://grapheneos.org/install", 
     locked: true,
     editions: [
-      { id: "factory", name: "GrapheneOS Factory Image", size: "1.8 GB", desc: "Hardened Privacy Android OS", isoUrl: "https://releases.grapheneos.org/shiba-install-2024050100.zip", recommended: true }
+      { id: "factory", name: "GrapheneOS (Pixel Mobile Only)", size: "1.8 GB", desc: "Hardened Privacy Android OS for Pixel Devices", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "cachyos", 
     name: "CachyOS", 
     category: "Linux", 
-    isoUrl: "https://mirror.cachyos.org/ISO/desktop/240609/cachyos-desktop-linux-240609.iso", 
+    isoUrl: "https://iso.cachyos.org/desktop/261123/cachyos-desktop-linux-261123.iso", 
     officialSite: "https://cachyos.org/",
     editions: [
-      { id: "kde", name: "CachyOS KDE Plasma (x86-64-v3)", size: "2.7 GB", desc: "Optimized BORE / EEVDF Kernels with CPU Specific Instructions", isoUrl: "https://mirror.cachyos.org/ISO/desktop/240609/cachyos-desktop-linux-240609.iso", recommended: true },
-      { id: "gnome", name: "CachyOS GNOME", size: "2.6 GB", desc: "Ultra-Fast Optimized GNOME Desktop", isoUrl: "https://mirror.cachyos.org/ISO/gnome/240609/cachyos-gnome-linux-240609.iso" },
-      { id: "hyprland", name: "CachyOS Hyprland", size: "2.3 GB", desc: "Fluid Wayland Tiling Window Manager", isoUrl: "https://mirror.cachyos.org/ISO/hyprland/240609/cachyos-hyprland-linux-240609.iso" }
+      { id: "kde", name: "CachyOS Desktop (x86-64-v3)", size: "2.8 GB", desc: "Optimized BORE / EEVDF Kernels with CPU Specific Instructions", isoUrl: "https://iso.cachyos.org/desktop/261123/cachyos-desktop-linux-261123.iso", recommended: true }
     ]
   },
   { 
     id: "bazzite", 
     name: "Bazzite Gaming OS", 
     category: "Linux", 
-    isoUrl: "https://github.com/ublue-os/bazzite/releases/latest/download/bazzite-gnome.iso", 
+    isoUrl: "https://download.bazzite.gg/bazzite-gnome-stable-amd64.iso", 
     officialSite: "https://bazzite.gg/",
     editions: [
-      { id: "gnome", name: "Bazzite GNOME Edition", size: "3.6 GB", desc: "Steam Gaming Ready with GameMode & Proton (Recommended)", isoUrl: "https://github.com/ublue-os/bazzite/releases/latest/download/bazzite-gnome.iso", recommended: true },
-      { id: "kde", name: "Bazzite KDE Plasma", size: "3.8 GB", desc: "Steam Big Picture & Desktop Hybrid", isoUrl: "https://github.com/ublue-os/bazzite/releases/latest/download/bazzite-kde.iso" },
-      { id: "deck", name: "Bazzite Steam Deck / Ally Edition", size: "3.9 GB", desc: "Handheld Ready with Controller Gyro Mapping", isoUrl: "https://github.com/ublue-os/bazzite/releases/latest/download/bazzite-deck.iso" }
+      { id: "gnome", name: "Bazzite GNOME Edition", size: "4.2 GB", desc: "Steam Gaming Ready with GameMode & Proton (Recommended)", isoUrl: "https://download.bazzite.gg/bazzite-gnome-stable-amd64.iso", recommended: true },
+      { id: "kde", name: "Bazzite KDE Plasma", size: "4.3 GB", desc: "Steam Big Picture & Desktop Hybrid", isoUrl: "https://download.bazzite.gg/bazzite-stable-amd64.iso" }
     ]
   },
   { 
     id: "athena", 
     name: "Athena OS", 
     category: "Security", 
-    isoUrl: "https://sourceforge.net/projects/athena-os/files/latest/download", 
+    isoUrl: "https://github.com/Athena-OS/athena/releases/download/v26.03/athenaos-live-x86_64.iso", 
     officialSite: "https://athenaos.org/",
     editions: [
-      { id: "cyber", name: "Athena OS Cyber Security", size: "3.5 GB", desc: "InfoSec & Pentesting with Role Selection (Red/Blue Team)", isoUrl: "https://sourceforge.net/projects/athena-os/files/latest/download", recommended: true },
-      { id: "student", name: "Athena OS Student Edition", size: "3.2 GB", desc: "Optimized for Ethical Hacking Learners & CTFs", isoUrl: "https://sourceforge.net/projects/athena-os/files/student/download" }
+      { id: "cyber", name: "Athena OS v26.03 Cyber Security", size: "3.5 GB", desc: "InfoSec & Pentesting with Role Selection (Red/Blue Team)", isoUrl: "https://github.com/Athena-OS/athena/releases/download/v26.03/athenaos-live-x86_64.iso", recommended: true }
     ]
   },
   { 
     id: "proxmox", 
-    name: "Proxmox VE 8.2", 
+    name: "Proxmox VE", 
     category: "Server", 
-    isoUrl: "https://www.proxmox.com/en/downloads/item/proxmox-ve-8-2-iso-installer", 
-    officialSite: "https://www.proxmox.com/",
+    isoUrl: "https://enterprise.proxmox.com/iso/proxmox-ve_9.3-1.iso", 
+    officialSite: "https://www.proxmox.com/en/downloads",
     editions: [
-      { id: "ve", name: "Proxmox VE 8.2 ISO Installer", size: "1.3 GB", desc: "Enterprise Virtualization Platform (KVM & LXC)", isoUrl: "https://www.proxmox.com/en/downloads/item/proxmox-ve-8-2-iso-installer", recommended: true }
+      { id: "ve", name: "Proxmox VE 9.3 ISO Installer", size: "1.5 GB", desc: "Enterprise Virtualization Platform (KVM & LXC)", isoUrl: "https://enterprise.proxmox.com/iso/proxmox-ve_9.3-1.iso", recommended: true }
     ]
   },
   { 
     id: "ghostbsd", 
-    name: "GhostBSD 24.01", 
+    name: "GhostBSD", 
     category: "BSD", 
-    isoUrl: "https://ghostbsd.org/download", 
-    officialSite: "https://ghostbsd.org/",
+    isoUrl: "https://download.ghostbsd.org/releases/amd64/26.3.R15.1p6/GhostBSD-26.3.R15.1p6.iso", 
+    officialSite: "https://ghostbsd.org/download",
     editions: [
-      { id: "mate", name: "GhostBSD MATE Desktop", size: "2.9 GB", desc: "User-friendly FreeBSD for Everyday Desktop Computing", isoUrl: "https://ghostbsd.org/download", recommended: true },
-      { id: "xfce", name: "GhostBSD XFCE Community", size: "2.7 GB", desc: "Lightweight High Performance BSD Desktop", isoUrl: "https://ghostbsd.org/download" }
+      { id: "mate", name: "GhostBSD MATE Desktop", size: "2.9 GB", desc: "User-friendly FreeBSD for Everyday Desktop Computing", isoUrl: "https://download.ghostbsd.org/releases/amd64/26.3.R15.1p6/GhostBSD-26.3.R15.1p6.iso", recommended: true }
     ]
   },
   { 
     id: "freedos", 
-    name: "FreeDOS 1.3", 
+    name: "FreeDOS 1.4", 
     category: "Other", 
-    isoUrl: "https://www.freedos.org/download/download/FD13-FullUSB.zip", 
+    isoUrl: "https://download.freedos.org/1.4/FD14-FullUSB.zip", 
     officialSite: "https://www.freedos.org/",
     editions: [
-      { id: "full", name: "FreeDOS 1.3 Full Live USB", size: "510 MB", desc: "Complete 16-bit DOS Environment with Legacy Tools & Games", isoUrl: "https://www.freedos.org/download/download/FD13-FullUSB.zip", recommended: true },
-      { id: "lite", name: "FreeDOS 1.3 Lite CD", size: "20 MB", desc: "Base DOS Kernel & Command Line", isoUrl: "https://www.freedos.org/download/download/FD13-LiteCD.zip" }
+      { id: "full", name: "FreeDOS 1.4 Full Live USB", size: "520 MB", desc: "Complete 16-bit DOS Environment with Legacy Tools & Games", isoUrl: "https://download.freedos.org/1.4/FD14-FullUSB.zip", recommended: true },
+      { id: "lite", name: "FreeDOS 1.4 Live CD", size: "400 MB", desc: "Base DOS Kernel & Live CD", isoUrl: "https://download.freedos.org/1.4/FD14-LiveCD.zip" }
     ]
   },
   { 
     id: "commandovm", 
     name: "Commando VM", 
     category: "Security", 
-    isoUrl: "https://github.com/mandiant/commando-vm", 
-    officialSite: "https://www.mandiant.com/",
+    isoUrl: "", 
+    officialSite: "https://github.com/mandiant/commando-vm",
+    locked: true,
     editions: [
-      { id: "full", name: "Commando VM Complete Suite", size: "4.5 GB", desc: "Mandiant Complete Windows Red Team & Penetration Suite", isoUrl: "https://github.com/mandiant/commando-vm", recommended: true }
+      { id: "full", name: "Commando VM (Requires Windows Host Script / Local ISO)", size: "4.5 GB", desc: "Mandiant Complete Windows Red Team Suite (Install script via GitHub)", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "eurolinux", 
     name: "EuroLinux 9", 
     category: "Server", 
-    isoUrl: "https://fdd.el.euro-linux.com/iso/eurolinux-9-x86_64-latest.iso", 
-    officialSite: "https://en.euro-linux.com/",
+    isoUrl: "", 
+    officialSite: "https://euro-linux.com/",
+    locked: true,
     editions: [
-      { id: "dvd", name: "EuroLinux 9 Full DVD", size: "9.2 GB", desc: "Enterprise Server with Commercial Grade Support", isoUrl: "https://fdd.el.euro-linux.com/iso/eurolinux-9-x86_64-latest.iso", recommended: true },
-      { id: "minimal", name: "EuroLinux 9 Minimal", size: "1.6 GB", desc: "Minimal Server Base", isoUrl: "https://fdd.el.euro-linux.com/iso/eurolinux-9-minimal.iso" }
+      { id: "dvd", name: "EuroLinux 9 (Vendor Portal / Local ISO)", size: "9.2 GB", desc: "Enterprise Server with Commercial Grade Support (Select Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "pop-cosmic", 
     name: "Pop!_OS 24.04 COSMIC", 
     category: "Linux", 
-    isoUrl: "https://iso.pop-os.org/24.04/amd64/intel/pop-os_24.04_amd64_intel.iso", 
-    officialSite: "https://pop.system76.com/",
+    isoUrl: "https://iso.pop-os.org/24.04/amd64/intel/20/pop-os_24.04_amd64_intel_20.iso", 
+    officialSite: "https://system76.com/pop/",
     editions: [
-      { id: "intel", name: "COSMIC Intel / AMD Edition", size: "3.4 GB", desc: "Rust-Powered Modern COSMIC Desktop Experience", isoUrl: "https://iso.pop-os.org/24.04/amd64/intel/pop-os_24.04_amd64_intel.iso", recommended: true },
-      { id: "nvidia", name: "COSMIC NVIDIA Dedicated Edition", size: "3.7 GB", desc: "Preconfigured with Proprietary NVIDIA Drivers", isoUrl: "https://iso.pop-os.org/24.04/amd64/nvidia/pop-os_24.04_amd64_nvidia.iso" }
+      { id: "intel", name: "COSMIC Intel / AMD Edition", size: "2.8 GB", desc: "Rust-Powered Modern COSMIC Desktop Experience", isoUrl: "https://iso.pop-os.org/24.04/amd64/intel/20/pop-os_24.04_amd64_intel_20.iso", recommended: true },
+      { id: "nvidia", name: "COSMIC NVIDIA Dedicated Edition", size: "3.4 GB", desc: "Preconfigured with Proprietary NVIDIA Drivers", isoUrl: "https://iso.pop-os.org/24.04/amd64/nvidia/29/pop-os_24.04_amd64_nvidia_29.iso" }
     ]
   },
   { 
     id: "asahi", 
     name: "Asahi Linux (Apple Silicon)", 
     category: "Linux", 
-    isoUrl: "https://asahilinux.org/", 
+    isoUrl: "", 
     officialSite: "https://asahilinux.org/",
+    locked: true,
     editions: [
-      { id: "remix", name: "Fedora Asahi Remix", size: "2.2 GB", desc: "Flagship Distribution for Apple Silicon (M1/M2/M3)", isoUrl: "https://asahilinux.org/", recommended: true }
+      { id: "remix", name: "Fedora Asahi Remix (Apple Silicon Only)", size: "2.2 GB", desc: "Flagship Distribution for Apple M1/M2/M3 Macs (Not x86_64 PC)", isoUrl: "", recommended: true }
     ]
   },
   
   // PHASE 1: SPECIALIZED WORKSTATION & RECOVERY OSES
   { 
     id: "garuda-dragonfly", 
-    name: "Garuda Linux Wayfire", 
+    name: "Garuda Linux Sway", 
     category: "Linux", 
-    isoUrl: "https://iso.builds.garudalinux.org/iso/garuda/wayfire/240501/garuda-wayfire-linux-zen-240501.iso", 
+    isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/sway/latest.iso", 
     officialSite: "https://garudalinux.org/",
     editions: [
-      { id: "wayfire", name: "Garuda Wayfire 3D Desktop", size: "2.8 GB", desc: "3D Wayland Compositor with Compiz-like Effects", isoUrl: "https://iso.builds.garudalinux.org/iso/garuda/wayfire/240501/garuda-wayfire-linux-zen-240501.iso", recommended: true }
+      { id: "sway", name: "Garuda Sway Wayland", size: "2.5 GB", desc: "Ultra-Clean Wayland Tiling Compositor", isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/sway/latest.iso", recommended: true }
     ]
   },
   { 
     id: "fedora-kinoite", 
-    name: "Fedora Kinoite 40", 
+    name: "Fedora Kinoite 43", 
     category: "Linux", 
-    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/40/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-40-1.14.iso", 
+    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso", 
     officialSite: "https://fedoraproject.org/kinoite/",
     editions: [
-      { id: "kinoite", name: "Fedora Kinoite (KDE Immutable)", size: "2.9 GB", desc: "Atomic Desktop with KDE Plasma & Flatpak", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/40/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-40-1.14.iso", recommended: true }
+      { id: "kinoite", name: "Fedora Kinoite 43 (KDE Immutable)", size: "3.0 GB", desc: "Atomic Desktop with KDE Plasma & Flatpak", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso", recommended: true }
     ]
   },
   { 
     id: "fedora-silverblue", 
-    name: "Fedora Silverblue 40", 
+    name: "Fedora Silverblue 43", 
     category: "Linux", 
-    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/40/Silverblue/x86_64/iso/Fedora-Silverblue-ostree-x86_64-40-1.14.iso", 
+    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Silverblue/x86_64/iso/Fedora-Silverblue-ostree-x86_64-43-1.6.iso", 
     officialSite: "https://fedoraproject.org/silverblue/",
     editions: [
-      { id: "silverblue", name: "Fedora Silverblue (GNOME Immutable)", size: "2.8 GB", desc: "Atomic Container-Centric Desktop OS", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/40/Silverblue/x86_64/iso/Fedora-Silverblue-ostree-x86_64-40-1.14.iso", recommended: true }
+      { id: "silverblue", name: "Fedora Silverblue 43 (GNOME Immutable)", size: "2.9 GB", desc: "Atomic Container-Centric Desktop OS", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Silverblue/x86_64/iso/Fedora-Silverblue-ostree-x86_64-43-1.6.iso", recommended: true }
     ]
   },
   { 
     id: "opensuse-leap", 
     name: "openSUSE Leap 15.6", 
     category: "Server", 
-    isoUrl: "https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Media.iso", 
+    isoUrl: "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso", 
     officialSite: "https://get.opensuse.org/leap/",
     editions: [
-      { id: "dvd", name: "openSUSE Leap 15.6 Full DVD", size: "4.0 GB", desc: "Enterprise Grade Stable Release built alongside SLE", isoUrl: "https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Media.iso", recommended: true },
-      { id: "net", name: "openSUSE Leap 15.6 Netinstall", size: "200 MB", desc: "Lightweight Network Installation Media", isoUrl: "https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-NET-x86_64-Media.iso" }
+      { id: "dvd", name: "openSUSE Leap 15.6 Full DVD", size: "4.0 GB", desc: "Enterprise Grade Stable Release built alongside SLE", isoUrl: "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso", recommended: true }
     ]
   },
   { 
     id: "systemrescue", 
     name: "SystemRescue 11.01", 
     category: "Security", 
-    isoUrl: "https://osdn.net/dl/systemrescue/systemrescue-11.01-amd64.iso", 
+    isoUrl: "https://sourceforge.net/projects/systemrescuecd/files/sysresccd-x86/11.01/systemrescue-11.01-amd64.iso/download", 
     officialSite: "https://www.system-rescue.org/",
     editions: [
-      { id: "standard", name: "SystemRescue 11.01 Admin Suite", size: "850 MB", desc: "Essential Bootable Toolset for System Recovery & Repair", isoUrl: "https://osdn.net/dl/systemrescue/systemrescue-11.01-amd64.iso", recommended: true }
+      { id: "standard", name: "SystemRescue 11.01 Admin Suite", size: "850 MB", desc: "Essential Bootable Toolset for System Recovery & Repair", isoUrl: "https://sourceforge.net/projects/systemrescuecd/files/sysresccd-x86/11.01/systemrescue-11.01-amd64.iso/download", recommended: true }
     ]
   },
   { 
     id: "clonezilla", 
-    name: "Clonezilla Live 3.1.2", 
+    name: "Clonezilla Live 3.3", 
     category: "Security", 
-    isoUrl: "https://free.nchc.org.tw/clonezilla-live/alternative/testing/3.1.2-22/clonezilla-live-3.1.2-22-amd64.iso", 
+    isoUrl: "https://sourceforge.net/projects/clonezilla/files/clonezilla_live_stable/3.3.5-7/clonezilla-live-3.3.5-7-amd64.iso/download", 
     officialSite: "https://clonezilla.org/",
     editions: [
-      { id: "debian", name: "Clonezilla Live (Debian Base)", size: "390 MB", desc: "High Performance Partition & Disk Imaging", isoUrl: "https://free.nchc.org.tw/clonezilla-live/alternative/testing/3.1.2-22/clonezilla-live-3.1.2-22-amd64.iso", recommended: true },
-      { id: "ubuntu", name: "Clonezilla Live (Ubuntu Base)", size: "430 MB", desc: "With Newer Drivers for New Hardware", isoUrl: "https://free.nchc.org.tw/clonezilla-live/alternative/ubuntu-3.1.2-amd64.iso" }
+      { id: "debian", name: "Clonezilla Live 3.3 (Debian Base)", size: "420 MB", desc: "High Performance Partition & Disk Imaging", isoUrl: "https://sourceforge.net/projects/clonezilla/files/clonezilla_live_stable/3.3.5-7/clonezilla-live-3.3.5-7-amd64.iso/download", recommended: true }
     ]
   },
   { 
@@ -953,11 +965,11 @@ export const OS_CATALOG: OSConfig[] = [
     id: "endlessos", 
     name: "Endless OS 6", 
     category: "Linux", 
-    isoUrl: "https://images-flatpak.endlessm.com/eos-amd64-amd64/base/eos-amd64-amd64.6.0.0.iso", 
+    isoUrl: "", 
     officialSite: "https://endlessos.org/",
+    locked: true,
     editions: [
-      { id: "basic", name: "Endless OS 6 Basic", size: "3.5 GB", desc: "Clean Desktop OS for Learning & Creativity", isoUrl: "https://images-flatpak.endlessm.com/eos-amd64-amd64/base/eos-amd64-amd64.6.0.0.iso", recommended: true },
-      { id: "full", name: "Endless OS 6 Full (Offline Wiki)", size: "16.0 GB", desc: "Includes Entire Offline Wikipedia & Educational Content", isoUrl: "https://images-flatpak.endlessm.com/eos-amd64-amd64/full/eos-amd64-amd64.6.0.0-full.iso" }
+      { id: "basic", name: "Endless OS 6 (Official Installer / Local ISO)", size: "3.5 GB", desc: "Clean Desktop OS for Learning & Creativity (Download via Site or Select Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
@@ -972,12 +984,12 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "easyos", 
-    name: "EasyOS 6.0", 
+    name: "EasyOS 6.6", 
     category: "Linux", 
-    isoUrl: "https://distro.ibiblio.org/easyos/amd64/releases/bookworm/2024/easy-6.0-amd64.img", 
+    isoUrl: "https://distro.ibiblio.org/easyos/amd64/releases/scarthgap/2025/6.6.10/easy-6.6.10-amd64.img", 
     officialSite: "https://easyos.org/",
     editions: [
-      { id: "bookworm", name: "EasyOS 6.0 Bookworm", size: "950 MB", desc: "Containerized Desktop by the Creator of Puppy Linux", isoUrl: "https://distro.ibiblio.org/easyos/amd64/releases/bookworm/2024/easy-6.0-amd64.img", recommended: true }
+      { id: "scarthgap", name: "EasyOS 6.6.10 Scarthgap", size: "980 MB", desc: "Containerized Desktop by the Creator of Puppy Linux", isoUrl: "https://distro.ibiblio.org/easyos/amd64/releases/scarthgap/2025/6.6.10/easy-6.6.10-amd64.img", recommended: true }
     ]
   },
   
@@ -986,20 +998,21 @@ export const OS_CATALOG: OSConfig[] = [
     id: "miraclelinux", 
     name: "Miracle Linux 9", 
     category: "Server", 
-    isoUrl: "https://miraclelinux.com/iso/MiracleLinux-9.2-x86_64-dvd.iso", 
-    officialSite: "https://miraclelinux.com/",
+    isoUrl: "", 
+    officialSite: "https://www.miraclelinux.com/",
+    locked: true,
     editions: [
-      { id: "dvd", name: "Miracle Linux 9.2 DVD", size: "9.4 GB", desc: "Japanese Enterprise Red Hat Compatible Server OS", isoUrl: "https://miraclelinux.com/iso/MiracleLinux-9.2-x86_64-dvd.iso", recommended: true }
+      { id: "dvd", name: "Miracle Linux 9 (Vendor Portal / Local ISO)", size: "9.4 GB", desc: "Japanese Enterprise Red Hat Compatible Server OS (Select Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
     id: "springdale", 
-    name: "Springdale Linux 9", 
+    name: "Springdale Linux 8", 
     category: "Server", 
-    isoUrl: "http://springdale.math.ias.edu/data/puias/9.3/x86_64/os/images/boot.iso", 
+    isoUrl: "https://springdale.math.ias.edu/data/springdale/8.0/x86_64/iso/Springdale%20Linux-8.0-x86_64-netinst.iso", 
     officialSite: "http://springdale.math.ias.edu/",
     editions: [
-      { id: "boot", name: "Springdale 9 Boot ISO", size: "900 MB", desc: "Princeton University / Institute for Advanced Study Enterprise Linux", isoUrl: "http://springdale.math.ias.edu/data/puias/9.3/x86_64/os/images/boot.iso", recommended: true }
+      { id: "boot", name: "Springdale 8 Netinstall ISO", size: "750 MB", desc: "Princeton University / Institute for Advanced Study Enterprise Linux", isoUrl: "https://springdale.math.ias.edu/data/springdale/8.0/x86_64/iso/Springdale%20Linux-8.0-x86_64-netinst.iso", recommended: true }
     ]
   },
   { 
@@ -1019,12 +1032,10 @@ export const OS_CATALOG: OSConfig[] = [
     id: "void", 
     name: "Void Linux", 
     category: "Linux", 
-    isoUrl: "https://repo-default.voidlinux.org/live/current/void-live-x86_64-20230628-xfce.iso", 
+    isoUrl: "https://repo-default.voidlinux.org/live/current/", 
     officialSite: "https://voidlinux.org/",
     editions: [
-      { id: "xfce_glibc", name: "Void Linux XFCE (glibc)", size: "1.1 GB", desc: "General Purpose with XBPS and runit init (Recommended)", isoUrl: "https://repo-default.voidlinux.org/live/current/void-live-x86_64-20230628-xfce.iso", recommended: true },
-      { id: "base_glibc", name: "Void Linux Base CLI (glibc)", size: "600 MB", desc: "Minimal Terminal Only Base", isoUrl: "https://repo-default.voidlinux.org/live/current/void-live-x86_64-20230628-base.iso" },
-      { id: "xfce_musl", name: "Void Linux XFCE (musl libc)", size: "1.0 GB", desc: "Ultra-Lightweight Musl C Library Edition", isoUrl: "https://repo-default.voidlinux.org/live/current/void-live-x86_64-musl-20230628-xfce.iso" }
+      { id: "xfce_glibc", name: "Void Linux Live (Auto-Latest)", size: "1.1 GB", desc: "General Purpose with XBPS and runit init (Recommended)", isoUrl: "https://repo-default.voidlinux.org/live/current/", recommended: true }
     ]
   },
   { 
@@ -1051,12 +1062,12 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "zorin-lite", 
-    name: "Zorin OS 17.1 Lite", 
+    name: "Zorin OS 17.3 Lite", 
     category: "Linux", 
-    isoUrl: "https://mirrors.edge.kernel.org/zorinos/17/Zorin-OS-17.1-Lite-64-bit.iso", 
+    isoUrl: "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Lite-64-bit-r2.iso", 
     officialSite: "https://zorin.com/os/",
     editions: [
-      { id: "lite", name: "Zorin OS 17.1 Lite XFCE", size: "2.6 GB", desc: "Optimized for PCs up to 15 years old", isoUrl: "https://mirrors.edge.kernel.org/zorinos/17/Zorin-OS-17.1-Lite-64-bit.iso", recommended: true }
+      { id: "lite", name: "Zorin OS 17.3 Lite XFCE", size: "2.8 GB", desc: "Optimized for PCs up to 15 years old", isoUrl: "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Lite-64-bit-r2.iso", recommended: true }
     ]
   },
   { 
@@ -1071,23 +1082,23 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "batocera", 
-    name: "Batocera.linux 39", 
+    name: "Batocera.linux 44", 
     category: "Other", 
-    isoUrl: "https://mirrors.kodi.tv/batocera/x86_64/batocera-x86_64-39-20240304.img.gz", 
+    isoUrl: "https://sour-silent-prune.6fcff5d8.katapult.cloud/images/batocera-x86_64-44-20261116.img.gz", 
     officialSite: "https://batocera.org/",
     editions: [
-      { id: "standard", name: "Batocera.linux 39 Full x86_64", size: "3.2 GB", desc: "Plug & Play Retrogaming Suite with EmulationStation", isoUrl: "https://mirrors.kodi.tv/batocera/x86_64/batocera-x86_64-39-20240304.img.gz", recommended: true }
+      { id: "standard", name: "Batocera.linux 44 Full x86_64", size: "3.4 GB", desc: "Plug & Play Retrogaming Suite with EmulationStation", isoUrl: "https://sour-silent-prune.6fcff5d8.katapult.cloud/images/batocera-x86_64-44-20261116.img.gz", recommended: true }
     ]
   },
   { 
     id: "arcaos", 
     name: "ArcaOS 5.1 (OS/2 Warp)", 
     category: "Other", 
-    isoUrl: "https://www.arcanoae.com/arcaos-5-1-0-now-available/", 
+    isoUrl: "", 
     locked: true, 
     officialSite: "https://www.arcanoae.com/",
     editions: [
-      { id: "commercial", name: "ArcaOS 5.1 Commercial Edition", size: "800 MB", desc: "Modernized OS/2 Warp 4 for Modern Hardware", isoUrl: "https://www.arcanoae.com/arcaos-5-1-0-now-available/", recommended: true }
+      { id: "commercial", name: "ArcaOS 5.1 Commercial Edition (Local ISO Required)", size: "800 MB", desc: "Modernized OS/2 Warp 4 for Modern Hardware", isoUrl: "", recommended: true }
     ]
   }
 ];

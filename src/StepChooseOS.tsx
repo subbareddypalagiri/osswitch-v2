@@ -1,7 +1,10 @@
 import { useState, useMemo, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { OSLogo } from "./Logo";
+import { OS_CATALOG } from "./constants";
 import { Search, Play, Trash2, Layers, MonitorCheck, FolderOpen, Sparkles, RefreshCw, X } from "lucide-react";
+import { getPreFlightGuide } from "./preFlightGuides";
+import PreFlightNote from "./PreFlightNote";
 
 export interface LocalIsoMeta {
   path: string;
@@ -11,79 +14,6 @@ export interface LocalIsoMeta {
   detected_os_name?: string | null;
   glyph?: string | null;
 }
-
-export const OS_LIST = [
-  {id:"windows", name:"Windows 11", sub:"Currently installed Microsoft OS", glyph:"🪟", locked:true},
-  {id:"ubuntu", name:"Ubuntu", sub:"Popular Debian-based Linux", glyph:"🟠"},
-  {id:"mint", name:"Linux Mint", sub:"Beginner-friendly Ubuntu derivative", glyph:"🌿"},
-  {id:"pop", name:"Pop!_OS", sub:"Optimized for creators & gaming", glyph:"🚀"},
-  {id:"fedora", name:"Fedora", sub:"Leading-edge RPM distribution", glyph:"🎩"},
-  {id:"kali", name:"Kali Linux", sub:"Advanced Penetration Testing Linux", glyph:"🛡️"},
-  {id:"manjaro", name:"Manjaro", sub:"Accessible Arch-based distribution", glyph:"🌀"},
-  {id:"chromeos", name:"ChromeOS Flex", sub:"Cloud-first Google OS", glyph:"☁️"},
-  {id:"debian", name:"Debian", sub:"The Universal Operating System", glyph:"🎯"},
-  {id:"opensuse", name:"openSUSE", sub:"Stable & reliable Linux platform", glyph:"🦎"},
-  {id:"oracle", name:"Oracle Linux", sub:"Enterprise-class Linux", glyph:"🔴"},
-  {id:"sles", name:"SUSE Linux", sub:"Enterprise Server Linux", glyph:"🟢"},
-  {id:"arch", name:"Arch Linux", sub:"Lightweight and flexible Linux", glyph:"🏔️"},
-  {id:"elementary", name:"elementary OS", sub:"Beautiful & elegant Linux", glyph:"✨"},
-  {id:"zorin", name:"Zorin OS", sub:"Windows-like transition Linux", glyph:"💎"},
-  {id:"freebsd", name:"FreeBSD", sub:"High-performance UNIX system", glyph:"😈"},
-  {id:"reactos", name:"ReactOS", sub:"Open-source Windows alternative", glyph:"⚛️"},
-  {id:"haiku", name:"Haiku OS", sub:"Fast, BeOS-inspired desktop", glyph:"🍂"},
-  {id:"endeavouros", name:"EndeavourOS", sub:"Terminal-centric Arch Linux", glyph:"🚀"},
-  {id:"nixos", name:"NixOS", sub:"Declarative and reproducible Linux", glyph:"❄️"},
-  {id:"openbsd", name:"OpenBSD", sub:"Proactive security UNIX", glyph:"🐡"},
-  {id:"netbsd", name:"NetBSD", sub:"Highly portable UNIX", glyph:"🚩"},
-  {id:"macos", name:"macOS", sub:"Apple's Desktop Operating System", glyph:"🍎", locked:true},
-  {id:"omnios", name:"OmniOS (Solaris)", sub:"Illumos-based Server UNIX", glyph:"🌞"},
-  {id:"almalinux", name:"AlmaLinux", sub:"Enterprise-grade RHEL clone", glyph:"💠"},
-  {id:"rocky", name:"Rocky Linux", sub:"Community-driven Enterprise Linux", glyph:"🏔️"},
-  {id:"alpine", name:"Alpine Linux", sub:"Security-oriented, lightweight Linux", glyph:"🗻"},
-  {id:"gentoo", name:"Gentoo", sub:"Highly customizable source Linux", glyph:"🐧"},
-  {id:"slackware", name:"Slackware", sub:"The oldest maintained Linux", glyph:"📜"},
-  {id:"linuxlite", name:"Linux Lite", sub:"Fast and lightweight Ubuntu", glyph:"🪶"},
-  {id:"deepin", name:"Deepin", sub:"Elegant and user-friendly Linux", glyph:"🌌"},
-  {id:"kdeneon", name:"KDE Neon", sub:"Latest KDE Plasma desktop", glyph:"💡"},
-  {id:"garuda", name:"Garuda Linux", sub:"Performance-focused Arch Linux", glyph:"🦅"},
-  {id:"nobara", name:"Nobara Linux", sub:"Fedora tailored for gaming", glyph:"🎮"},
-  {id:"vanillaos", name:"Vanilla OS", sub:"Immutable GNOME desktop", glyph:"🍦"},
-  {id:"tails", name:"Tails", sub:"Amnesic incognito live system", glyph:"🕵️"},
-  {id:"qubes", name:"Qubes OS", sub:"Reasonably secure operating system", glyph:"🧊"},
-  {id:"blissos", name:"Bliss OS", sub:"Open Source Android for PC", glyph:"📱"},
-  {id:"templeos", name:"TempleOS", sub:"Public domain OS by Terry A. Davis", glyph:"⛪"},
-  {id:"kolibrios", name:"KolibriOS", sub:"Extremely small Assembly OS", glyph:"🕊️"},
-  {id:"cachyos", name:"CachyOS", sub:"Ultra CPU-optimized Arch Linux", glyph:"⚡"},
-  {id:"bazzite", name:"Bazzite Gaming OS", sub:"SteamOS alternative for PC & Handhelds", glyph:"🎮"},
-  {id:"athena", name:"Athena OS", sub:"Cyber Security & Pentesting Arch OS", glyph:"🪓"},
-  {id:"proxmox", name:"Proxmox VE 8.2", sub:"Enterprise Virtualization Hypervisor", glyph:"⚡"},
-  {id:"ghostbsd", name:"GhostBSD 24.01", sub:"User-friendly FreeBSD desktop", glyph:"👻"},
-  {id:"freedos", name:"FreeDOS 1.3", sub:"Open Source DOS for legacy & firmware", glyph:"💾"},
-  {id:"commandovm", name:"Commando VM", sub:"Mandiant Windows Security Suite", glyph:"🎯"},
-  {id:"eurolinux", name:"EuroLinux 9", sub:"Enterprise RHEL-compatible OS", glyph:"🇪🇺"},
-  {id:"pop-cosmic", name:"Pop!_OS 24.04 COSMIC", sub:"Next-gen Rust COSMIC desktop", glyph:"🌌"},
-  {id:"asahi", name:"Asahi Linux", sub:"Linux for Apple Silicon Macs", glyph:"🍎"},
-  {id:"garuda-dragonfly", name:"Garuda Linux Wayfire", sub:"Fluid Wayfire compositor Arch Linux", glyph:"🐉"},
-  {id:"fedora-kinoite", name:"Fedora Kinoite 40", sub:"Immutable KDE Plasma atomic desktop", glyph:"⚛️"},
-  {id:"fedora-silverblue", name:"Fedora Silverblue 40", sub:"Immutable GNOME container-first desktop", glyph:"🛡️"},
-  {id:"opensuse-leap", name:"openSUSE Leap 15.6", sub:"Enterprise stable community Linux", glyph:"🦎"},
-  {id:"systemrescue", name:"SystemRescue 11.01", sub:"Linux system repair & disk recovery", glyph:"🚑"},
-  {id:"clonezilla", name:"Clonezilla Live 3.1.2", sub:"Bare-metal disk imaging & cloning", glyph:"👯"},
-  {id:"gparted-live", name:"GParted Live 1.6", sub:"Dedicated drive partitioning toolkit", glyph:"✂️"},
-  {id:"endlessos", name:"Endless OS 6", sub:"Educational & offline-first Linux OS", glyph:"♾️"},
-  {id:"kaos", name:"KaOS 2024", sub:"Independent rolling KDE Plasma & Qt OS", glyph:"💫"},
-  {id:"easyos", name:"EasyOS 6.0", sub:"Containerized experimental mini Linux", glyph:"🧪"},
-  {id:"miraclelinux", name:"Miracle Linux 9", sub:"Japanese Enterprise RHEL distribution", glyph:"🌸"},
-  {id:"springdale", name:"Springdale Linux 9", sub:"Princeton IAS Academic Enterprise Linux", glyph:"🏫"},
-  {id:"solus", name:"Solus 4.5 Resilience", sub:"Independent Budgie desktop OS", glyph:"⛵"},
-  {id:"void", name:"Void Linux", sub:"Independent xbps systemd-free Linux", glyph:"🌌"},
-  {id:"devuan", name:"Devuan GNU/Linux 5", sub:"Debian init freedom sans systemd", glyph:"🕊️"},
-  {id:"q4os", name:"Q4OS 5.4 Aquarius", sub:"Windows-styled Trinity desktop Linux", glyph:"🖥️"},
-  {id:"zorin-lite", name:"Zorin OS 17.1 Lite", sub:"Resource-friendly XFCE Zorin edition", glyph:"💎"},
-  {id:"lakka", name:"LAKKA Retrogaming OS", sub:"Lightweight Libretro retrogaming OS", glyph:"🕹️"},
-  {id:"batocera", name:"Batocera.linux 39", sub:"Standalone plug-and-play gaming platform", glyph:"👾"},
-  {id:"arcaos", name:"ArcaOS 5.1", sub:"Modernized OS/2 Warp operating system", glyph:"🌀", locked:true}
-];
 
 export default function StepChooseOS({ 
   onNext, 
@@ -116,6 +46,7 @@ export default function StepChooseOS({
   const [osMessage, setOsMessage] = useState<string | null>(null);
   const [discoveredIsos, setDiscoveredIsos] = useState<LocalIsoMeta[]>([]);
   const [isScanningCache, setIsScanningCache] = useState(false);
+  const [expandedLockedGuideId, setExpandedLockedGuideId] = useState<string | null>(null);
 
   useEffect(() => {
     invoke<any[]>("get_installed_os_list")
@@ -184,10 +115,11 @@ export default function StepChooseOS({
     setOsMessage(`⚡ Linked ${iso.file_name} to ${iso.detected_os_name || osId}! (0 GB download)`);
   };
 
-  const handleBootOS = async (osName: string) => {
+  const handleBootOS = async (osId: string, osName: string) => {
     try {
-      setOsMessage(`Requesting reboot into ${osName}...`);
-      await invoke("boot_into_os", { osName });
+      setOsMessage(`Launching ${osName}...`);
+      const msg = await invoke<string>("boot_os", { os: osId });
+      setOsMessage(msg || `Booted ${osName}.`);
     } catch (err: any) {
       setOsMessage(`Boot request error: ${err?.message || err}`);
     }
@@ -199,7 +131,7 @@ export default function StepChooseOS({
     }
     try {
       setOsMessage(`Uninstalling ${osId}...`);
-      await invoke("uninstall_os", { osId });
+      await invoke("uninstall_os", { os: osId });
       setInstalledOSList((prev) => prev.filter((item) => item.id !== osId));
       setOsMessage(`Successfully removed ${osId}.`);
     } catch (err: any) {
@@ -229,7 +161,7 @@ export default function StepChooseOS({
     if (catalog && catalog.length > 0) {
       return catalog;
     }
-    return OS_LIST;
+    return OS_CATALOG;
   }, [catalog]);
 
   const filteredOS = useMemo(() => {
@@ -341,7 +273,7 @@ export default function StepChooseOS({
 
                   <div className="flex gap-3 pt-3 border-t border-[#ebe3d5] dark:border-white/10">
                     <button
-                      onClick={() => handleBootOS(os.name)}
+                      onClick={() => handleBootOS(os.id, os.name)}
                       className="flex-1 py-2 rounded-xl bg-amber-800 hover:bg-amber-900 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-xs transition-all flex items-center justify-center gap-1.5 shadow-[0_2px_8px_rgba(180,100,50,0.3)] dark:shadow-[0_2px_8px_rgba(59,130,246,0.3)]"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" /> Boot OS
@@ -381,7 +313,7 @@ export default function StepChooseOS({
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-slate-400" />
                   <input 
                     type="text" 
-                    placeholder="Search 101 OS Distributions..." 
+                    placeholder={`Search ${displayList.length} OS Distributions...`} 
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="bg-[#fbf8f3] dark:bg-black/30 border border-[#dcd2c4] dark:border-white/10 rounded-xl py-2 pl-10 pr-4 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder-slate-400 focus:outline-none focus:border-amber-700 dark:focus:border-blue-500 focus:ring-1 focus:ring-amber-700 dark:focus:ring-blue-500 transition-all w-full sm:w-[260px]"
@@ -452,29 +384,33 @@ export default function StepChooseOS({
                   const editions = os.editions as any[] | undefined;
                   const currentEditionId = selectedEditions[os.id] || (editions && editions.length > 0 ? editions[0].id : undefined);
                   const activeEdition = editions?.find((e: any) => e.id === currentEditionId) || (editions && editions.length > 0 ? editions[0] : null);
-                  const isLocalLinked = !!localIsoPaths[os.id];
-                  
-                  return (
-                    <div 
-                      key={os.id}
-                      role="checkbox"
-                      aria-checked={isSelected}
-                      aria-disabled={os.locked}
-                      tabIndex={os.locked ? -1 : 0}
-                      onKeyDown={(e) => {
-                        if ((e.key === ' ' || e.key === 'Enter') && !os.locked) {
-                          e.preventDefault();
-                          toggleOS(os.id);
-                        }
-                      }}
-                      className={`rounded-2xl p-4.5 flex flex-col justify-between transition-all cursor-pointer relative border
-                        ${os.locked ? 'opacity-50 cursor-not-allowed bg-stone-100/50 dark:bg-white/[0.02] border-stone-200 dark:border-white/5' : 
-                          isSelected ? 'border-amber-700 bg-amber-500/10 dark:border-blue-500 dark:bg-blue-500/10 shadow-[0_0_20px_rgba(180,100,50,0.15)] dark:shadow-[0_0_20px_rgba(59,130,246,0.2)]' : 'bg-[#fbf8f3] dark:bg-white/[0.03] border-[#ebe3d5] dark:border-white/10 hover:border-amber-700/30 dark:hover:border-white/20 hover:bg-[#f6f0e4] dark:hover:bg-white/[0.05]'}`}
-                      onClick={() => !os.locked && toggleOS(os.id)}
-                    >
-                      {isSelected && !os.locked && (
-                        <div className="absolute top-3.5 right-3.5 w-2.5 h-2.5 rounded-full bg-amber-600 dark:bg-blue-500 shadow-[0_0_8px_rgba(217,119,6,0.8)] dark:shadow-[0_0_8px_rgba(59,130,246,0.8)] z-10"></div>
-                      )}
+                      const isLocalLinked = !!localIsoPaths[os.id];
+                      const canSelect = !os.locked || isLocalLinked;
+                      const preFlightGuide = getPreFlightGuide(os, intent, isLocalLinked);
+                      const isLockedGuideOpen = !canSelect && expandedLockedGuideId === os.id;
+                      
+                      return (
+                        <div 
+                          key={os.id}
+                          role="checkbox"
+                          aria-checked={isSelected}
+                          aria-disabled={!canSelect}
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === ' ' || e.key === 'Enter') {
+                              e.preventDefault();
+                              if (canSelect) toggleOS(os.id);
+                              else setExpandedLockedGuideId(prev => prev === os.id ? null : os.id);
+                            }
+                          }}
+                          className={`rounded-2xl p-4.5 flex flex-col justify-between transition-all cursor-pointer relative border
+                            ${!canSelect ? 'opacity-90 bg-stone-100/70 dark:bg-white/[0.02] border-stone-200 dark:border-white/10 hover:border-amber-600/40' : 
+                              isSelected ? 'border-amber-700 bg-amber-500/10 dark:border-blue-500 dark:bg-blue-500/10 shadow-[0_0_20px_rgba(180,100,50,0.15)] dark:shadow-[0_0_20px_rgba(59,130,246,0.2)]' : 'bg-[#fbf8f3] dark:bg-white/[0.03] border-[#ebe3d5] dark:border-white/10 hover:border-amber-700/30 dark:hover:border-white/20 hover:bg-[#f6f0e4] dark:hover:bg-white/[0.05]'}`}
+                          onClick={() => canSelect ? toggleOS(os.id) : setExpandedLockedGuideId(prev => prev === os.id ? null : os.id)}
+                        >
+                          {isSelected && canSelect && (
+                            <div className="absolute top-3.5 right-3.5 w-2.5 h-2.5 rounded-full bg-amber-600 dark:bg-blue-500 shadow-[0_0_8px_rgba(217,119,6,0.8)] dark:shadow-[0_0_8px_rgba(59,130,246,0.8)] z-10"></div>
+                          )}
 
                       <div>
                         <div className="flex items-start gap-3.5 mb-2.5 pr-4">
@@ -504,7 +440,43 @@ export default function StepChooseOS({
                         </div>
                       </div>
                       
-                      {isSelected && !os.locked && (
+                      {os.locked && !isLocalLinked && (
+                        <div className="mt-3 pt-2.5 border-t border-[#ebe3d5] dark:border-white/10 flex flex-col gap-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-mono text-amber-800 dark:text-amber-300 font-semibold">
+                              Manual Steps Required • Click card for guide
+                            </span>
+                            <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => setExpandedLockedGuideId(prev => prev === os.id ? null : os.id)}
+                                className="text-[11px] font-mono text-stone-600 dark:text-slate-300 hover:underline"
+                              >
+                                {isLockedGuideOpen ? "Hide Note" : "Pre-Steps ▾"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handlePickCustomIso(os.id)}
+                                className="text-[11px] font-mono text-amber-800 dark:text-blue-400 hover:underline flex items-center gap-1"
+                              >
+                                <FolderOpen className="w-3 h-3" />
+                                <span>Link Local ISO</span>
+                              </button>
+                            </div>
+                          </div>
+                          {isLockedGuideOpen && (
+                            <PreFlightNote
+                              guide={preFlightGuide}
+                              officialSite={os.officialSite}
+                              onPickLocalIso={() => handlePickCustomIso(os.id)}
+                              showManualButtons
+                              compact
+                            />
+                          )}
+                        </div>
+                      )}
+
+                      {isSelected && canSelect && (
                         <div className="mt-3 pt-3 border-t border-[#ebe3d5] dark:border-white/10 flex flex-col gap-2.5" onClick={(e) => e.stopPropagation()}>
                           <div>
                             <label className="text-[11px] text-stone-600 dark:text-slate-400 block mb-1 font-medium">Execution Method:</label>
@@ -590,6 +562,8 @@ export default function StepChooseOS({
                               </button>
                             </div>
                           )}
+
+                          <PreFlightNote guide={preFlightGuide} compact />
                         </div>
                       )}
                     </div>

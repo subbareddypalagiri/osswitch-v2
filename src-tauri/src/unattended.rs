@@ -1,15 +1,50 @@
 use std::path::{Path, PathBuf};
 
-/// Generates vendor-compliant Windows autounattend.xml
-/// Bypasses Windows 11 TPM 2.0, Secure Boot, RAM & CPU requirements in WinPE,
-/// Automates partitioning, creates user account, suppresses OOBE telemetry,
-/// and executes FirstLogon developer bootstrap.
-pub fn generate_autounattend_xml(username: &str, password: &str, _hostname: &str) -> String {
+fn escape_xml(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+fn sanitize_shell_single(s: &str) -> String {
+    s.replace('\'', "'\"'\"'")
+}
+
+/// Generates a Windows 10/11 Zero-Touch autounattend.xml
+pub fn generate_autounattend_xml(username: &str, password: &str, hostname: &str) -> String {
+    let raw_user = if username.trim().is_empty() { "oswitch" } else { username.trim() };
+    let raw_pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
+    let raw_host = if hostname.trim().is_empty() { "oswitch-pc" } else { hostname.trim() };
+
+    let user = escape_xml(raw_user);
+    let pass = escape_xml(raw_pass);
+    let host = escape_xml(&raw_host.chars().take(15).collect::<String>());
+
     format!(
 r#"<?xml version="1.0" encoding="utf-8"?>
 <unattend xmlns="urn:schemas-microsoft-com:unattend">
     <settings pass="windowsPE">
-        <component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+        <component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <SetupUILanguage>
+                <UILanguage>en-US</UILanguage>
+            </SetupUILanguage>
+            <InputLocale>en-US</InputLocale>
+            <SystemLocale>en-US</SystemLocale>
+            <UILanguage>en-US</UILanguage>
+            <UserLocale>en-US</UserLocale>
+        </component>
+        <component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <UserData>
+                <AcceptEula>true</AcceptEula>
+                <FullName>{user}</FullName>
+                <Organization>OSwitch</Organization>
+                <ProductKey>
+                    <Key></Key>
+                    <WillShowUI>Never</WillShowUI>
+                </ProductKey>
+            </UserData>
             <RunSynchronous>
                 <RunSynchronousCommand wcm:action="add">
                     <Order>1</Order>
@@ -23,134 +58,73 @@ r#"<?xml version="1.0" encoding="utf-8"?>
                     <Order>3</Order>
                     <Path>reg add HKLM\SYSTEM\Setup\LabConfig /v BypassRAMCheck /t REG_DWORD /d 1 /f</Path>
                 </RunSynchronousCommand>
-                <RunSynchronousCommand wcm:action="add">
-                    <Order>4</Order>
-                    <Path>reg add HKLM\SYSTEM\Setup\LabConfig /v BypassCPUCheck /t REG_DWORD /d 1 /f</Path>
-                </RunSynchronousCommand>
-                <RunSynchronousCommand wcm:action="add">
-                    <Order>5</Order>
-                    <Path>reg add HKLM\SYSTEM\Setup\LabConfig /v BypassStorageCheck /t REG_DWORD /d 1 /f</Path>
-                </RunSynchronousCommand>
             </RunSynchronous>
-            <DiskConfiguration>
-                <Disk wcm:action="add">
-                    <DiskID>0</DiskID>
-                    <WillWipeDisk>true</WillWipeDisk>
-                    <CreatePartitions>
-                        <CreatePartition wcm:action="add">
-                            <Order>1</Order>
-                            <Type>EFI</Type>
-                            <Size>260</Size>
-                        </CreatePartition>
-                        <CreatePartition wcm:action="add">
-                            <Order>2</Order>
-                            <Type>MSR</Type>
-                            <Size>128</Size>
-                        </CreatePartition>
-                        <CreatePartition wcm:action="add">
-                            <Order>3</Order>
-                            <Type>Primary</Type>
-                            <Extend>true</Extend>
-                        </CreatePartition>
-                    </CreatePartitions>
-                    <ModifyPartitions>
-                        <ModifyPartition wcm:action="add">
-                            <Order>1</Order>
-                            <PartitionID>1</PartitionID>
-                            <Format>FAT32</Format>
-                            <Label>System</Label>
-                        </ModifyPartition>
-                        <ModifyPartition wcm:action="add">
-                            <Order>2</Order>
-                            <PartitionID>2</PartitionID>
-                        </ModifyPartition>
-                        <ModifyPartition wcm:action="add">
-                            <Order>3</Order>
-                            <PartitionID>3</PartitionID>
-                            <Format>NTFS</Format>
-                            <Label>Windows</Label>
-                            <Letter>C</Letter>
-                        </ModifyPartition>
-                    </ModifyPartitions>
-                </Disk>
-            </DiskConfiguration>
-            <ImageInstall>
-                <OSImage>
-                    <InstallTo>
-                        <DiskID>0</DiskID>
-                        <PartitionID>3</PartitionID>
-                    </InstallTo>
-                    <WillShowUI>OnError</WillShowUI>
-                </OSImage>
-            </ImageInstall>
-            <UserData>
-                <ProductKey>
-                    <WillShowUI>Never</WillShowUI>
-                </ProductKey>
-                <AcceptEula>true</AcceptEula>
-                <FullName>{}</FullName>
-                <Organization>OSwitch Automated Workstation</Organization>
-            </UserData>
         </component>
-        <component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-            <SetupUILanguage>
-                <UILanguage>en-US</UILanguage>
-            </SetupUILanguage>
-            <InputLocale>en-US</InputLocale>
-            <SystemLocale>en-US</SystemLocale>
-            <UILanguage>en-US</UILanguage>
-            <UserLocale>en-US</UserLocale>
+    </settings>
+    <settings pass="specialize">
+        <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <ComputerName>{host}</ComputerName>
+            <TimeZone>UTC</TimeZone>
         </component>
     </settings>
     <settings pass="oobeSystem">
-        <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-            <AutoLogon>
-                <Password>
-                    <Value>{}</Value>
-                    <PlainText>true</PlainText>
-                </Password>
-                <Enabled>true</Enabled>
-                <LogonCount>5</LogonCount>
-                <Username>{}</Username>
-            </AutoLogon>
+        <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
             <OOBE>
-                <HideEULAPage>true</HideEULAPage>
-                <HideLocalAccountScreen>true</HideLocalAccountScreen>
+                <HideEULAPage>true</HideEulaPage>
                 <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
                 <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
                 <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+                <NetworkLocation>Home</NetworkLocation>
                 <ProtectYourPC>3</ProtectYourPC>
+                <SkipMachineOOBE>true</SkipMachineOOBE>
+                <SkipUserOOBE>true</SkipUserOOBE>
             </OOBE>
             <UserAccounts>
                 <LocalAccounts>
                     <LocalAccount wcm:action="add">
                         <Password>
-                            <Value>{}</Value>
+                            <Value>{pass}</Value>
                             <PlainText>true</PlainText>
                         </Password>
-                        <Description>OSwitch User</Description>
-                        <DisplayName>{}</DisplayName>
+                        <Description>OSwitch Primary Administrator</Description>
+                        <DisplayName>{user}</DisplayName>
                         <Group>Administrators</Group>
-                        <Name>{}</Name>
+                        <Name>{user}</Name>
                     </LocalAccount>
                 </LocalAccounts>
             </UserAccounts>
+            <AutoLogon>
+                <Password>
+                    <Value>{pass}</Value>
+                    <PlainText>true</PlainText>
+                </Password>
+                <Enabled>true</Enabled>
+                <LogonCount>999</LogonCount>
+                <Username>{user}</Username>
+            </AutoLogon>
             <FirstLogonCommands>
                 <SynchronousCommand wcm:action="add">
                     <Order>1</Order>
-                    <CommandLine>powershell -NoProfile -ExecutionPolicy Bypass -Command "if (Test-Path 'C:\OSwitch\OSwitch_setup_dev_env.bat') {{ Start-Process 'C:\OSwitch\OSwitch_setup_dev_env.bat' -NoNewWindow }}"</CommandLine>
+                    <CommandLine>cmd /c "for %d in (D E F G H I J K) do if exist %d:\oswitch_dev.bat call %d:\oswitch_dev.bat"</CommandLine>
                     <Description>OSwitch Developer Environment Auto-Provisioner</Description>
                 </SynchronousCommand>
             </FirstLogonCommands>
         </component>
     </settings>
 </unattend>"#,
-        username, password, username, password, username, username
+        user = user,
+        pass = pass,
+        host = host
     )
 }
 
 /// Generates Subiquity / Cloud-Init autoinstall user-data for Ubuntu/Debian
 pub fn generate_cloud_init_user_data(username: &str, password: &str, hostname: &str) -> String {
+    let user = if username.trim().is_empty() { "oswitch" } else { username.trim() };
+    let pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
+    let host = if hostname.trim().is_empty() { "oswitch-workstation" } else { hostname.trim() };
+    let safe_pass = sanitize_shell_single(pass);
+
     format!(
 r#"#cloud-config
 autoinstall:
@@ -161,8 +135,20 @@ autoinstall:
   identity:
     realname: {user}
     username: {user}
-    password: "$6$rounds=4096$oswitchsalt$HqVj94GZ.eF3YhC0aQd9Qd1s5uC6bM9gZ1uG3lH7sQ1yJ3mK5oP7rS9tU1vW3xY5z"
     hostname: {host}
+  user-data:
+    disable_root: false
+    chpasswd:
+      list: |
+        {user}:{pass}
+      expire: false
+    users:
+      - name: {user}
+        groups: [sudo, adm, docker, wheel]
+        shell: /bin/bash
+        lock_passwd: false
+        plain_text_passwd: "{pass}"
+        sudo: ALL=(ALL) NOPASSWD:ALL
   ssh:
     install-server: true
     allow-pw: true
@@ -175,180 +161,299 @@ autoinstall:
     - git
     - build-essential
   late-commands:
-    - curtin in-target --target=/target -- bash -c "echo '{user}:{pass}' | chpasswd"
-    - curtin in-target --target=/target -- bash -c "if [ -f /tmp/OSwitch_setup_dev_env.sh ]; then cp /tmp/OSwitch_setup_dev_env.sh /home/{user}/ && chmod +x /home/{user}/OSwitch_setup_dev_env.sh; fi"
+    - curtin in-target --target=/target -- bash -c 'echo "{user}:{safe_pass}" | chpasswd'
+    - curtin in-target --target=/target -- bash -c 'mkdir -p /mnt/cidata && mount -L CIDATA /mnt/cidata 2>/dev/null || true; if [ -f /mnt/cidata/oswitch_dev.sh ]; then cp /mnt/cidata/oswitch_dev.sh /home/{user}/oswitch_dev.sh && chmod +x /home/{user}/oswitch_dev.sh; fi; umount /mnt/cidata 2>/dev/null || true'
 "#,
-        user = username,
-        pass = password,
-        host = hostname
+        user = user,
+        pass = pass,
+        safe_pass = safe_pass,
+        host = host
     )
 }
 
 /// Generates Cloud-Init meta-data
 pub fn generate_cloud_init_meta_data(hostname: &str) -> String {
-    format!("instance-id: oswitch-auto-01\nlocal-hostname: {}\n", hostname)
+    let host = if hostname.trim().is_empty() { "oswitch-workstation" } else { hostname.trim() };
+    format!("instance-id: oswitch-auto-01\nlocal-hostname: {}\n", host)
 }
 
-/// Generates Anaconda kickstart configuration for Fedora / RHEL / CentOS
+/// Generates Red Hat / Fedora Kickstart ks.cfg
 pub fn generate_kickstart_cfg(username: &str, password: &str, hostname: &str) -> String {
+    let user = if username.trim().is_empty() { "oswitch" } else { username.trim() };
+    let pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
+    let host = if hostname.trim().is_empty() { "oswitch-workstation" } else { hostname.trim() };
+    let safe_pass = sanitize_shell_single(pass);
+
     format!(
-r#"# OSwitch Unattended Kickstart Configuration
+r#"#version=RHEL9
 lang en_US.UTF-8
-keyboard us
-timezone Asia/Kolkata --utc
-network --hostname={host}
+keyboard --vckeymap=us --xlayouts='us'
+timezone UTC --utc
+network --bootproto=dhcp --hostname={host} --activate
 rootpw --plaintext {pass}
-user --name={user} --password={pass} --plaintext --groups=wheel
+user --groups=wheel --name={user} --password={pass} --plaintext --gecos="{user}"
+graphical
+firstboot --disable
+selinux --enforcing
+firewall --enabled --service=ssh
+clearpart --none --initlabel
 autopart
-clearpart --all --initlabel
 reboot
 
 %packages
-@core
+@^graphical-server-environment
+git
 curl
 wget
-git
 %end
 
 %post
-echo "OSwitch Unattended Kickstart provisioning complete."
+echo '{user} ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/99-oswitch
+chmod 0440 /etc/sudoers.d/99-oswitch
+mkdir -p /mnt/cidata && mount -L CIDATA /mnt/cidata 2>/dev/null || true
+if [ -f /mnt/cidata/oswitch_dev.sh ]; then cp /mnt/cidata/oswitch_dev.sh /home/{user}/oswitch_dev.sh && chmod +x /home/{user}/oswitch_dev.sh; fi
+umount /mnt/cidata 2>/dev/null || true
+echo "Bootstrap staged for {safe_pass}" > /dev/null
 %end
 "#,
-        host = hostname,
-        pass = password,
-        user = username
+        user = user,
+        pass = pass,
+        safe_pass = safe_pass,
+        host = host
     )
 }
 
 fn put_u16_both(buf: &mut [u8], val: u16) {
-    buf[0] = (val & 0xFF) as u8;
-    buf[1] = ((val >> 8) & 0xFF) as u8;
-    buf[2] = ((val >> 8) & 0xFF) as u8;
-    buf[3] = (val & 0xFF) as u8;
+    buf[0..2].copy_from_slice(&val.to_le_bytes());
+    buf[2..4].copy_from_slice(&val.to_be_bytes());
 }
 
 fn put_u32_both(buf: &mut [u8], val: u32) {
-    let le = val.to_le_bytes();
-    let be = val.to_be_bytes();
-    buf[0..4].copy_from_slice(&le);
-    buf[4..8].copy_from_slice(&be);
+    buf[0..4].copy_from_slice(&val.to_le_bytes());
+    buf[4..8].copy_from_slice(&val.to_be_bytes());
 }
 
-/// Generates a standardized ISO-9660 volume labeled CIDATA containing cloud-init & unattended answer files
+fn encode_utf16be(s: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(s.len() * 2);
+    for u in s.encode_utf16() {
+        out.extend_from_slice(&u.to_be_bytes());
+    }
+    out
+}
+
+fn sanitize_iso9660_level1(name: &str) -> String {
+    let upper = name.to_uppercase();
+    let (stem, ext) = match upper.rsplit_once('.') {
+        Some((s, e)) => (s, e),
+        None => (upper.as_str(), ""),
+    };
+    let clean_stem: String = stem.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(8).collect();
+    let clean_ext: String = ext.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').take(3).collect();
+    if clean_ext.is_empty() {
+        format!("{};1", clean_stem)
+    } else {
+        format!("{}.{};1", clean_stem, clean_ext)
+    }
+}
+
+/// Generates an ECMA-119 + Joliet compliant ISO-9660 volume labeled CIDATA containing cloud-init & unattended answer files.
+/// Layout:
+///   0..15  System Area
+///   16     Primary Volume Descriptor (Level-1 8.3 uppercase, Type L @19, Type M @20, Root @21)
+///   17     Joliet Supplemental Volume Descriptor (UTF-16BE mixed-case long names, Type L @22, Type M @23, Root @24)
+///   18     Volume Descriptor Set Terminator
+///   19     PVD Type L Path Table (LE)
+///   20     PVD Type M Path Table (BE)
+///   21     PVD Root Directory
+///   22     Joliet Type L Path Table (LE)
+///   23     Joliet Type M Path Table (BE)
+///   24     Joliet Root Directory
+///   25+    File Contents
 pub fn generate_cidata_iso(target_path: &Path, files: &[(&str, &[u8])]) -> Result<(), String> {
     const SECTOR_SIZE: usize = 2048;
-    
-    // Files start at sector 20
+
     let mut file_sectors = Vec::new();
-    let mut current_sector = 20u32;
+    let mut current_sector = 25u32;
     for (_name, data) in files {
         let sectors_needed = ((data.len() + SECTOR_SIZE - 1) / SECTOR_SIZE).max(1) as u32;
         file_sectors.push((current_sector, sectors_needed));
         current_sector += sectors_needed;
     }
     let total_sectors = current_sector;
-
     let mut iso = vec![0u8; total_sectors as usize * SECTOR_SIZE];
 
-    // Sector 16: Primary Volume Descriptor (PVD)
-    let pvd = &mut iso[16 * SECTOR_SIZE..17 * SECTOR_SIZE];
-    pvd[0] = 0x01; // PVD Type
-    pvd[1..6].copy_from_slice(b"CD001");
-    pvd[6] = 0x01; // Version
-    pvd[8..40].copy_from_slice(b"OSWITCH                         "); // System ID (32)
-    pvd[40..72].copy_from_slice(b"CIDATA                          "); // Volume ID (32)
-    put_u32_both(&mut pvd[80..88], total_sectors); // Volume Space Size
-    put_u16_both(&mut pvd[120..124], 1); // Volume Set Size
-    put_u16_both(&mut pvd[124..128], 1); // Volume Sequence Number
-    put_u16_both(&mut pvd[128..132], SECTOR_SIZE as u16); // Logical Block Size
-    put_u32_both(&mut pvd[132..140], 10); // Path Table Size
-    pvd[140..144].copy_from_slice(&18u32.to_le_bytes()); // Type L Path Table Location
-    pvd[148..152].copy_from_slice(&18u32.to_be_bytes()); // Type M Path Table Location
-
-    // Root Directory Record in PVD (34 bytes at 156)
-    pvd[156] = 34; // Record Length
-    pvd[157] = 0;  // Ext Attr Length
-    put_u32_both(&mut pvd[158..166], 19); // Extent Sector (Sector 19)
-    put_u32_both(&mut pvd[166..174], SECTOR_SIZE as u32); // Data Length
-    pvd[174..181].copy_from_slice(&[126, 10, 6, 12, 0, 0, 0]); // Date
-    pvd[181] = 0x02; // Flags: Directory
-    put_u16_both(&mut pvd[184..188], 1); // Volume Seq Num
-    pvd[188] = 1; // File Identifier Length
-    pvd[189] = 0; // Root Identifier (\0)
-
-    pvd[813..830].copy_from_slice(b"2026100612000000\0");
-    pvd[830..847].copy_from_slice(b"2026100612000000\0");
-    pvd[847..864].copy_from_slice(b"0000000000000000\0");
-    pvd[864..881].copy_from_slice(b"2026100612000000\0");
-    pvd[881] = 0x01;
-
-    // Sector 17: Volume Descriptor Set Terminator
-    let term = &mut iso[17 * SECTOR_SIZE..18 * SECTOR_SIZE];
-    term[0] = 0xFF;
-    term[1..6].copy_from_slice(b"CD001");
-    term[6] = 0x01;
-
-    // Sector 18: Path Table (Type L)
-    let pt = &mut iso[18 * SECTOR_SIZE..19 * SECTOR_SIZE];
-    pt[0] = 1; // Dir ID len
-    pt[1] = 0;
-    pt[2..6].copy_from_slice(&19u32.to_le_bytes()); // Extent sector 19
-    pt[6..8].copy_from_slice(&1u16.to_le_bytes());  // Parent dir index 1
-    pt[8] = 0; // Root ID
-    pt[9] = 0;
-
-    // Sector 19: Root Directory Entries
-    let root = &mut iso[19 * SECTOR_SIZE..20 * SECTOR_SIZE];
-    let mut offset = 0;
-
-    // Entry 0: '.'
-    root[offset] = 34;
-    root[offset + 1] = 0;
-    put_u32_both(&mut root[offset + 2..offset + 10], 19);
-    put_u32_both(&mut root[offset + 10..offset + 18], SECTOR_SIZE as u32);
-    root[offset + 18..offset + 25].copy_from_slice(&[126, 10, 6, 12, 0, 0, 0]);
-    root[offset + 25] = 0x02; // Dir
-    put_u16_both(&mut root[offset + 28..offset + 32], 1);
-    root[offset + 32] = 1;
-    root[offset + 33] = 0;
-    offset += 34;
-
-    // Entry 1: '..'
-    root[offset] = 34;
-    root[offset + 1] = 0;
-    put_u32_both(&mut root[offset + 2..offset + 10], 19);
-    put_u32_both(&mut root[offset + 10..offset + 18], SECTOR_SIZE as u32);
-    root[offset + 18..offset + 25].copy_from_slice(&[126, 10, 6, 12, 0, 0, 0]);
-    root[offset + 25] = 0x02; // Dir
-    put_u16_both(&mut root[offset + 28..offset + 32], 1);
-    root[offset + 32] = 1;
-    root[offset + 33] = 1;
-    offset += 34;
-
-    // File entries
-    for (i, (name, data)) in files.iter().enumerate() {
-        let (file_sec, _) = file_sectors[i];
-        let name_bytes = name.as_bytes();
-        let name_len = name_bytes.len();
-        let rec_len = 33 + name_len + (if (33 + name_len) % 2 != 0 { 1 } else { 0 });
-
-        if offset + rec_len > SECTOR_SIZE {
-            break;
-        }
-
-        root[offset] = rec_len as u8;
-        root[offset + 1] = 0;
-        put_u32_both(&mut root[offset + 2..offset + 10], file_sec);
-        put_u32_both(&mut root[offset + 10..offset + 18], data.len() as u32);
-        root[offset + 18..offset + 25].copy_from_slice(&[126, 10, 6, 12, 0, 0, 0]);
-        root[offset + 25] = 0x00; // File
-        put_u16_both(&mut root[offset + 28..offset + 32], 1);
-        root[offset + 32] = name_len as u8;
-        root[offset + 33..offset + 33 + name_len].copy_from_slice(name_bytes);
-        offset += rec_len;
+    // Sector 16: Primary Volume Descriptor
+    {
+        let pvd = &mut iso[16 * SECTOR_SIZE..17 * SECTOR_SIZE];
+        pvd[0] = 0x01;
+        pvd[1..6].copy_from_slice(b"CD001");
+        pvd[6] = 0x01;
+        pvd[8..40].copy_from_slice(b"OSWITCH                         ");
+        pvd[40..72].copy_from_slice(b"CIDATA                          ");
+        put_u32_both(&mut pvd[80..88], total_sectors);
+        put_u16_both(&mut pvd[120..124], 1);
+        put_u16_both(&mut pvd[124..128], 1);
+        put_u16_both(&mut pvd[128..132], SECTOR_SIZE as u16);
+        put_u32_both(&mut pvd[132..140], 10);
+        pvd[140..144].copy_from_slice(&19u32.to_le_bytes()); // Type L
+        pvd[148..152].copy_from_slice(&20u32.to_be_bytes()); // Type M
+        pvd[156] = 34;
+        put_u32_both(&mut pvd[158..166], 21);
+        put_u32_both(&mut pvd[166..174], SECTOR_SIZE as u32);
+        pvd[174..181].copy_from_slice(&[126, 12, 17, 12, 0, 0, 0]);
+        pvd[181] = 0x02;
+        put_u16_both(&mut pvd[184..188], 1);
+        pvd[188] = 1;
+        pvd[189] = 0;
+        pvd[813..830].copy_from_slice(b"2026121700000000\0");
+        pvd[830..847].copy_from_slice(b"2026121700000000\0");
+        pvd[847..864].copy_from_slice(b"0000000000000000\0");
+        pvd[864..881].copy_from_slice(b"2026121700000000\0");
+        pvd[881] = 0x01;
     }
 
-    // Sectors 20+: File contents
+    // Sector 17: Joliet Supplemental Volume Descriptor (Level 3 UCS-2 / UTF-16BE)
+    {
+        let svd = &mut iso[17 * SECTOR_SIZE..18 * SECTOR_SIZE];
+        svd[0] = 0x02;
+        svd[1..6].copy_from_slice(b"CD001");
+        svd[6] = 0x01;
+        let sys_u16 = encode_utf16be("OSWITCH         ");
+        svd[8..40].copy_from_slice(&sys_u16[..32]);
+        let vol_u16 = encode_utf16be("CIDATA          ");
+        svd[40..72].copy_from_slice(&vol_u16[..32]);
+        put_u32_both(&mut svd[80..88], total_sectors);
+        svd[88..91].copy_from_slice(&[0x25, 0x2F, 0x45]); // Joliet UCS-2 Level 3 (% / E)
+        put_u16_both(&mut svd[120..124], 1);
+        put_u16_both(&mut svd[124..128], 1);
+        put_u16_both(&mut svd[128..132], SECTOR_SIZE as u16);
+        put_u32_both(&mut svd[132..140], 10);
+        svd[140..144].copy_from_slice(&22u32.to_le_bytes()); // Joliet Type L
+        svd[148..152].copy_from_slice(&23u32.to_be_bytes()); // Joliet Type M
+        svd[156] = 34;
+        put_u32_both(&mut svd[158..166], 24);
+        put_u32_both(&mut svd[166..174], SECTOR_SIZE as u32);
+        svd[174..181].copy_from_slice(&[126, 12, 17, 12, 0, 0, 0]);
+        svd[181] = 0x02;
+        put_u16_both(&mut svd[184..188], 1);
+        svd[188] = 1;
+        svd[189] = 0;
+        svd[881] = 0x01;
+    }
+
+    // Sector 18: Volume Descriptor Set Terminator
+    {
+        let term = &mut iso[18 * SECTOR_SIZE..19 * SECTOR_SIZE];
+        term[0] = 0xFF;
+        term[1..6].copy_from_slice(b"CD001");
+        term[6] = 0x01;
+    }
+
+    // Sector 19 & 20: PVD Path Tables (LE & BE pointing to Root Sector 21)
+    {
+        let pt_l = &mut iso[19 * SECTOR_SIZE..20 * SECTOR_SIZE];
+        pt_l[0] = 1;
+        pt_l[2..6].copy_from_slice(&21u32.to_le_bytes());
+        pt_l[6..8].copy_from_slice(&1u16.to_le_bytes());
+
+        let pt_m = &mut iso[20 * SECTOR_SIZE..21 * SECTOR_SIZE];
+        pt_m[0] = 1;
+        pt_m[2..6].copy_from_slice(&21u32.to_be_bytes());
+        pt_m[6..8].copy_from_slice(&1u16.to_be_bytes());
+    }
+
+    // Sector 21: PVD Root Directory (8.3 ISO-9660 compliant uppercase entries)
+    {
+        let root = &mut iso[21 * SECTOR_SIZE..22 * SECTOR_SIZE];
+        let mut offset = 0;
+        for (dot_flag, id_byte) in [(0u8, 0u8), (0u8, 1u8)] {
+            let _ = dot_flag;
+            root[offset] = 34;
+            put_u32_both(&mut root[offset + 2..offset + 10], 21);
+            put_u32_both(&mut root[offset + 10..offset + 18], SECTOR_SIZE as u32);
+            root[offset + 18..offset + 25].copy_from_slice(&[126, 12, 17, 12, 0, 0, 0]);
+            root[offset + 25] = 0x02;
+            put_u16_both(&mut root[offset + 28..offset + 32], 1);
+            root[offset + 32] = 1;
+            root[offset + 33] = id_byte;
+            offset += 34;
+        }
+
+        let mut seen_83 = std::collections::HashSet::new();
+        for (i, (name, data)) in files.iter().enumerate() {
+            let iso_name = sanitize_iso9660_level1(name);
+            if !seen_83.insert(iso_name.clone()) {
+                continue;
+            }
+            let (file_sec, _) = file_sectors[i];
+            let name_bytes = iso_name.as_bytes();
+            let name_len = name_bytes.len();
+            let rec_len = 33 + name_len + (if (33 + name_len) % 2 != 0 { 1 } else { 0 });
+            if offset + rec_len > SECTOR_SIZE {
+                break;
+            }
+            root[offset] = rec_len as u8;
+            put_u32_both(&mut root[offset + 2..offset + 10], file_sec);
+            put_u32_both(&mut root[offset + 10..offset + 18], data.len() as u32);
+            root[offset + 18..offset + 25].copy_from_slice(&[126, 12, 17, 12, 0, 0, 0]);
+            root[offset + 25] = 0x00;
+            put_u16_both(&mut root[offset + 28..offset + 32], 1);
+            root[offset + 32] = name_len as u8;
+            root[offset + 33..offset + 33 + name_len].copy_from_slice(name_bytes);
+            offset += rec_len;
+        }
+    }
+
+    // Sector 22 & 23: Joliet Path Tables (LE & BE pointing to Joliet Root Sector 24)
+    {
+        let pt_l = &mut iso[22 * SECTOR_SIZE..23 * SECTOR_SIZE];
+        pt_l[0] = 1;
+        pt_l[2..6].copy_from_slice(&24u32.to_le_bytes());
+        pt_l[6..8].copy_from_slice(&1u16.to_le_bytes());
+
+        let pt_m = &mut iso[23 * SECTOR_SIZE..24 * SECTOR_SIZE];
+        pt_m[0] = 1;
+        pt_m[2..6].copy_from_slice(&24u32.to_be_bytes());
+        pt_m[6..8].copy_from_slice(&1u16.to_be_bytes());
+    }
+
+    // Sector 24: Joliet Root Directory (UTF-16BE exact long lowercase filenames)
+    {
+        let root = &mut iso[24 * SECTOR_SIZE..25 * SECTOR_SIZE];
+        let mut offset = 0;
+        for id_byte in [0u8, 1u8] {
+            root[offset] = 34;
+            put_u32_both(&mut root[offset + 2..offset + 10], 24);
+            put_u32_both(&mut root[offset + 10..offset + 18], SECTOR_SIZE as u32);
+            root[offset + 18..offset + 25].copy_from_slice(&[126, 12, 17, 12, 0, 0, 0]);
+            root[offset + 25] = 0x02;
+            put_u16_both(&mut root[offset + 28..offset + 32], 1);
+            root[offset + 32] = 1;
+            root[offset + 33] = id_byte;
+            offset += 34;
+        }
+
+        for (i, (name, data)) in files.iter().enumerate() {
+            let (file_sec, _) = file_sectors[i];
+            let name_bytes = encode_utf16be(name);
+            let name_len = name_bytes.len();
+            let rec_len = 33 + name_len + (if (33 + name_len) % 2 != 0 { 1 } else { 0 });
+            if offset + rec_len > SECTOR_SIZE {
+                break;
+            }
+            root[offset] = rec_len as u8;
+            put_u32_both(&mut root[offset + 2..offset + 10], file_sec);
+            put_u32_both(&mut root[offset + 10..offset + 18], data.len() as u32);
+            root[offset + 18..offset + 25].copy_from_slice(&[126, 12, 17, 12, 0, 0, 0]);
+            root[offset + 25] = 0x00;
+            put_u16_both(&mut root[offset + 28..offset + 32], 1);
+            root[offset + 32] = name_len as u8;
+            root[offset + 33..offset + 33 + name_len].copy_from_slice(&name_bytes);
+            offset += rec_len;
+        }
+    }
+
+    // Sectors 25+: File contents
     for (i, (_name, data)) in files.iter().enumerate() {
         let (file_sec, _) = file_sectors[i];
         let start = file_sec as usize * SECTOR_SIZE;
@@ -360,61 +465,65 @@ pub fn generate_cidata_iso(target_path: &Path, files: &[(&str, &[u8])]) -> Resul
     Ok(())
 }
 
-/// Prepares the unattended files on disk for the given OS
+/// Prepares the unattended files on disk and packages them (including optional guest dev scripts) into cidata.iso
 pub fn stage_unattended_media(
-    target_dir: &Path, 
-    _os_id: &str, 
-    username: &str, 
-    password: &str, 
-    hostname: &str
+    target_dir: &Path,
+    os_id: &str,
+    username: &str,
+    password: &str,
+    hostname: &str,
 ) -> Result<PathBuf, String> {
     let out_dir = target_dir.join("unattended_cidata");
-    std::fs::create_dir_all(&out_dir).map_err(|e| format!("Failed to create unattended staging dir: {}", e))?;
+    std::fs::create_dir_all(&out_dir)
+        .map_err(|e| format!("Failed to create unattended staging dir: {}", e))?;
 
-    // 1. Windows autounattend.xml
     let xml = generate_autounattend_xml(username, password, hostname);
     let xml_path = out_dir.join("autounattend.xml");
-    let _ = std::fs::write(&xml_path, &xml);
+    std::fs::write(&xml_path, &xml).map_err(|e| format!("Failed writing autounattend.xml: {}", e))?;
     let _ = std::fs::copy(&xml_path, target_dir.join("autounattend.xml"));
 
-    // 2. Fedora / RHEL Kickstart ks.cfg
     let ks = generate_kickstart_cfg(username, password, hostname);
     let ks_path = out_dir.join("ks.cfg");
-    let _ = std::fs::write(&ks_path, &ks);
+    std::fs::write(&ks_path, &ks).map_err(|e| format!("Failed writing ks.cfg: {}", e))?;
     let _ = std::fs::copy(&ks_path, target_dir.join("ks.cfg"));
 
-    // 3. Subiquity / Cloud-Init user-data and meta-data (Ubuntu, Debian, Arch, Mint)
     let user_data = generate_cloud_init_user_data(username, password, hostname);
     let meta_data = generate_cloud_init_meta_data(hostname);
-    
+
     let user_data_path = out_dir.join("user-data");
     let meta_data_path = out_dir.join("meta-data");
-    
-    let _ = std::fs::write(&user_data_path, &user_data);
-    let _ = std::fs::write(&meta_data_path, &meta_data);
+    std::fs::write(&user_data_path, &user_data)
+        .map_err(|e| format!("Failed writing user-data: {}", e))?;
+    std::fs::write(&meta_data_path, &meta_data)
+        .map_err(|e| format!("Failed writing meta-data: {}", e))?;
     let _ = std::fs::write(out_dir.join("vendor-data"), "");
 
-    // Also place in target_dir/nocloud for Casper/NoCloud searchers
     let nocloud_dir = target_dir.join("nocloud");
     let _ = std::fs::create_dir_all(&nocloud_dir);
     let _ = std::fs::write(nocloud_dir.join("user-data"), &user_data);
     let _ = std::fs::write(nocloud_dir.join("meta-data"), &meta_data);
     let _ = std::fs::write(nocloud_dir.join("vendor-data"), "");
 
-    // 4. Generate universal cidata.iso with volume label CIDATA
-    let iso_files = [
+    let dev_bat = std::fs::read(target_dir.join("OSwitch_setup_dev_env.bat")).unwrap_or_default();
+    let dev_sh = std::fs::read(target_dir.join("OSwitch_setup_dev_env.sh")).unwrap_or_default();
+
+    let mut iso_files: Vec<(&str, &[u8])> = vec![
         ("user-data", user_data.as_bytes()),
         ("meta-data", meta_data.as_bytes()),
-        ("vendor-data", b"".as_slice()),
+        ("vendor-data", b""),
         ("autounattend.xml", xml.as_bytes()),
         ("ks.cfg", ks.as_bytes()),
-        ("USER-DATA", user_data.as_bytes()),
-        ("META-DATA", meta_data.as_bytes()),
-        ("AUTOUNATTEND.XML", xml.as_bytes()),
-        ("KS.CFG", ks.as_bytes()),
     ];
+    if !dev_bat.is_empty() {
+        iso_files.push(("oswitch_dev.bat", &dev_bat));
+    }
+    if !dev_sh.is_empty() {
+        iso_files.push(("oswitch_dev.sh", &dev_sh));
+    }
+
+    let _ = os_id;
     let cidata_iso = target_dir.join("cidata.iso");
-    let _ = generate_cidata_iso(&cidata_iso, &iso_files);
+    generate_cidata_iso(&cidata_iso, &iso_files)?;
     let _ = std::fs::copy(&cidata_iso, out_dir.join("cidata.iso"));
 
     Ok(user_data_path)

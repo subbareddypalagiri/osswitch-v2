@@ -24,6 +24,11 @@ pub fn get_boot_menu() -> Result<Vec<BootEntry>, String> {
             .output()
             .map_err(|e| format!("Failed to execute bcdedit: {}", e))?;
 
+        if !output.status.success() {
+            let err = String::from_utf8_lossy(&output.stderr);
+            return Err(format!("bcdedit /enum failed (Administrator elevation required): {}", err.trim()));
+        }
+
         let stdout = String::from_utf8_lossy(&output.stdout);
         
         let mut entries = Vec::new();
@@ -152,6 +157,9 @@ pub fn set_default_boot(identifier: String) -> Result<String, String> {
             }
         }
 
-        Ok(format!("Boot entry '{}' selected", identifier))
+        Err(format!(
+            "Failed to set next boot entry '{}': neither efibootmgr BootNext nor grub-reboot succeeded (root elevation required).",
+            identifier
+        ))
     }
 }
