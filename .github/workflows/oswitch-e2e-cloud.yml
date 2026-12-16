@@ -31,13 +31,10 @@ jobs:
           ls -lh src-tauri/resources/netboot.xyz.iso src-tauri/resources/ventoy/Ventoy2Disk.exe
 
       - name: Generate & Mount Real cidata.iso via Linux Kernel Loop + Joliet Check
-        env:
-          OSWITCH_CIDATA_OUT: /tmp/e2e_cidata.iso
         run: |
-          # Compile-and-run ISO unit tests on Linux without requiring webkit2gtk desktop linking
-          rustc --edition 2021 -O -o /tmp/cidata_probe - << 'RUSTEOF'
+          cat > /tmp/cidata_probe.rs << RUSTEOF
           mod unattended {
-              include!("src-tauri/src/unattended.rs");
+              include!("$PWD/src-tauri/src/unattended.rs");
           }
           fn main() {
               let tmp = std::path::PathBuf::from("/tmp/oswitch_linux_cidata");
@@ -47,6 +44,7 @@ jobs:
               println!("Generated cidata.iso successfully ({} bytes)", std::fs::metadata("/tmp/e2e_cidata.iso").unwrap().len());
           }
           RUSTEOF
+          rustc --edition 2021 -O /tmp/cidata_probe.rs -o /tmp/cidata_probe
           /tmp/cidata_probe
           isoinfo -d -i /tmp/e2e_cidata.iso
           isoinfo -J -l -i /tmp/e2e_cidata.iso

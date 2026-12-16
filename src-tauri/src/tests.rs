@@ -67,7 +67,7 @@ fn test_cidata_iso_ecma119_and_joliet_structure() {
     assert!(bytes.len() >= 26 * 2048);
     // Sector 16: ECMA-119 PVD signature & volume ID
     assert_eq!(&bytes[16 * 2048 + 1..16 * 2048 + 6], b"CD001");
-    assert_eq!(&bytes[16 * 2048 + 40..16 * 2048 + 46], b"cidata");
+    assert_eq!(&bytes[16 * 2048 + 40..16 * 2048 + 46], b"CIDATA");
     // Sector 17: Joliet SVD signature & UCS-2 Level 3 escape sequence (%/E)
     assert_eq!(bytes[17 * 2048], 2);
     assert_eq!(&bytes[17 * 2048 + 1..17 * 2048 + 6], b"CD001");
