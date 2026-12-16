@@ -25,9 +25,9 @@
                   "locked":  true
               },
     "fedora":  {
-                   "name":  "Fedora Workstation",
+                   "name":  "Fedora Workstation 43",
                    "category":  "Linux",
-                   "isoUrl":  "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/",
+                   "isoUrl":  "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Workstation/x86_64/iso/",
                    "officialSite":  "https://fedoraproject.org/workstation/download"
                },
     "pop":  {

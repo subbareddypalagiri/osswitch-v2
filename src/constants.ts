@@ -75,17 +75,17 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "fedora", 
-    name: "Fedora Workstation", 
+    name: "Fedora Workstation 43", 
     category: "Linux", 
-    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/", 
+    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Workstation/x86_64/iso/", 
     officialSite: "https://fedoraproject.org/workstation/download", 
     frugalKernel: "/images/pxeboot/vmlinuz", 
     frugalInitrd: "/images/pxeboot/initrd.img", 
     frugalAppend: "root=live:CDLABEL=Fedora iso-scan/filename=__ISO_PATH__",
     editions: [
-      { id: "workstation", name: "Workstation (GNOME)", size: "2.3 GB", desc: "Official Flagship Fedora Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/", recommended: true },
-      { id: "kde", name: "KDE Plasma Spin", size: "2.5 GB", desc: "Modern Wayland Plasma Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Spins/x86_64/iso/" },
-      { id: "server", name: "Server Edition", size: "2.6 GB", desc: "Enterprise Server Infrastructure", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Server/x86_64/iso/" }
+      { id: "workstation", name: "Workstation 43 (GNOME)", size: "2.3 GB", desc: "Official Flagship Fedora Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Workstation/x86_64/iso/", recommended: true },
+      { id: "kde", name: "KDE Plasma Edition 43", size: "2.5 GB", desc: "Modern Wayland Plasma Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/" },
+      { id: "server", name: "Server Edition 43", size: "2.6 GB", desc: "Enterprise Server Infrastructure", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/" }
     ]
   },
   { 

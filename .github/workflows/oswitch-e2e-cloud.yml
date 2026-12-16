@@ -111,24 +111,39 @@ jobs:
         run: |
           node - << 'NODEEOF'
           const fs = require('fs');
-          const { execSync } = require('child_process');
+          const { exec } = require('child_process');
           const catalog = JSON.parse(fs.readFileSync('catalog.json', 'utf8'));
-          let live = 0, dead = 0, locked = 0;
-          const deadList = [];
-          for (const [id, entry] of Object.entries(catalog)) {
-            if (entry.locked || !entry.isoUrl) { locked++; continue; }
-            try {
-              const code = execSync(`curl -sIL --max-time 8 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`, { encoding: 'utf8' }).trim();
-              const num = parseInt(code, 10);
-              if (num >= 200 && num < 400) live++;
-              else { dead++; deadList.push(`${id}: HTTP ${code}`); }
-            } catch (e) {
-              dead++; deadList.push(`${id}: ERR`);
-            }
+
+          function curlCode(args) {
+            return new Promise((resolve) => {
+              exec(`curl ${args}`, { encoding: 'utf8', timeout: 10000 }, (err, stdout) => {
+                resolve(parseInt((stdout || '').trim(), 10) || 0);
+              });
+            });
           }
-          console.log(`Catalog Audit -> Live: ${live}, Locked/Manual: ${locked}, Dead/Timeout: ${dead}`);
-          if (deadList.length) console.log('Dead/Timeout:', deadList.join(', '));
-          if (live < 75) process.exit(1);
+
+          async function checkEntry([id, entry]) {
+            if (entry.locked || !entry.isoUrl) return { id, state: 'locked' };
+            let num = await curlCode(`-sIL -A "Mozilla/5.0 OSwitch" --max-time 6 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+            if (num === 403 || num === 405 || num === 0) {
+              num = await curlCode(`-sL -r 0-0 -A "Mozilla/5.0 OSwitch" --max-time 6 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+            }
+            return { id, state: (num >= 200 && num < 400) ? 'live' : 'dead', code: num };
+          }
+
+          (async () => {
+            const entries = Object.entries(catalog);
+            const results = [];
+            for (let i = 0; i < entries.length; i += 16) {
+              results.push(...await Promise.all(entries.slice(i, i + 16).map(checkEntry)));
+            }
+            const live = results.filter(r => r.state === 'live').length;
+            const locked = results.filter(r => r.state === 'locked').length;
+            const dead = results.filter(r => r.state === 'dead');
+            console.log(`Catalog Audit -> Live: ${live}, Locked/Manual: ${locked}, Dead/Timeout: ${dead.length}`);
+            if (dead.length) console.log('Dead/Timeout:', dead.map(d => `${d.id}: HTTP ${d.code}`).join(', '));
+            if (live < 75) process.exit(1);
+          })();
           NODEEOF
 
       - name: Upload Cloud UEFI Boot Screenshots
@@ -164,7 +179,8 @@ jobs:
       - name: Audit 9,891 Tools Catalog & Spot-Check Winget Live Resolution
         shell: powershell
         run: |
-          $tools = Get-Content -Raw "public/tools-catalog.json" | ConvertFrom-Json
+          $raw = Get-Content -Raw "public/tools-catalog.json" | ConvertFrom-Json
+          $tools = $raw.tools
           $names = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
           $wingets = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
           foreach ($t in $tools) {
@@ -178,8 +194,9 @@ jobs:
           Write-Host "Tools Catalog Verified: $($tools.Count) unique clean tools (0 duplicates)."
           winget source update --disable-interactivity | Out-Null
           foreach ($id in @("Microsoft.VisualStudioCode", "Git.Git", "7zip.7zip", "VideoLAN.VLC", "Mozilla.Firefox")) {
-            winget show --id $id --exact --source winget --accept-source-agreements | Select-Object -First 4
-            if ($LASTEXITCODE -ne 0) { throw "Winget check failed for $id" }
+            $out = winget show --id $id --exact --source winget --accept-source-agreements
+            if ($LASTEXITCODE -ne 0) { throw "Winget check failed for $id (exit=$LASTEXITCODE)" }
+            ($out | Select-Object -First 3) -join " | "
           }
 
       - name: Virtual USB (.vhd) GPT Dual-Partition + Ventoy/GRUB Staging E2E
