@@ -2,7 +2,7 @@ use tauri::{AppHandle, Emitter};
 use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use sysinfo::System;
 use futures_util::StreamExt;
 
@@ -523,10 +523,6 @@ fn get_mirrors_for_os(id: &str, primary_url: &str) -> Vec<String> {
         },
         "parrot" => {
             mirrors.push("https://deb.parrot.sh/parrot/iso/current/".into());
-        },
-        "almalinux" => {
-            mirrors.push("https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9.3-x86_64-dvd.iso".into());
-            mirrors.push("https://mirror.math.princeton.edu/pub/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-dvd.iso".into());
         },
         "opensuse" => {
             mirrors.push("https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso".into());

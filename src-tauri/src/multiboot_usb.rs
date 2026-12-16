@@ -517,7 +517,7 @@ pub async fn format_and_initialize_multiboot_usb(
 
             let ventoy_dir = ventoy_exe.parent().unwrap_or_else(|| Path::new("."));
             let phy_arg = format!("/PhyDrive:{}", disk_number);
-            let out = create_silent_cmd(&ventoy_exe)
+            let out = create_silent_cmd(&ventoy_exe.to_string_lossy())
                 .current_dir(ventoy_dir)
                 .args(["VTOYCLI", "/I", &phy_arg, "/GPT", "/FS:EXFAT"])
                 .output();
