@@ -163,3 +163,33 @@ pub fn set_default_boot(identifier: String) -> Result<String, String> {
         ))
     }
 }
+
+#[command]
+pub fn restore_bcd_backup() -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let backup_path = "C:\\OSwitch_BCD_Backup\\bcd_backup";
+        if !std::path::Path::new(backup_path).exists() {
+            return Err("No OSwitch BCD backup found at C:\\OSwitch_BCD_Backup\\bcd_backup.".to_string());
+        }
+        let mut cmd = Command::new("bcdedit");
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let output = cmd
+            .args(["/import", backup_path])
+            .output()
+            .map_err(|e| format!("Failed to invoke bcdedit /import: {}", e))?;
+
+        if output.status.success() {
+            Ok("Windows BCD boot store restored cleanly from C:\\OSwitch_BCD_Backup\\bcd_backup.".to_string())
+        } else {
+            let err = String::from_utf8_lossy(&output.stderr);
+            let out = String::from_utf8_lossy(&output.stdout);
+            Err(format!("bcdedit /import failed (Administrator required): {} {}", err.trim(), out.trim()))
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("BCD backup restore applies only to Windows UEFI hosts. On Linux use efibootmgr / grub-install.".to_string())
+    }
+}

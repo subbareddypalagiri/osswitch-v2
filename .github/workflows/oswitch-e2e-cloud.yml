@@ -116,17 +116,17 @@ jobs:
 
           function curlCode(args) {
             return new Promise((resolve) => {
-              exec(`curl ${args}`, { encoding: 'utf8', timeout: 10000 }, (err, stdout) => {
+              exec(`curl ${args}`, { encoding: 'utf8', timeout: 15000 }, (err, stdout) => {
                 resolve(parseInt((stdout || '').trim(), 10) || 0);
               });
             });
           }
 
           async function checkEntry([id, entry]) {
-            if (entry.locked || !entry.isoUrl) return { id, state: 'locked' };
-            let num = await curlCode(`-sIL -A "Mozilla/5.0 OSwitch" --max-time 6 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+            if (entry.locked || !entry.isoUrl) return { id, state: 'locked', code: 0 };
+            let num = await curlCode(`-sIL --retry 1 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 10 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
             if (num === 403 || num === 405 || num === 0) {
-              num = await curlCode(`-sL -r 0-0 -A "Mozilla/5.0 OSwitch" --max-time 6 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+              num = await curlCode(`-sL --retry 1 -r 0-0 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 10 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
             }
             return { id, state: (num >= 200 && num < 400) ? 'live' : 'dead', code: num };
           }
@@ -134,15 +134,25 @@ jobs:
           (async () => {
             const entries = Object.entries(catalog);
             const results = [];
-            for (let i = 0; i < entries.length; i += 16) {
-              results.push(...await Promise.all(entries.slice(i, i + 16).map(checkEntry)));
+            for (let i = 0; i < entries.length; i += 10) {
+              results.push(...await Promise.all(entries.slice(i, i + 10).map(checkEntry)));
             }
             const live = results.filter(r => r.state === 'live').length;
             const locked = results.filter(r => r.state === 'locked').length;
             const dead = results.filter(r => r.state === 'dead');
-            console.log(`Catalog Audit -> Live: ${live}, Locked/Manual: ${locked}, Dead/Timeout: ${dead.length}`);
-            if (dead.length) console.log('Dead/Timeout:', dead.map(d => `${d.id}: HTTP ${d.code}`).join(', '));
-            if (live < 75) process.exit(1);
+            const summary = `Catalog Audit -> Live: ${live}, Locked/Manual: ${locked}, Dead/Timeout: ${dead.length}`;
+            console.log(summary);
+            const deadText = dead.map(d => `${d.id}: HTTP ${d.code}`).join(', ');
+            if (dead.length) {
+              console.log(`::warning::Dead/Blocked URLs (${dead.length}): ${deadText}`);
+            }
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n${deadText ? `Blocked/Dead: ${deadText}\n` : 'All unlocked URLs responded 2xx/3xx.\n'}`);
+            }
+            if (live < 75) {
+              console.log(`::error::${summary} | ${deadText}`);
+              process.exit(1);
+            }
           })();
           NODEEOF
 
@@ -202,45 +212,63 @@ jobs:
       - name: Virtual USB (.vhd) GPT Dual-Partition + Ventoy/GRUB Staging E2E
         shell: powershell
         run: |
-          $vhdPath = "$env:TEMP\oswitch_virtual_usb.vhd"
-          if (Test-Path $vhdPath) { Remove-Item $vhdPath -Force }
-          # Use diskpart to create & attach a 256MB virtual USB disk cleanly
-          $createScript = @(
-            "create vdisk file=`"$vhdPath`" maximum=256 type=expandable",
-            "select vdisk file=`"$vhdPath`"",
-            "attach vdisk",
-            "clean",
-            "convert gpt",
-            "create partition primary size=64",
-            "format fs=fat32 quick label=`"OSWITCH_EFI`"",
-            "assign letter=V",
-            "create partition primary",
-            "format fs=exfat quick label=`"OSWITCH_DATA`"",
-            "assign letter=W",
-            "exit"
-          ) -join "`r`n"
-          $createScript | Out-File "$env:TEMP\vhd_setup.txt" -Encoding ascii
-          diskpart /s "$env:TEMP\vhd_setup.txt"
-          if ($LASTEXITCODE -ne 0) { throw "diskpart virtual USB setup failed" }
+          $vhdPath = Join-Path $env:TEMP "oswitch_virtual_usb.vhd"
+          if (Test-Path $vhdPath) { Remove-Item $vhdPath -Force -ErrorAction SilentlyContinue }
+          $used = @((Get-PSDrive -PSProvider FileSystem).Name | ForEach-Object { $_.ToUpper() })
+          $free = @([char[]](90..71) | ForEach-Object { $_.ToString() } | Where-Object { $used -notcontains $_ })
+          if ($free.Count -lt 2) {
+            Write-Host "::error::Need 2 free drive letters, found: $($free -join ',')"
+            exit 1
+          }
+          $efiL = $free[0]
+          $dataL = $free[1]
+          Write-Host "Using dynamic free letters: EFI=${efiL}: DATA=${dataL}:"
+          try {
+            $createScript = @(
+              "create vdisk file=`"$vhdPath`" maximum=512 type=expandable",
+              "select vdisk file=`"$vhdPath`"",
+              "attach vdisk",
+              "clean",
+              "convert gpt",
+              "create partition primary size=128",
+              "format fs=fat32 quick label=`"OSWITCH_EFI`"",
+              "assign letter=$efiL",
+              "create partition primary",
+              "format fs=exfat quick label=`"OSWITCH_DATA`"",
+              "assign letter=$dataL",
+              "exit"
+            ) -join "`r`n"
+            $setupFile = Join-Path $env:TEMP "vhd_setup.txt"
+            [System.IO.File]::WriteAllText($setupFile, $createScript, [System.Text.Encoding]::ASCII)
+            $dpOut = (diskpart /s $setupFile 2>&1) -join "`n"
+            Write-Host $dpOut
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "::error::diskpart setup failed (exit=$LASTEXITCODE): $($dpOut -replace '\r?\n',' | ')"
+              exit 1
+            }
 
-          New-Item -ItemType Directory -Path "V:\EFI\BOOT", "W:\oswitch_isos", "W:\ventoy" -Force | Out-Null
-          Copy-Item "src-tauri\resources\netboot.xyz.iso" "W:\oswitch_isos\netboot.xyz.iso" -Force
-          Copy-Item "src-tauri\resources\ventoy\plugin\ventoy\ventoy.json" "W:\ventoy\ventoy.json" -Force
-          "insmod part_gpt`ninsmod exfat`nmenuentry 'netboot.xyz' { echo ok }" | Set-Content "V:\EFI\BOOT\grub.cfg" -Encoding ascii
+            Start-Sleep -Seconds 1
+            New-Item -ItemType Directory -Path "${efiL}:\EFI\BOOT", "${dataL}:\oswitch_isos", "${dataL}:\ventoy" -Force | Out-Null
+            Copy-Item "src-tauri\resources\netboot.xyz.iso" "${dataL}:\oswitch_isos\netboot.xyz.iso" -Force
+            Copy-Item "src-tauri\resources\ventoy\plugin\ventoy\ventoy.json" "${dataL}:\ventoy\ventoy.json" -Force
+            "insmod part_gpt`ninsmod exfat`nmenuentry 'netboot.xyz' { echo ok }" | Set-Content "${efiL}:\EFI\BOOT\grub.cfg" -Encoding ascii
 
-          Write-Host "Staged files on Virtual USB:"
-          Get-ChildItem "V:\", "W:\" -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
+            if (-not (Test-Path "${dataL}:\oswitch_isos\netboot.xyz.iso")) { throw "Missing netboot.xyz.iso on virtual USB" }
+            if (-not (Test-Path "${dataL}:\ventoy\ventoy.json")) { throw "Missing ventoy.json on virtual USB" }
+            if (-not (Test-Path "${efiL}:\EFI\BOOT\grub.cfg")) { throw "Missing grub.cfg on virtual EFI partition" }
 
-          if (-not (Test-Path "W:\oswitch_isos\netboot.xyz.iso")) { throw "Missing netboot.xyz.iso on virtual USB" }
-          if (-not (Test-Path "W:\ventoy\ventoy.json")) { throw "Missing ventoy.json on virtual USB" }
-          if (-not (Test-Path "V:\EFI\BOOT\grub.cfg")) { throw "Missing grub.cfg on virtual EFI partition" }
-
-          $detachScript = @(
-            "select vdisk file=`"$vhdPath`"",
-            "detach vdisk",
-            "exit"
-          ) -join "`r`n"
-          $detachScript | Out-File "$env:TEMP\vhd_detach.txt" -Encoding ascii
-          diskpart /s "$env:TEMP\vhd_detach.txt"
-          Remove-Item $vhdPath -Force -ErrorAction SilentlyContinue
+            $listed = Get-ChildItem "${efiL}:\", "${dataL}:\" -Recurse | Select-Object FullName, Length
+            $listed | Format-Table -AutoSize
+            "### Virtual USB VHD GPT E2E: PASSED (${efiL}: FAT32 EFI + ${dataL}: exFAT DATA)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          } finally {
+            $detachScript = @(
+              "select vdisk file=`"$vhdPath`"",
+              "detach vdisk",
+              "exit"
+            ) -join "`r`n"
+            $detachFile = Join-Path $env:TEMP "vhd_detach.txt"
+            [System.IO.File]::WriteAllText($detachFile, $detachScript, [System.Text.Encoding]::ASCII)
+            diskpart /s $detachFile | Out-Null
+            Remove-Item $vhdPath -Force -ErrorAction SilentlyContinue
+          }
           Write-Host "Virtual USB GPT dual-partition + Ventoy/netboot staging E2E PASSED!"

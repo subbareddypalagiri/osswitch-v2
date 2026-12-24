@@ -52,6 +52,7 @@ pub fn run() {
             engine::scan_local_iso_cache,
             boot_switcher::get_boot_menu,
             boot_switcher::set_default_boot,
+            boot_switcher::restore_bcd_backup,
             hardware_pci::run_deep_hardware_diagnostic,
             hardware_pci::enable_safe_ahci_prestage,
             hardware_pci::suspend_bitlocker_for_reboot,

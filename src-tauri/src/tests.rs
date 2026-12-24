@@ -75,3 +75,37 @@ fn test_cidata_iso_ecma119_and_joliet_structure() {
 
     let _ = std::fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn test_baremetal_grub_cfg_honors_frugal_and_quotes_nocloud() {
+    let custom = engine::generate_baremetal_grub_cfg(
+        "pop",
+        "Pop!_OS",
+        "pop.iso",
+        40,
+        "subba",
+        "oswitch-pc",
+        Some("/casper/vmlinuz.efi"),
+        Some("/casper/initrd.gz"),
+        Some("boot=casper iso-scan/filename=__ISO_PATH__ ds=nocloud;s=/OSwitch/nocloud/"),
+    );
+    assert!(custom.contains("linux (loop)/casper/vmlinuz.efi"));
+    assert!(custom.contains("initrd (loop)/casper/initrd.gz"));
+    assert!(custom.contains("iso-scan/filename=/OSwitch/pop.iso"));
+    assert!(custom.contains("\"ds=nocloud;s=/OSwitch/nocloud/\""));
+    assert!(!custom.contains("hd:LABEL=OSWITCH"));
+
+    let fedora = engine::generate_baremetal_grub_cfg(
+        "fedora",
+        "Fedora 43",
+        "fedora.iso",
+        40,
+        "subba",
+        "oswitch-pc",
+        None,
+        None,
+        None,
+    );
+    assert!(fedora.contains("/images/pxeboot/vmlinuz"));
+    assert!(!fedora.contains("hd:LABEL=OSWITCH"));
+}

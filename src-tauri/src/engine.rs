@@ -1006,9 +1006,9 @@ pub async fn install_os(
     intent: String, 
     iso_url: String, 
     os_space: Option<u32>, 
-    _frugal_kernel: Option<String>, 
-    _frugal_initrd: Option<String>, 
-    _frugal_append: Option<String>,
+    frugal_kernel: Option<String>, 
+    frugal_initrd: Option<String>, 
+    frugal_append: Option<String>,
     username: Option<String>,
     password: Option<String>,
     hostname: Option<String>
@@ -2462,62 +2462,27 @@ pub async fn install_os(
             // 🛡️ Disable Windows Fast Startup / Hibernation to prevent NTFS disk lock collisions
             let _ = create_silent_cmd("powercfg").args(["/h", "off"]).output().await;
 
-            let lower_id = id.to_lowercase();
-            let grub_entries = if lower_id.contains("arch") {
-                format!(
-                    "menuentry \"OSwitch - {name} (Arch Linux Native Auto-Login)\" {{\n\
-    search --no-floppy --file --set=root /OSwitch/$isoName\n\
-    loopback loop /OSwitch/$isoName\n\
-    linux (loop)/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch img_loop=/OSwitch/$isoName earlymodules=loop cow_spacesize={allocated_space}G hostname={host} username={user}\n\
-    initrd (loop)/arch/boot/x86_64/initramfs-linux.img\n\
-}}\n\n\
-menuentry \"OSwitch - Ubuntu/Debian (Fallback Live)\" {{\n\
-    search --no-floppy --file --set=root /OSwitch/$isoName\n\
-    loopback loop /OSwitch/$isoName\n\
-    linux (loop)/casper/vmlinuz boot=casper iso-scan/filename=/OSwitch/$isoName username={user} hostname={host}\n\
-    initrd (loop)/casper/initrd\n\
-}}",
-                    name = display_name, allocated_space = allocated_space, host = host, user = user
-                )
-            } else if lower_id.contains("fedora") || lower_id.contains("rhel") || lower_id.contains("centos") {
-                format!(
-                    "menuentry \"OSwitch - {name} (Fedora Workstation Auto-Kickstart)\" {{\n\
-    search --no-floppy --file --set=root /OSwitch/$isoName\n\
-    loopback loop /OSwitch/$isoName\n\
-    linux (loop)/images/pxeboot/vmlinuz root=live:CDLABEL=Fedora iso-scan/filename=/OSwitch/$isoName rd.live.image quiet inst.ks=hd:LABEL=OSWITCH:/OSwitch/ks.cfg hostname={host}\n\
-    initrd (loop)/images/pxeboot/initrd.img\n\
-}}\n\n\
-menuentry \"OSwitch - Ubuntu/Debian (Fallback Live)\" {{\n\
-    search --no-floppy --file --set=root /OSwitch/$isoName\n\
-    loopback loop /OSwitch/$isoName\n\
-    linux (loop)/casper/vmlinuz boot=casper iso-scan/filename=/OSwitch/$isoName username={user} hostname={host}\n\
-    initrd (loop)/casper/initrd\n\
-}}",
-                    name = display_name, host = host, user = user
-                )
-            } else {
-                format!(
-                    "menuentry \"OSwitch - {name} (Zero-Touch Auto-Login)\" {{\n\
-    search --no-floppy --file --set=root /OSwitch/$isoName\n\
-    loopback loop /OSwitch/$isoName\n\
-    linux (loop)/casper/vmlinuz boot=casper iso-scan/filename=/OSwitch/$isoName username={user} user-fullname=\"{user}\" hostname={host} noprompt noeject cow_spacesize={allocated_space}G autoinstall ds=nocloud;s=/OSwitch/nocloud/\n\
-    initrd (loop)/casper/initrd\n\
-}}\n\n\
-menuentry \"OSwitch - Arch/Fedora (Fallback)\" {{\n\
-    search --no-floppy --file --set=root /OSwitch/$isoName\n\
-    loopback loop /OSwitch/$isoName\n\
-    linux (loop)/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch img_loop=/OSwitch/$isoName hostname={host}\n\
-    initrd (loop)/arch/boot/x86_64/initramfs-linux.img\n\
-}}",
-                    name = display_name, allocated_space = allocated_space, host = host, user = user
-                )
-            };
+            let iso_filename = format!("{}.iso", id);
+            let grub_cfg_raw = generate_baremetal_grub_cfg(
+                &id,
+                display_name,
+                &iso_filename,
+                allocated_space,
+                &user,
+                &host,
+                frugal_kernel.as_deref(),
+                frugal_initrd.as_deref(),
+                frugal_append.as_deref(),
+            );
+            let safe_id = escape_ps_single(&id);
+            let safe_display_name = escape_ps_single(display_name);
+            let safe_iso_path = escape_ps_single(&target_iso.display().to_string());
+            let safe_grub_cfg_b64 = base64_encode(grub_cfg_raw.as_bytes());
 
             let ps_script = format!(
-                "$id = '{id}';\n\
-                $name = '{display_name}';\n\
-                $isoName = \"$id.iso\";\n\
-                $targetIsoPath = '{iso_path}';\n\
+                "$name = '{safe_display_name}';\n\
+                $targetIsoPath = '{safe_iso_path}';\n\
+                $grubCfg = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{safe_grub_cfg_b64}'));\n\
                 $espLetter = $null;\n\
                 foreach ($cand in @('Z','Y','X','W','V','U','T','S','R','Q','P','O','N','M')) {{\n\
                     if (-not (Test-Path \"$($cand):\\\")) {{ $espLetter = $cand; break; }}\n\
@@ -2528,24 +2493,10 @@ menuentry \"OSwitch - Arch/Fedora (Fallback)\" {{\n\
                 if (Test-Path $espDrive) {{\n\
                     $oswitchEfiDir = \"$($espDrive)EFI\\OSwitch\";\n\
                     New-Item -ItemType Directory -Force -Path $oswitchEfiDir | Out-Null;\n\
-                    $grubCfg = @\"\n\
-set timeout=10\n\
-set default=0\n\
-insmod part_gpt\n\
-insmod fat\n\
-insmod exfat\n\
-insmod ntfs\n\
-insmod iso9660\n\
-insmod loopback\n\
-\n\
-{grub_entries}\n\
-\"@;\n\
-                    Set-Content -Path \"$oswitchEfiDir\\grub.cfg\" -Value $grubCfg -Force;\n\
+                    Set-Content -Path \"$oswitchEfiDir\\grub.cfg\" -Value $grubCfg -Encoding ascii -Force;\n\
                     $bootGrubDir = \"$($espDrive)boot\\grub\";\n\
-                    if (-not (Test-Path \"$bootGrubDir\\grub.cfg\")) {{\n\
-                        New-Item -ItemType Directory -Force -Path $bootGrubDir | Out-Null;\n\
-                        Set-Content -Path \"$bootGrubDir\\grub.cfg\" -Value $grubCfg -Force;\n\
-                    }}\n\
+                    New-Item -ItemType Directory -Force -Path $bootGrubDir | Out-Null;\n\
+                    Set-Content -Path \"$bootGrubDir\\grub.cfg\" -Value $grubCfg -Encoding ascii -Force;\n\
                     $extractedEfi = $false;\n\
                     try {{\n\
                         $m = Mount-DiskImage -ImagePath $targetIsoPath -PassThru -ErrorAction SilentlyContinue;\n\
@@ -2566,7 +2517,7 @@ insmod loopback\n\
                     }} catch {{}}\n\
                     if (-not $extractedEfi) {{\n\
                         mountvol \"$($espLetter):\" /D 2>$null;\n\
-                        Write-Error 'Failed to extract UEFI bootloader from ISO for Bare-Metal boot.';\n\
+                        Write-Error 'Failed to extract UEFI bootloader from ISO ({safe_id}). Ensure the ISO supports UEFI x86_64 boot or use Multi-Boot Ventoy USB.';\n\
                         exit 1;\n\
                     }}\n\
                     mountvol \"$($espLetter):\" /D 2>$null;\n\
@@ -2575,21 +2526,21 @@ insmod loopback\n\
                     exit 1;\n\
                 }}\n\
                 $osTitle = \"OSwitch - $name (Bare-Metal)\";\n\
-                $out = bcdedit /create /d \"$osTitle\" /application bootapp;\n\
+                # Register real UEFI NVRAM firmware entry by copying {bootmgr} rather than Windows bootapp child\n\
+                $out = (bcdedit /copy '{{bootmgr}}' /d \"$osTitle\" 2>&1) -join ' ';\n\
                 if ($out -match '\\{{([^}}]+)\\}}') {{\n\
                     $guid = \"{{$($matches[1])}}\";\n\
-                    bcdedit /set $guid device boot;\n\
-                    bcdedit /set $guid path \\EFI\\OSwitch\\bootx64.efi;\n\
-                    bcdedit /displayorder $guid /addlast;\n\
-                    bcdedit /timeout 10;\n\
+                    bcdedit /set $guid path \\EFI\\OSwitch\\bootx64.efi | Out-Null;\n\
+                    bcdedit /set '{{fwbootmgr}}' displayorder $guid /addlast | Out-Null;\n\
+                    bcdedit /set '{{fwbootmgr}}' timeout 10 | Out-Null;\n\
                 }} else {{\n\
-                    Write-Error \"bcdedit failed to create boot entry: $out\";\n\
+                    Write-Error \"bcdedit failed to register UEFI firmware boot entry: $out\";\n\
                     exit 1;\n\
                 }}",
-                id = id,
-                display_name = display_name,
-                iso_path = target_iso.display(),
-                grub_entries = grub_entries
+                safe_id = safe_id,
+                safe_display_name = safe_display_name,
+                safe_iso_path = safe_iso_path,
+                safe_grub_cfg_b64 = safe_grub_cfg_b64
             );
 
             let ps_out = create_silent_powershell()
@@ -3532,6 +3483,123 @@ pub async fn run_safety_check() -> Result<SafetyReport, String> {
         virtualization_enabled,
         c_drive_protected: true // Always true because of the sandbox logic in install_os
     })
+}
+
+fn escape_ps_single(s: &str) -> String {
+    s.replace('\'', "''")
+}
+
+/// Builds a distro-accurate UEFI GRUB2 loopback configuration for Bare-Metal Dual-Boot.
+/// Honors catalog `frugal_kernel`, `frugal_initrd`, and `frugal_append` when provided,
+/// quotes arguments containing `;` (e.g. cloud-init `ds=nocloud;s=...`), and avoids fake volume labels.
+pub fn generate_baremetal_grub_cfg(
+    id: &str,
+    display_name: &str,
+    iso_filename: &str,
+    allocated_space: u32,
+    user: &str,
+    host: &str,
+    frugal_kernel: Option<&str>,
+    frugal_initrd: Option<&str>,
+    frugal_append: Option<&str>,
+) -> String {
+    let iso_rel = format!("/OSwitch/{}", iso_filename);
+    let lower_id = id.to_lowercase();
+
+    let primary_entry = if let (Some(k), Some(i)) = (
+        frugal_kernel.map(str::trim).filter(|s| !s.is_empty()),
+        frugal_initrd.map(str::trim).filter(|s| !s.is_empty()),
+    ) {
+        let mut append_line = frugal_append
+            .unwrap_or("")
+            .trim()
+            .replace("__ISO_PATH__", &iso_rel);
+        if append_line.is_empty() {
+            append_line = format!("iso-scan/filename={}", iso_rel);
+        }
+        // Quote any token containing `;` so GRUB2 does not split the linux command
+        let safe_append = append_line
+            .split_whitespace()
+            .map(|tok| {
+                if tok.contains(';') && !tok.starts_with('"') {
+                    format!("\"{}\"", tok)
+                } else {
+                    tok.to_string()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        format!(
+            "menuentry \"OSwitch - {name} (Bare-Metal Loopback)\" {{\n\
+    search --no-floppy --file --set=root {iso_rel}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop){k} {safe_append} hostname={host}\n\
+    initrd (loop){i}\n\
+}}",
+            name = display_name,
+            iso_rel = iso_rel,
+            k = k,
+            safe_append = safe_append,
+            host = host
+        )
+    } else if lower_id.contains("arch") {
+        format!(
+            "menuentry \"OSwitch - {name} (Arch Linux Live Loopback)\" {{\n\
+    search --no-floppy --file --set=root {iso_rel}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop)/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch img_loop={iso_rel} earlymodules=loop cow_spacesize={allocated_space}G hostname={host} username={user}\n\
+    initrd (loop)/arch/boot/x86_64/initramfs-linux.img\n\
+}}",
+            name = display_name,
+            iso_rel = iso_rel,
+            allocated_space = allocated_space,
+            host = host,
+            user = user
+        )
+    } else if lower_id.contains("fedora") || lower_id.contains("rhel") || lower_id.contains("centos") || lower_id.contains("rocky") || lower_id.contains("alma") {
+        format!(
+            "menuentry \"OSwitch - {name} (Fedora/RHEL Live Loopback)\" {{\n\
+    search --no-floppy --file --set=root {iso_rel}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop)/images/pxeboot/vmlinuz root=live:CDLABEL=Fedora iso-scan/filename={iso_rel} rd.live.image quiet hostname={host}\n\
+    initrd (loop)/images/pxeboot/initrd.img\n\
+}}",
+            name = display_name,
+            iso_rel = iso_rel,
+            host = host
+        )
+    } else {
+        format!(
+            "menuentry \"OSwitch - {name} (Ubuntu/Debian Live Loopback)\" {{\n\
+    search --no-floppy --file --set=root {iso_rel}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop)/casper/vmlinuz boot=casper iso-scan/filename={iso_rel} username={user} hostname={host} noprompt noeject cow_spacesize={allocated_space}G \"ds=nocloud;s=/OSwitch/nocloud/\"\n\
+    initrd (loop)/casper/initrd\n\
+}}",
+            name = display_name,
+            iso_rel = iso_rel,
+            allocated_space = allocated_space,
+            host = host,
+            user = user
+        )
+    };
+
+    format!(
+        "set timeout=10\n\
+set default=0\n\
+insmod part_gpt\n\
+insmod fat\n\
+insmod exfat\n\
+insmod ntfs\n\
+insmod iso9660\n\
+insmod loopback\n\n\
+{primary_entry}\n\n\
+menuentry \"OSwitch - Reboot to UEFI Firmware Setup\" {{\n\
+    fwsetup\n\
+}}\n",
+        primary_entry = primary_entry
+    )
 }
 
 #[tauri::command]

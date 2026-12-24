@@ -48,6 +48,22 @@ export default function StepBootSwitch({ onBack, onNext }: { onBack: () => void,
     }
   };
 
+  const handleRestoreBcd = async () => {
+    if (!window.confirm("Restore Windows BCD boot store from C:\\OSwitch_BCD_Backup\\bcd_backup?")) return;
+    try {
+      setApplying(true);
+      setError(null);
+      setStatusMsg(null);
+      const res = await invoke<string>("restore_bcd_backup");
+      setStatusMsg(res);
+      await fetchEntries();
+    } catch (e: any) {
+      setError(e?.toString() || "Failed to restore BCD backup");
+    } finally {
+      setApplying(false);
+    }
+  };
+
 
   return (
     <div className="w-full h-full flex flex-col items-center mt-6">
@@ -137,6 +153,14 @@ export default function StepBootSwitch({ onBack, onNext }: { onBack: () => void,
             Back
           </button>
           <div className="flex items-center gap-3">
+            <button
+              disabled={applying || loading}
+              onClick={handleRestoreBcd}
+              title="Rollback Windows bootloader from C:\OSwitch_BCD_Backup\bcd_backup"
+              className="bg-amber-100 hover:bg-amber-200 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 border border-amber-500/30 disabled:opacity-50 text-amber-900 dark:text-amber-300 font-semibold py-3 px-4 rounded-xl transition-all text-xs"
+            >
+              Restore BCD Backup
+            </button>
             <button
               disabled={!selectedId || applying || loading}
               onClick={handleSetDefaultBoot}
