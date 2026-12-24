@@ -116,7 +116,7 @@ jobs:
 
           function curlCode(args) {
             return new Promise((resolve) => {
-              exec(`curl ${args}`, { encoding: 'utf8', timeout: 15000 }, (err, stdout) => {
+              exec(`curl ${args}`, { encoding: 'utf8', timeout: 45000 }, (err, stdout) => {
                 resolve(parseInt((stdout || '').trim(), 10) || 0);
               });
             });
@@ -124,9 +124,9 @@ jobs:
 
           async function checkEntry([id, entry]) {
             if (entry.locked || !entry.isoUrl) return { id, state: 'locked', code: 0 };
-            let num = await curlCode(`-sIL --retry 2 --retry-delay 1 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 12 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+            let num = await curlCode(`-sIL --retry 1 --retry-delay 1 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 12 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
             if (num === 403 || num === 405 || num === 0) {
-              num = await curlCode(`-sL --retry 1 -r 0-0 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 12 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+              num = await curlCode(`-sL --retry 1 --retry-delay 1 -r 0-0 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 12 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
             }
             if (num >= 200 && num < 400) return { id, state: 'live', code: num };
             if (num === 403 && entry.isoUrl.includes('sourceforge.net')) return { id, state: 'waf_blocked', code: num };
@@ -136,8 +136,8 @@ jobs:
           (async () => {
             const entries = Object.entries(catalog);
             const results = [];
-            for (let i = 0; i < entries.length; i += 10) {
-              results.push(...await Promise.all(entries.slice(i, i + 10).map(checkEntry)));
+            for (let i = 0; i < entries.length; i += 8) {
+              results.push(...await Promise.all(entries.slice(i, i + 8).map(checkEntry)));
             }
             const live = results.filter(r => r.state === 'live').length;
             const waf = results.filter(r => r.state === 'waf_blocked');
@@ -237,7 +237,7 @@ jobs:
               "format fs=fat32 quick label=`"OSWITCH_EFI`"",
               "assign letter=$efiL",
               "create partition primary",
-              "format fs=exfat quick label=`"OSWITCH_DATA`"",
+              "format fs=exfat quick label=`"OSWITCHDATA`"",
               "assign letter=$dataL",
               "exit"
             ) -join "`r`n"

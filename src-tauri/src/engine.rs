@@ -2160,7 +2160,7 @@ pub async fn install_os(
 
         // 🌟 1-CLICK DUAL-BOOT USB AUTO-INSTALLER:
         // Instead of destructive raw DD that turns the USB into a read-only ISO9660 drive,
-        // format as GPT + exFAT (OSWITCH_DATA) and inject zero-touch unattended answers + ISO.
+        // format as GPT + exFAT (OSWITCHDATA) and inject zero-touch unattended answers + ISO.
         if is_installer_mode {
             let target_drive_letter = usb_info.as_ref()
                 .and_then(|d| d.drive_letter.clone())
@@ -2383,7 +2383,7 @@ pub async fn install_os(
 
         #[cfg(not(target_os = "windows"))]
         {
-            let candidates = ["/tmp/oswitch_usb_mnt", "/mnt/OSWITCH_DATA"];
+            let candidates = ["/tmp/oswitch_usb_mnt", "/mnt/OSWITCHDATA"];
             for c in &candidates {
                 if std::path::Path::new(c).exists() {
                     target_usb = Some(c.to_string());

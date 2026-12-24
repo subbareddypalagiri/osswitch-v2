@@ -105,11 +105,11 @@ pub fn resolve_usb_root(drive_str: &str) -> PathBuf {
         }
         let user = std::env::var("USER").unwrap_or_default();
         let candidates = [
-            PathBuf::from(format!("/media/{}/OSWITCH_DATA", user)),
+            PathBuf::from(format!("/media/{}/OSWITCHDATA", user)),
             PathBuf::from(format!("/media/{}/Ventoy", user)),
-            PathBuf::from(format!("/run/media/{}/OSWITCH_DATA", user)),
+            PathBuf::from(format!("/run/media/{}/OSWITCHDATA", user)),
             PathBuf::from(format!("/run/media/{}/Ventoy", user)),
-            PathBuf::from("/mnt/OSWITCH_DATA"),
+            PathBuf::from("/mnt/OSWITCHDATA"),
             PathBuf::from("/tmp/oswitch_usb_mnt"),
         ];
         for c in &candidates {
@@ -355,7 +355,7 @@ menuentry "OSwitch Boot Switcher (Back to Windows)" --class windows {
             cfg.push_str(&format!(
                 r#"menuentry "{} [{}]" --class ubuntu {{
     set isofile="/oswitch_isos/{}"
-    search --no-floppy --label OSWITCH_DATA --set=root
+    search --no-floppy --label OSWITCHDATA --set=root
     loopback loop "$isofile"
     linux (loop)/casper/vmlinuz boot=casper "iso-scan/filename=$isofile" quiet splash noeject ---
     initrd (loop)/casper/initrd
@@ -367,7 +367,7 @@ menuentry "OSwitch Boot Switcher (Back to Windows)" --class windows {
             cfg.push_str(&format!(
                 r#"menuentry "{} [{}]" --class kali {{
     set isofile="/oswitch_isos/{}"
-    search --no-floppy --label OSWITCH_DATA --set=root
+    search --no-floppy --label OSWITCHDATA --set=root
     loopback loop "$isofile"
     linux (loop)/live/vmlinuz boot=live "findiso=$isofile" components quiet splash noeject
     initrd (loop)/live/initrd.img
@@ -379,9 +379,9 @@ menuentry "OSwitch Boot Switcher (Back to Windows)" --class windows {
             cfg.push_str(&format!(
                 r#"menuentry "{} [{}]" --class arch {{
     set isofile="/oswitch_isos/{}"
-    search --no-floppy --label OSWITCH_DATA --set=root
+    search --no-floppy --label OSWITCHDATA --set=root
     loopback loop "$isofile"
-    linux (loop)/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch img_dev=/dev/disk/by-label/OSWITCH_DATA "img_loop=$isofile" copytoram=n
+    linux (loop)/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch img_dev=/dev/disk/by-label/OSWITCHDATA "img_loop=$isofile" copytoram=n
     initrd (loop)/arch/boot/x86_64/initramfs-linux.img
 }}
 "#,
@@ -391,7 +391,7 @@ menuentry "OSwitch Boot Switcher (Back to Windows)" --class windows {
             cfg.push_str(&format!(
                 r#"menuentry "{} [{}]" --class fedora {{
     set isofile="/oswitch_isos/{}"
-    search --no-floppy --label OSWITCH_DATA --set=root
+    search --no-floppy --label OSWITCHDATA --set=root
     loopback loop "$isofile"
     linux (loop)/images/pxeboot/vmlinuz "iso-scan/filename=$isofile" rd.live.image quiet
     initrd (loop)/images/pxeboot/initrd.img
@@ -403,7 +403,7 @@ menuentry "OSwitch Boot Switcher (Back to Windows)" --class windows {
             cfg.push_str(&format!(
                 r#"menuentry "{} [{}] (Requires Ventoy / Extracted Media)" --class windows {{
     set isofile="/oswitch_isos/{}"
-    search --no-floppy --label OSWITCH_DATA --set=root
+    search --no-floppy --label OSWITCHDATA --set=root
     loopback loop "$isofile"
     chainloader (loop)/efi/boot/bootx64.efi
 }}
@@ -414,7 +414,7 @@ menuentry "OSwitch Boot Switcher (Back to Windows)" --class windows {
             cfg.push_str(&format!(
                 r#"menuentry "{} [{}] (UEFI Cloud Boot)" --class gnu-linux {{
     set isofile="/oswitch_isos/{}"
-    search --no-floppy --label OSWITCH_DATA --set=root
+    search --no-floppy --label OSWITCHDATA --set=root
     loopback loop "$isofile"
     if [ -f (loop)/efi/boot/bootx64.efi ]; then
         chainloader (loop)/efi/boot/bootx64.efi
@@ -429,7 +429,7 @@ menuentry "OSwitch Boot Switcher (Back to Windows)" --class windows {
             cfg.push_str(&format!(
                 r#"menuentry "{} [{}]" --class generic {{
     set isofile="/oswitch_isos/{}"
-    search --no-floppy --label OSWITCH_DATA --set=root
+    search --no-floppy --label OSWITCHDATA --set=root
     loopback loop "$isofile"
     linux (loop)/boot/vmlinuz "iso-scan/filename=$isofile" quiet splash
     initrd (loop)/boot/initrd.img
@@ -529,7 +529,7 @@ pub async fn format_and_initialize_multiboot_usb(
             }
         }
 
-        // 2. Fallback Engine: Dual-Partition GPT (512MB FAT32 EFI System Partition + exFAT OSWITCH_DATA)
+        // 2. Fallback Engine: Dual-Partition GPT (512MB FAT32 EFI System Partition + exFAT OSWITCHDATA)
         let mut target_root = resolve_usb_root(&drive_letter);
         if !used_ventoy {
             let _ = app.emit(
@@ -538,7 +538,7 @@ pub async fn format_and_initialize_multiboot_usb(
                     stage: "Partitioning Disk (GPT Dual-Partition)".into(),
                     percent: 35,
                     speed_mbps: 0.0,
-                    message: "Creating 512MB FAT32 EFI System Partition + exFAT OSWITCH_DATA partition...".into(),
+                    message: "Creating 512MB FAT32 EFI System Partition + exFAT OSWITCHDATA partition...".into(),
                 },
             );
 
@@ -550,7 +550,7 @@ pub async fn format_and_initialize_multiboot_usb(
                 format fs=fat32 quick label=\"OSWITCH_EFI\"\n\
                 set id=c12a7328-f81f-11d2-ba4b-00a0c93ec93b override\n\
                 create partition primary\n\
-                format fs=exfat quick label=\"OSWITCH_DATA\"\n\
+                format fs=exfat quick label=\"OSWITCHDATA\"\n\
                 assign letter={}\n\
                 exit\n",
                 disk_number, clean_letter
@@ -688,7 +688,7 @@ pub async fn format_and_initialize_multiboot_usb(
                 "esp",
                 "on",
                 "mkpart",
-                "OSWITCH_DATA",
+                "OSWITCHDATA",
                 "exfat",
                 "513MiB",
                 "100%",
@@ -723,8 +723,8 @@ pub async fn format_and_initialize_multiboot_usb(
             return Err(format!("EFI FAT32 format failed: {}", String::from_utf8_lossy(&efi_mkfs.stderr)));
         }
 
-        let mkfs_out = crate::engine::run_elevated_linux_command("mkfs.exfat", &["-n", "OSWITCH_DATA", &data_part])
-            .or_else(|_| crate::engine::run_elevated_linux_command("mkfs.vfat", &["-F", "32", "-n", "OSWITCH_DATA", &data_part]))
+        let mkfs_out = crate::engine::run_elevated_linux_command("mkfs.exfat", &["-n", "OSWITCHDATA", &data_part])
+            .or_else(|_| crate::engine::run_elevated_linux_command("mkfs.vfat", &["-F", "32", "-n", "OSWITCHDATA", &data_part]))
             .map_err(|e| format!("Failed to format data partition: {}", e))?;
         if !mkfs_out.status.success() {
             return Err(format!("Data filesystem creation failed: {}", String::from_utf8_lossy(&mkfs_out.stderr)));
