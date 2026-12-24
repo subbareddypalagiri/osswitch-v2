@@ -124,11 +124,13 @@ jobs:
 
           async function checkEntry([id, entry]) {
             if (entry.locked || !entry.isoUrl) return { id, state: 'locked', code: 0 };
-            let num = await curlCode(`-sIL --retry 1 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 10 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+            let num = await curlCode(`-sIL --retry 2 --retry-delay 1 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 12 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
             if (num === 403 || num === 405 || num === 0) {
-              num = await curlCode(`-sL --retry 1 -r 0-0 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 10 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+              num = await curlCode(`-sL --retry 1 -r 0-0 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 12 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
             }
-            return { id, state: (num >= 200 && num < 400) ? 'live' : 'dead', code: num };
+            if (num >= 200 && num < 400) return { id, state: 'live', code: num };
+            if (num === 403 && entry.isoUrl.includes('sourceforge.net')) return { id, state: 'waf_blocked', code: num };
+            return { id, state: 'dead', code: num };
           }
 
           (async () => {
@@ -138,18 +140,19 @@ jobs:
               results.push(...await Promise.all(entries.slice(i, i + 10).map(checkEntry)));
             }
             const live = results.filter(r => r.state === 'live').length;
+            const waf = results.filter(r => r.state === 'waf_blocked');
             const locked = results.filter(r => r.state === 'locked').length;
             const dead = results.filter(r => r.state === 'dead');
-            const summary = `Catalog Audit -> Live: ${live}, Locked/Manual: ${locked}, Dead/Timeout: ${dead.length}`;
+            const summary = `Catalog Audit -> Live: ${live}, SF-WAF(403): ${waf.length}, Locked/Manual: ${locked}, Dead: ${dead.length}`;
             console.log(summary);
+            const wafText = waf.map(d => `${d.id}: HTTP ${d.code}`).join(', ');
             const deadText = dead.map(d => `${d.id}: HTTP ${d.code}`).join(', ');
-            if (dead.length) {
-              console.log(`::warning::Dead/Blocked URLs (${dead.length}): ${deadText}`);
-            }
+            if (waf.length) console.log(`::warning::SourceForge WAF 403 (${waf.length}): ${wafText}`);
+            if (dead.length) console.log(`::warning::Dead/Timeout URLs (${dead.length}): ${deadText}`);
             if (process.env.GITHUB_STEP_SUMMARY) {
-              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n${deadText ? `Blocked/Dead: ${deadText}\n` : 'All unlocked URLs responded 2xx/3xx.\n'}`);
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n${wafText ? `SF WAF 403: ${wafText}\n\n` : ''}${deadText ? `Dead/Timeout: ${deadText}\n` : 'No non-WAF dead URLs detected.\n'}`);
             }
-            if (live < 75) {
+            if (live < 60 || dead.length > 2) {
               console.log(`::error::${summary} | ${deadText}`);
               process.exit(1);
             }

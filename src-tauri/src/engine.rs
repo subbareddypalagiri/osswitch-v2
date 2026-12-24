@@ -2526,7 +2526,7 @@ pub async fn install_os(
                     exit 1;\n\
                 }}\n\
                 $osTitle = \"OSwitch - $name (Bare-Metal)\";\n\
-                # Register real UEFI NVRAM firmware entry by copying {bootmgr} rather than Windows bootapp child\n\
+                # Register real UEFI NVRAM firmware entry by copying {{bootmgr}} rather than Windows bootapp child\n\
                 $out = (bcdedit /copy '{{bootmgr}}' /d \"$osTitle\" 2>&1) -join ' ';\n\
                 if ($out -match '\\{{([^}}]+)\\}}') {{\n\
                     $guid = \"{{$($matches[1])}}\";\n\

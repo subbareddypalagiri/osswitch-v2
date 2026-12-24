@@ -238,13 +238,13 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "tails", 
-    name: "Tails 7", 
+    name: "Tails 7.19.1", 
     category: "Security", 
-    isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19/tails-amd64-7.19.iso",
+    isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19.1/tails-amd64-7.19.1.iso",
     officialSite: "https://tails.net/install/",
     editions: [
-      { id: "iso", name: "Tails 7.19 ISO (VM & DVD)", size: "1.4 GB", desc: "The Amnesic Incognito Live System (Tor Network)", isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19/tails-amd64-7.19.iso", recommended: true },
-      { id: "usb", name: "Tails 7.19 USB Direct Image", size: "1.4 GB", desc: "Flashable directly to Physical USB Drive", isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19/tails-amd64-7.19.img" }
+      { id: "iso", name: "Tails 7.19.1 ISO (VM & DVD)", size: "1.8 GB", desc: "The Amnesic Incognito Live System (Tor Network)", isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19.1/tails-amd64-7.19.1.iso", recommended: true },
+      { id: "usb", name: "Tails 7.19.1 USB Direct Image", size: "1.8 GB", desc: "Flashable directly to Physical USB Drive", isoUrl: "https://download.tails.net/tails/stable/tails-amd64-7.19.1/tails-amd64-7.19.1.img" }
     ]
   },
   { 
@@ -323,10 +323,11 @@ export const OS_CATALOG: OSConfig[] = [
     id: "elementary", 
     name: "elementary OS 8.1", 
     category: "Linux", 
-    isoUrl: "https://dl.elementaryos.org/MTc5NzQ1ODMwOQ==/elementaryos-8.1-stable-amd64.20260219.iso",
+    isoUrl: "",
     officialSite: "https://elementary.io/",
+    locked: true,
     editions: [
-      { id: "pantheon", name: "elementary OS 8.1 Circe", size: "3.2 GB", desc: "Elegant macOS-Inspired Pantheon Desktop", isoUrl: "https://dl.elementaryos.org/MTc5NzQ1ODMwOQ==/elementaryos-8.1-stable-amd64.20260219.iso", recommended: true }
+      { id: "pantheon", name: "elementary OS 8.1 (Expiring Token / Local ISO)", size: "3.2 GB", desc: "Elegant macOS-Inspired Pantheon Desktop (Download via Site & Link Local ISO)", isoUrl: "", recommended: true }
     ]
   },
   { 
@@ -651,10 +652,10 @@ export const OS_CATALOG: OSConfig[] = [
     id: "kolibrios", 
     name: "KolibriOS", 
     category: "Linux", 
-    isoUrl: "https://builds.kolibrios.org/ci/0.7.7.0-9279-g330d5026/en_US/kolibrios-0.7.7.0-9279-g330d5026-en_US.iso",
+    isoUrl: "https://builds.kolibrios.org/ci/0.7.7.0-9286-g3bab28f5/en_US/kolibrios-0.7.7.0-9286-g3bab28f5-en_US.iso",
     officialSite: "https://kolibrios.org/en/",
     editions: [
-      { id: "standard", name: "KolibriOS 0.7.7 Live", size: "5 MB", desc: "100% Written in Assembly (Boots in 1 Second)", isoUrl: "https://builds.kolibrios.org/ci/0.7.7.0-9279-g330d5026/en_US/kolibrios-0.7.7.0-9279-g330d5026-en_US.iso", recommended: true }
+      { id: "standard", name: "KolibriOS 0.7.7 Live", size: "5 MB", desc: "100% Written in Assembly (Boots in 1 Second)", isoUrl: "https://builds.kolibrios.org/ci/0.7.7.0-9286-g3bab28f5/en_US/kolibrios-0.7.7.0-9286-g3bab28f5-en_US.iso", recommended: true }
     ]
   },
   { 
