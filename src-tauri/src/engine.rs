@@ -1987,11 +1987,14 @@ pub async fn install_os(
                 }
             }
 
-            let _ = app.emit("install-progress", InstallProgress { i: 2, text: "Generating VMware VM & Virtual Hard Disk (40GB)...".into(), total: 3, done: false });
+            let disk_gb = os_space.unwrap_or(40).clamp(20, 200) as u64;
+            let _ = app.emit("install-progress", InstallProgress { i: 2, text: format!("Generating VMware VM & Virtual Hard Disk ({}GB)...", disk_gb), total: 3, done: false });
             
-            // 🌟 1-CLICK FIX: Create a 40GB virtual hard disk (VMDK) so installer finds a target drive!
+            // Create virtual hard disk (VMDK) honoring the user's allocated disk size slider
             let vmdk_path = temp_dir.join(format!("OSwitch_{}_disk.vmdk", id));
             let vmdk_flat_path = temp_dir.join(format!("OSwitch_{}_disk-flat.vmdk", id));
+            let total_sectors: u64 = disk_gb * 2_097_152; // 1 GiB = 2,097,152 * 512-byte sectors
+            let cylinders: u64 = total_sectors / (63 * 255);
 
             if !vmdk_flat_path.exists() {
                 if let Ok(file) = std::fs::File::create(&vmdk_flat_path) {
@@ -2004,7 +2007,7 @@ pub async fn install_os(
                             .await;
                     }
                     if let Ok(f2) = std::fs::OpenOptions::new().write(true).open(&vmdk_flat_path) {
-                        let _ = f2.set_len(40 * 1024 * 1024 * 1024);
+                        let _ = f2.set_len(disk_gb * 1024 * 1024 * 1024);
                     }
                 }
             }
@@ -2017,15 +2020,17 @@ pub async fn install_os(
                 createType=\"monolithicFlat\"\n\
                 \n\
                 # Extent description\n\
-                RW 83886080 FLAT \"{}\" 0\n\
+                RW {} FLAT \"{}\" 0\n\
                 \n\
                 # The Disk Data Base\n\
                 #DDB\n\
                 ddb.adapterType = \"lsilogic\"\n\
                 ddb.geometry.sectors = \"63\"\n\
                 ddb.geometry.heads = \"255\"\n\
-                ddb.geometry.cylinders = \"5221\"\n",
-                vmdk_flat_path.file_name().and_then(|s| s.to_str()).unwrap_or("OSwitch_disk-flat.vmdk")
+                ddb.geometry.cylinders = \"{}\"\n",
+                total_sectors,
+                vmdk_flat_path.file_name().and_then(|s| s.to_str()).unwrap_or("OSwitch_disk-flat.vmdk"),
+                cylinders
             );
             let _ = tokio::fs::write(&vmdk_path, vmdk_content).await;
 

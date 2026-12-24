@@ -485,12 +485,12 @@ export default function StepChooseOS({
                               value={intent}
                               onChange={(e) => handleIntentChange(os.id, e.target.value)}
                             >
-                              <option value="micro_vm">⭐ 1. OSwitch Standalone Micro-Engine (Instant 3-Sec Boot • 0 External Installs)</option>
+                              <option value="micro_vm">⭐ 1. OSwitch Micro-VM (QEMU Sandbox • Auto-installs QEMU if missing)</option>
                               <option value="vbox_vm">2. Oracle VirtualBox VM (Traditional Hypervisor)</option>
                               <option value="vmware_vm">3. VMware Workstation Pro VM (Traditional Hypervisor)</option>
-                              <option value="baremetal_grub">4. Native Bare-Metal (UEFI Dual-Boot - No USB)</option>
-                              <option value="usb_live">5. Live USB Portable (Run in RAM/USB - 0% SSD Touch)</option>
-                              <option value="usb_installer">6. USB 1-Click Automated Dual-Boot Installer (Install to PC)</option>
+                              <option value="baremetal_grub">4. Native Bare-Metal (Live ISO Loopback Dual-Boot • No USB)</option>
+                              <option value="usb_live">5. Live USB Portable (Raw DD Flash • Guided Boot)</option>
+                              <option value="usb_installer">6. USB Dual-Boot Installer (Ventoy + Staged Auto-Answers)</option>
                             </select>
                           </div>
 

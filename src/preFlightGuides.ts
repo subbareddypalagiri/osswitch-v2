@@ -1,148 +1,522 @@
 export interface PreFlightGuide {
-  badge: "1-CLICK READY" | "GUIDED SETUP" | "MANUAL ISO + STEPS";
+  badge: string;
   tone: "emerald" | "blue" | "amber";
   title: string;
-  steps: string[];
+  summary: string;
+  autoCount: number;
+  userCount: number;
+  totalCount: number;
+  appSteps: string[];
+  userSteps: string[];
 }
 
-const AUTO_CLOUD_INIT_IDS = new Set([
-  "ubuntu",
-  "ubuntu-server",
-  "debian",
-  "fedora",
-  "win11",
-  "win10",
-  "arch",
-  "kali",
-  "alpine",
-  "centos",
-  "rocky",
-  "almalinux",
-  "mint",
-]);
+type OsFamily =
+  | "windows"
+  | "apple"
+  | "mobile"
+  | "netboot"
+  | "arch"
+  | "ubuntu"
+  | "debian"
+  | "fedora"
+  | "other";
 
 const APPLE_HARDWARE_IDS = new Set(["macos", "asahi"]);
 const MOBILE_HARDWARE_IDS = new Set(["grapheneos"]);
 const WINDOWS_FAMILY_IDS = new Set(["win11", "win10", "winserver", "commandovm"]);
+const ARCH_FAMILY_IDS = new Set([
+  "arch",
+  "blackarch",
+  "manjaro",
+  "endeavouros",
+  "garuda",
+  "garuda-dragonfly",
+  "cachyos",
+  "athena",
+]);
+const UBUNTU_FAMILY_IDS = new Set([
+  "ubuntu",
+  "ubuntu-server",
+  "kubuntu",
+  "xubuntu",
+  "lubuntu",
+  "mint",
+  "pop",
+  "pop-cosmic",
+  "zorin",
+  "zorin-lite",
+  "kdeneon",
+  "elementary",
+]);
+const DEBIAN_FAMILY_IDS = new Set([
+  "debian",
+  "kali",
+  "parrot",
+  "mxlinux",
+  "linuxlite",
+  "peppermint",
+  "bodhi",
+  "antiX",
+  "devuan",
+  "q4os",
+  "pureos",
+  "tails",
+]);
+const FEDORA_FAMILY_IDS = new Set([
+  "fedora",
+  "fedora-kinoite",
+  "fedora-silverblue",
+  "nobara",
+  "bazzite",
+  "centos",
+  "rocky",
+  "almalinux",
+  "oracle",
+  "rhel",
+  "sles",
+  "eurolinux",
+  "miraclelinux",
+  "springdale",
+  "opensuse",
+  "opensuse-leap",
+]);
 
-/** Returns exact click-by-click pre-flight steps for non-1-click OSes or deployment modes. */
+function detectOsFamily(id: string): OsFamily {
+  const lower = id.toLowerCase();
+  if (lower === "netboot") return "netboot";
+  if (WINDOWS_FAMILY_IDS.has(id) || lower.startsWith("win")) return "windows";
+  if (APPLE_HARDWARE_IDS.has(id)) return "apple";
+  if (MOBILE_HARDWARE_IDS.has(id)) return "mobile";
+  if (ARCH_FAMILY_IDS.has(id) || lower.includes("arch")) return "arch";
+  if (UBUNTU_FAMILY_IDS.has(id) || lower.includes("ubuntu")) return "ubuntu";
+  if (DEBIAN_FAMILY_IDS.has(id) || lower.includes("debian")) return "debian";
+  if (FEDORA_FAMILY_IDS.has(id) || lower.includes("fedora")) return "fedora";
+  return "other";
+}
+
+function buildGuide(
+  title: string,
+  appSteps: string[],
+  userSteps: string[],
+  toneOverride?: "emerald" | "blue" | "amber"
+): PreFlightGuide {
+  const autoCount = appSteps.length;
+  const userCount = userSteps.length;
+  const totalCount = autoCount + userCount;
+  const badge =
+    userCount === 0
+      ? `${autoCount}/${totalCount} AUTO • 1-CLICK`
+      : `${autoCount}/${totalCount} AUTO • ${userCount} BY YOU`;
+  const summary =
+    userCount === 0
+      ? `OSwitch handles all ${totalCount} steps automatically.`
+      : `Out of ${totalCount} total steps, OSwitch automates ${autoCount} and you handle ${userCount}.`;
+  const tone =
+    toneOverride ??
+    (userCount === 0 ? "emerald" : autoCount > userCount ? "blue" : "amber");
+
+  return {
+    badge,
+    tone,
+    title,
+    summary,
+    autoCount,
+    userCount,
+    totalCount,
+    appSteps,
+    userSteps,
+  };
+}
+
+/**
+ * Returns an honest, step-counted breakdown ("OSwitch automates X, you do Y")
+ * matching the exact current backend behavior across all OS families and modes.
+ */
 export function getPreFlightGuide(
   os: { id: string; name: string; locked?: boolean; officialSite?: string },
   intent: string = "micro_vm",
   isLocalLinked: boolean = false
 ): PreFlightGuide {
+  const family = detectOsFamily(os.id);
+
   // 1. Locked / manual-ISO OSes (before user links a local ISO)
   if (os.locked && !isLocalLinked) {
-    if (WINDOWS_FAMILY_IDS.has(os.id)) {
-      return {
-        badge: "MANUAL ISO + STEPS",
-        tone: "amber",
-        title: `${os.name} needs an official local ISO before starting:`,
-        steps: [
-          "Click 'Open Official Site' below and download the Windows ISO (or run MediaCreationTool -> Save ISO).",
-          "Return here and click 'Link Local ISO' to attach that .iso file to this card.",
-          "Pick Execution Method: choose Micro-VM for instant sandbox, or Bare-Metal / USB (enable TPM 2.0 + Secure Boot in BIOS).",
+    if (family === "windows") {
+      return buildGuide(
+        `${os.name} — Official ISO Required`,
+        [
+          "Opens the official Microsoft download page directly from this card.",
+          "Validates and attaches your downloaded .iso with TPM/RAM/SecureBoot bypass XML ready.",
         ],
-      };
+        [
+          "Click 'Open Official Site' and download the Windows ISO (or MediaCreationTool → Save ISO).",
+          "Return here and click 'Link Local ISO' to attach that .iso file.",
+          "Pick a deployment mode (Micro-VM recommended first) and click 'Continue →'.",
+        ],
+        "amber"
+      );
     }
 
-    if (APPLE_HARDWARE_IDS.has(os.id)) {
-      return {
-        badge: "MANUAL ISO + STEPS",
-        tone: "amber",
-        title: `${os.name} has Apple-hardware restrictions:`,
-        steps: [
-          "Click 'Open Official Site' to inspect Apple Silicon / Intel Apple requirements (cannot dual-boot on standard x86_64 Windows PCs).",
-          "For local lab use, obtain a compatible recovery/image file, click 'Link Local ISO', and select Micro-VM.",
+    if (family === "apple") {
+      return buildGuide(
+        `${os.name} — Apple Hardware Restriction`,
+        [
+          "Opens the official publisher documentation page for hardware compatibility.",
         ],
-      };
+        [
+          "Review Apple Silicon / Intel Apple requirements (standard x86_64 Windows PCs cannot dual-boot this).",
+          "If testing in a lab VM, obtain a compatible recovery/image file locally.",
+          "Return here, click 'Link Local ISO', and select Micro-VM.",
+        ],
+        "amber"
+      );
     }
 
-    if (MOBILE_HARDWARE_IDS.has(os.id)) {
-      return {
-        badge: "MANUAL ISO + STEPS",
-        tone: "amber",
-        title: `${os.name} installs only to Google Pixel phones:`,
-        steps: [
-          "Click 'Open Official Site' (grapheneos.org/install) in Chrome — it flashes over USB via WebUSB, not onto a PC disk.",
-          "Connect your unlocked Pixel via USB-C and enable OEM Unlocking in Android Developer Options before flashing.",
+    if (family === "mobile") {
+      return buildGuide(
+        `${os.name} — Pixel Phone WebUSB Install`,
+        [
+          "Opens the official GrapheneOS installer documentation page.",
         ],
-      };
+        [
+          "Open grapheneos.org/install in Chrome (it flashes over WebUSB, not onto a PC disk).",
+          "Enable OEM Unlocking in Developer Options on a supported Google Pixel phone.",
+          "Connect your Pixel over USB-C and complete flashing in the browser.",
+        ],
+        "amber"
+      );
     }
 
-    return {
-      badge: "MANUAL ISO + STEPS",
-      tone: "amber",
-      title: `${os.name} requires manual download or vendor portal login:`,
-      steps: [
-        "Click 'Open Official Site' below to grab the official .iso / .img file from the publisher's page.",
-        "Come back here and click 'Link Local ISO' to select your downloaded file and unlock this card.",
-        "Choose your deployment mode (Micro-VM recommended first) and click 'Continue →' at bottom-right.",
+    return buildGuide(
+      `${os.name} — Manual ISO / Portal Download`,
+      [
+        "Opens the official vendor download portal from this card.",
+        "Validates and links your downloaded .iso / .img file to unlock all modes.",
       ],
-    };
+      [
+        "Click 'Open Official Site' and download the official image (sign in if the vendor requires it).",
+        "Return here and click 'Link Local ISO' to attach that file.",
+        "Select your deployment mode and click 'Continue →'.",
+      ],
+      "amber"
+    );
   }
 
-  // 2. Unlocked / Local-ISO-linked OSes: guide depends on the chosen deployment mode
+  // 2. Mode 4: Native Bare-Metal (Live ISO Loopback via GRUB2 + BCD)
   if (intent === "baremetal_grub") {
-    return {
-      badge: "GUIDED SETUP",
-      tone: "amber",
-      title: "Bare-Metal Dual-Boot Pre-Checks:",
-      steps: [
-        "Ensure OSwitch is running as Administrator (Welcome screen -> 'Relaunch as Admin' if needed).",
-        "Turn OFF BitLocker & Windows Fast Startup, and keep at least 20+ GB unallocated/free on your target drive.",
-        "Click 'Continue →' -> set partition size -> click 'Start Provisioning', then Restart PC and choose OSwitch / Boot entry.",
+    if (family === "windows") {
+      return buildGuide(
+        "Bare-Metal GRUB Loopback (Not for Windows ISOs)",
+        [
+          "Checks free space on C: and stages the Windows ISO in C:\\OSwitch.",
+          "Creates a Windows BCD backup at C:\\OSwitch_BCD_Backup.",
+          "Prepares unattended autounattend.xml staging files in C:\\OSwitch.",
+        ],
+        [
+          "Run OSwitch as Administrator before starting any bare-metal task.",
+          "Windows ISOs do NOT boot via Linux GRUB2 live loopback — do not rely on this mode for Windows.",
+          "Switch Execution Method to USB Installer (for real hardware) or Micro-VM / VirtualBox / VMware.",
+        ],
+        "amber"
+      );
+    }
+
+    const commonApp = [
+      "Checks free space & stages the ISO inside C:\\OSwitch.",
+      "Suspends BitLocker for 1 reboot & disables Windows Fast Startup.",
+      "Backs up Windows BCD to C:\\OSwitch_BCD_Backup.",
+      "Mounts the EFI System Partition & writes GRUB2 live-loopback config.",
+      "Registers an OSwitch boot entry inside Windows Boot Manager (bcdedit).",
+    ];
+
+    if (family === "arch") {
+      return buildGuide(
+        `${os.name} — Bare-Metal Live Loopback`,
+        commonApp,
+        [
+          "Run OSwitch as Administrator and keep 20+ GB free on C:.",
+          "Restart PC into BIOS (F2 / DEL / F10) and turn OFF Secure Boot (Arch loopback is blocked if ON).",
+          "Choose the OSwitch Arch Live Loopback entry at the boot menu.",
+          "Note: this boots a Live Loopback session (does not auto-carve a permanent partition) — use USB Installer to dual-boot permanently.",
+        ],
+        "amber"
+      );
+    }
+
+    if (family === "fedora") {
+      return buildGuide(
+        `${os.name} — Bare-Metal Live Loopback`,
+        commonApp,
+        [
+          "Run OSwitch as Administrator and keep 20+ GB free on C:.",
+          "Restart PC into BIOS (F2 / DEL / F10) and disable Secure Boot if the EFI loader is blocked.",
+          "Pick the OSwitch Live Loopback entry at reboot (uses CDLABEL=Fedora; some forks boot better via USB).",
+        ],
+        "amber"
+      );
+    }
+
+    if (family === "ubuntu" || family === "debian") {
+      return buildGuide(
+        `${os.name} — Bare-Metal Live Loopback`,
+        commonApp,
+        [
+          "Run OSwitch as Administrator and keep 20+ GB free on C:.",
+          "Restart PC into BIOS (F2 / DEL / F10) and disable Secure Boot if the bootloader is blocked.",
+          "Choose the OSwitch Live Loopback entry at reboot (runs Live ISO Loopback, not a carved permanent partition install).",
+        ],
+        "amber"
+      );
+    }
+
+    return buildGuide(
+      `${os.name} — Bare-Metal Live Loopback`,
+      commonApp,
+      [
+        "Run OSwitch as Administrator and keep 20+ GB free on C:.",
+        "Restart PC into BIOS (F2 / DEL / F10) and disable Secure Boot if unsigned EFI is blocked.",
+        "Select the OSwitch entry at reboot (runs as Live Loopback, not a permanent partition install).",
+        "If this non-standard ISO drops to a GRUB prompt, switch to USB Live or Micro-VM instead.",
       ],
-    };
+      "amber"
+    );
   }
 
-  if (intent === "usb_live" || intent === "usb_installer") {
-    return {
-      badge: "GUIDED SETUP",
-      tone: "amber",
-      title: "Multi-Boot USB Pre-Steps (Formats Drive):",
-      steps: [
-        "Plug in an empty 16+ GB USB pendrive and back up any important files first (USB will be formatted to Ventoy GPT).",
-        "Click 'Continue →' -> 'Start Provisioning', confirm your USB drive letter, and wait until Ventoy + ISO copy completes.",
-        "Reboot PC, tap F9 / F11 / F12 for Boot Menu, pick UEFI USB, then choose this OS inside the Ventoy screen.",
+  // 3. Mode 5a: Live USB Portable (Raw DD Flasher)
+  if (intent === "usb_live" || intent === "usb_flash") {
+    const commonApp = [
+      "Checks disk space & downloads the official ISO (or uses your Local ISO).",
+      "Cleans and dismounts the target USB flash drive.",
+      "Streams the ISO in 4 MB raw DD blocks (falls back to Rufus if locked).",
+      "Scans for a writable USB partition and stages family answer files when present.",
+      "Patches grub.cfg / archiso boot configs when a writable layout is found.",
+    ];
+
+    if (family === "arch") {
+      return buildGuide(
+        `${os.name} — Live USB Portable (Raw DD)`,
+        commonApp,
+        [
+          "Back up your 16+ GB USB drive (all USB data is wiped).",
+          "Reboot PC, tap F9 / F11 / F12 for Boot Menu, and pick UEFI USB.",
+          "Connect Wi-Fi or Ethernet if archinstall auto-starts (needs live mirrors).",
+          "Choose your target partition safely (no disk_config auto-wipe is forced) and confirm install.",
+        ],
+        "amber"
+      );
+    }
+
+    if (family === "windows") {
+      return buildGuide(
+        `${os.name} — Windows USB (Raw DD)`,
+        commonApp,
+        [
+          "Back up your 16+ GB USB drive (all USB data is wiped).",
+          "Reboot PC, tap F9 / F11 / F12 for Boot Menu, and select UEFI USB.",
+          "Pick your target partition in Windows Setup (no auto-wipe XML) and wait for restart.",
+        ],
+        "amber"
+      );
+    }
+
+    if (family === "ubuntu" || family === "debian" || family === "fedora") {
+      return buildGuide(
+        `${os.name} — Live USB Portable (Raw DD)`,
+        commonApp,
+        [
+          "Back up your 16+ GB USB drive (all USB data is wiped).",
+          "Reboot PC, tap F9 / F11 / F12 for Boot Menu, and pick UEFI USB.",
+          "Raw ISO9660 DD sticks are often read-only — complete any on-screen installer prompts (language, target free space, reboot).",
+        ],
+        "amber"
+      );
+    }
+
+    return buildGuide(
+      `${os.name} — Live USB Portable (Raw DD)`,
+      commonApp,
+      [
+        "Back up your 16+ GB USB drive (all USB data is wiped).",
+        "Reboot PC, tap F9 / F11 / F12 for Boot Menu, and pick UEFI USB.",
+        "Follow the OS's own live desktop or interactive setup prompts.",
       ],
-    };
+      "amber"
+    );
   }
 
+  // 4. Mode 5b: USB Dual-Boot Installer (Ventoy GPT + exFAT + Staged Auto-Answers)
+  if (intent === "usb_installer") {
+    const commonApp = [
+      "Checks disk space & downloads the official ISO (or uses your Local ISO).",
+      "Optionally shrinks Windows C: (if Pre-allocate checkbox stays ON) to free unallocated space.",
+      "Formats the USB as Ventoy GPT with an OSWITCHDATA exFAT partition.",
+      "Copies the .iso into /oswitch_isos on the USB drive.",
+      "Stages unattended helper files (nocloud / preseed / archinstall / ks / autounattend) + cidata.iso on USB root.",
+      "Writes OSWITCH_README.txt onto the USB root.",
+    ];
+
+    if (family === "arch") {
+      return buildGuide(
+        `${os.name} — Ventoy USB Dual-Boot Installer`,
+        commonApp,
+        [
+          "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
+          "Reboot PC, tap F9 / F11 / F12 → pick UEFI USB → select the Arch ISO in Ventoy.",
+          "Connect Wi-Fi (iwctl) inside the live shell (Ventoy boots raw ISO, so oswitch_auto.sh does not auto-run).",
+          "Run guided archinstall (or pass --config / --creds from the USB root) and select the carved unallocated space.",
+        ],
+        "amber"
+      );
+    }
+
+    if (family === "windows") {
+      return buildGuide(
+        `${os.name} — Ventoy USB Windows Installer`,
+        commonApp,
+        [
+          "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
+          "Reboot PC, tap F9 / F11 / F12 → pick UEFI USB → select the Windows ISO in Ventoy.",
+          "Inside Windows Setup, pick your target partition (no auto-wipe) and complete the final restart.",
+        ],
+        "amber"
+      );
+    }
+
+    if (family === "ubuntu" || family === "debian" || family === "fedora") {
+      return buildGuide(
+        `${os.name} — Ventoy USB Dual-Boot Installer`,
+        commonApp,
+        [
+          "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
+          "Reboot PC, tap F9 / F11 / F12 → pick UEFI USB → select this ISO in Ventoy.",
+          "Because Ventoy boots the unmodified ISO, step through the installer (or reference the staged helper file on USB root) and pick the unallocated space.",
+        ],
+        "amber"
+      );
+    }
+
+    return buildGuide(
+      `${os.name} — Ventoy USB Installer`,
+      commonApp,
+      [
+        "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
+        "Reboot PC, tap F9 / F11 / F12 → pick UEFI USB → select this ISO in Ventoy.",
+        "Follow the guest OS's own on-screen installer and pick your target partition carefully.",
+      ],
+      "amber"
+    );
+  }
+
+  // 5. Mode 2 & 3: VirtualBox / VMware Workstation Pro
   if (intent === "vbox_vm" || intent === "vmware_vm") {
-    const engineName = intent === "vbox_vm" ? "Oracle VirtualBox" : "VMware Workstation Pro";
-    return {
-      badge: "GUIDED SETUP",
-      tone: "blue",
-      title: `${engineName} Setup Steps:`,
-      steps: [
-        `Confirm ${engineName} is already installed on this Windows PC (and Intel VT-x / AMD-V is enabled in BIOS).`,
-        "Click 'Continue →' -> 'Start Provisioning' to download the ISO and register the VM automatically.",
-        "Inside the VM window that opens, step through the guest OS installer (Language -> Disk -> User -> Reboot).",
-      ],
-    };
+    const isVbox = intent === "vbox_vm";
+    const engineName = isVbox ? "Oracle VirtualBox" : "VMware Workstation Pro";
+    const diskLabel = isVbox ? ".vdi (20–200 GB slider)" : ".vmdk (20–200 GB slider)";
+    const commonApp = [
+      "Checks free host disk space & excludes C:\\OSwitch from Defender.",
+      "Downloads the official ISO (or uses your Local ISO with 0 GB download).",
+      `Auto-installs ${engineName} via winget if not already installed.`,
+      `Creates the virtual hard disk ${diskLabel}.`,
+      isVbox
+        ? "Creates & registers the EFI VirtualBox VM with ISO + cidata.iso attached."
+        : "Generates the .vmx config with ISO, cidata.iso, and cloud-init guestinfo.",
+      `Launches the ${engineName} window automatically.`,
+    ];
+
+    if (family === "windows") {
+      return buildGuide(
+        `${os.name} — ${engineName}`,
+        commonApp,
+        [
+          "Confirm Intel VT-x / AMD-V virtualization is enabled in BIOS if the VM fails to start.",
+          "Inside Windows Setup, pick the virtual disk (autounattend.xml inside cidata.iso handles TPM/RAM/SecureBoot bypass, EULA, and local admin).",
+        ]
+      );
+    }
+
+    if (family === "arch") {
+      return buildGuide(
+        `${os.name} — ${engineName}`,
+        commonApp,
+        [
+          "Confirm Intel VT-x / AMD-V virtualization is enabled in BIOS if the VM fails to start.",
+          "Press Enter in the VM boot menu to enter the Arch live shell (cidata.iso is ignored by Arch ISO).",
+          "Run archinstall (or partition/install manually) targeting the attached virtual disk.",
+        ]
+      );
+    }
+
+    return buildGuide(
+      `${os.name} — ${engineName}`,
+      commonApp,
+      [
+        "Confirm Intel VT-x / AMD-V virtualization is enabled in BIOS if the VM fails to start.",
+        "Press Enter in the VM boot menu and choose the attached virtual disk during setup.",
+        "Complete the guest installer screens (language, user, reboot — cidata.iso isn't auto-booted without kernel flags).",
+      ]
+    );
   }
 
-  // Default: micro_vm (QEMU Standalone)
-  if (AUTO_CLOUD_INIT_IDS.has(os.id)) {
-    return {
-      badge: "1-CLICK READY",
-      tone: "emerald",
-      title: "Pure 1-Click Standalone Micro-VM:",
-      steps: [
-        "Click 'Continue →' (bottom-right) -> optional tools -> click 'Start Provisioning' on Step 6.",
-        "OSwitch streams the ISO (or uses your Local ISO), injects automated setup config, and boots QEMU automatically.",
-      ],
-    };
+  // 6. Mode 1 (Default): OSwitch Standalone Micro-VM (QEMU)
+  const qemuApp = [
+    "Checks free host disk space & excludes C:\\OSwitch from Defender.",
+    "Downloads the official ISO (or uses your Local ISO with 0 GB download).",
+    "Auto-installs QEMU via winget if missing.",
+    "Creates a sparse .raw virtual hard disk (20–120 GB slider).",
+    "Stages cidata.iso (unattended XML / cloud-init / ks.cfg / dev script) + OVMF UEFI for Windows.",
+    "Boots the QEMU Micro-VM (WHPX / TCG, 2 vCPU, 3–4 GB RAM) automatically.",
+  ];
+
+  if (family === "netboot") {
+    return buildGuide(
+      `${os.name} — QEMU Cloud Micro-VM`,
+      qemuApp,
+      [
+        "Pick any cloud OS & edition from the netboot.xyz menu to install onto the attached virtual disk.",
+      ]
+    );
   }
 
-  return {
-    badge: "GUIDED SETUP",
-    tone: "blue",
-    title: "QEMU Micro-VM (Interactive Boot):",
-    steps: [
-      "Click 'Continue →' -> 'Start Provisioning' to stream/attach the ISO and open the QEMU VM automatically.",
-      "This OS uses an interactive boot/installer UI — press Enter in the QEMU window and follow its on-screen setup steps.",
-    ],
-  };
+  if (family === "windows") {
+    return buildGuide(
+      `${os.name} — QEMU Micro-VM`,
+      qemuApp,
+      [
+        "Press any key when prompted 'Press any key to boot from CD or DVD'.",
+        "Pick the attached virtual disk in Windows Setup (autounattend.xml handles TPM/RAM/SecureBoot bypass, EULA, and local admin).",
+      ]
+    );
+  }
+
+  if (family === "arch") {
+    return buildGuide(
+      `${os.name} — QEMU Micro-VM`,
+      qemuApp,
+      [
+        "Press Enter at the Arch boot menu to reach the live shell (Arch ISO ignores cidata.iso).",
+        "Confirm internet is up (QEMU user NAT is attached automatically).",
+        "Run archinstall (or cfdisk/pacstrap) targeting the attached virtual disk.",
+      ]
+    );
+  }
+
+  if (family === "ubuntu" || family === "debian" || family === "fedora") {
+    return buildGuide(
+      `${os.name} — QEMU Micro-VM`,
+      qemuApp,
+      [
+        "Press Enter in the QEMU window to boot the ISO.",
+        "Complete the installer screens onto the virtual .raw disk (cidata.iso is attached, but kernel cmdline isn't patched for fully unattended boot).",
+      ]
+    );
+  }
+
+  return buildGuide(
+    `${os.name} — QEMU Micro-VM`,
+    qemuApp,
+    [
+      "Press Enter in the QEMU window to boot the ISO.",
+      "Follow the OS's live desktop or interactive setup screens (target the virtual .raw disk if installing).",
+    ]
+  );
 }

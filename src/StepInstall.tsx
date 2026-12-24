@@ -175,6 +175,7 @@ export default function StepInstall({
   const [safetyCheck, setSafetyCheck] = useState<PreflightSafetyResult | null>(null);
   const [isCheckingSafety, setIsCheckingSafety] = useState(false);
   const [autoCarveSpace, setAutoCarveSpace] = useState(true);
+  const [preCarveNotice, setPreCarveNotice] = useState<string | null>(null);
   const [fallbackMode, setFallbackMode] = useState<{active: boolean, url: string, id: string}>({active: false, url: "", id: ""});
   const [bundleProgress, setBundleProgress] = useState<Record<string, string>>({});
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -829,10 +830,10 @@ export default function StepInstall({
                     <p><strong>Next Steps (Live USB Portable):</strong> Your Live USB is 100% ready! Restart your laptop, tap <strong>F12 / F9</strong>, and select your USB Drive to run Linux directly in RAM/USB with 0% risk to Windows!</p>
                   )}
                   {selectedIntents[activeTab || ""] === "usb_installer" && (
-                    <p><strong>Next Steps (1-Click Dual-Boot USB Installer):</strong> Automated Dual-Boot preseed engine injected! Restart your laptop, tap <strong>F12 / F9</strong>, and select your USB to automatically install Linux side-by-side with Windows on your SSD with 0 manual partition hassle!</p>
+                    <p><strong>Next Steps (Ventoy USB Dual-Boot Installer):</strong> Ventoy GPT + ISO + helper answer files are staged on your USB. Restart your laptop, tap <strong>F12 / F9 / F10</strong>, pick UEFI USB, select the ISO in Ventoy, and complete the guided installer on your free/unallocated space.</p>
                   )}
                   {selectedIntents[activeTab || ""] === "baremetal_grub" && (
-                    <p><strong>Next Steps (Native Dual-Boot):</strong> Zero-Partition Bare-Metal Bootloader has been injected into your Windows Boot Manager. When you restart your PC, Windows will automatically display the Boot Menu allowing you to boot directly into your new OS on real hardware with full CPU/GPU performance (Zero USB needed)!</p>
+                    <p><strong>Next Steps (Bare-Metal Live Loopback):</strong> GRUB2 live-loopback entry has been added to Windows Boot Manager (BCD backup saved to <code>C:\OSwitch_BCD_Backup</code>). Restart into BIOS (F2/DEL) to turn OFF Secure Boot if blocked, then pick the OSwitch entry to boot the Live ISO session.</p>
                   )}
                   {selectedIntents[activeTab || ""] === "micro_vm" && (
                     <p><strong>Next Steps (OSwitch Standalone Micro-Engine):</strong> Your operating system has launched in an isolated high-speed micro-sandbox using Windows native hardware virtualization (Zero external tools required)!</p>
@@ -878,6 +879,12 @@ export default function StepInstall({
                   <span>📁</span>
                   <span>{localIsoPaths?.[activeTab || ""] ? "Change ISO" : "Select Local ISO"}</span>
                 </button>
+              </div>
+            )}
+
+            {preCarveNotice && (
+              <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-200 text-xs leading-relaxed">
+                <strong>Partition Pre-Shrink Notice:</strong> {preCarveNotice} You can still shrink C: manually in Disk Management or pick existing free space during setup.
               </div>
             )}
 
@@ -1115,10 +1122,20 @@ export default function StepInstall({
                 <span>🌟</span> What this Smart USB will do:
               </div>
               <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-300">
-                <li><strong className="text-white">Option 1 (1-Click Auto Dual-Boot):</strong> Uses the clean {osSpace} GB space alongside Windows with zero manual partition questions!</li>
+                <li><strong className="text-white">Option 1 (Ventoy USB Dual-Boot Installer):</strong> Formats USB as GPT + exFAT, copies ISO + staged helper answer files. Pick the OS inside Ventoy and choose free space safely during setup.</li>
                 <li><strong className="text-white">Option 2 (Live Portable Mode):</strong> Runs purely in RAM & USB without touching your laptop's internal SSD.</li>
               </ul>
             </div>
+
+            {activeOSDetails && (
+              <div className="mb-4 relative z-10 max-h-48 overflow-y-auto rounded-xl">
+                <PreFlightNote
+                  guide={getPreFlightGuide(activeOSDetails, selectedIntents[usbPromptState.id] || "usb_installer", !!localIsoPaths?.[usbPromptState.id])}
+                  compact
+                  darkSurface
+                />
+              </div>
+            )}
 
             {/* Pre-carve toggle */}
             <div className="mb-4 flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5 relative z-10 text-xs">
@@ -1129,7 +1146,7 @@ export default function StepInstall({
                   onChange={(e) => setAutoCarveSpace(e.target.checked)}
                   className="rounded border-white/20 bg-black/40 text-blue-600 focus:ring-blue-500 cursor-pointer"
                 />
-                <span>🛡️ <strong>Pre-allocate Clean Space inside Windows</strong> (Recommended: Shrinks C: by {osSpace} GB now for 100% zero-touch USB install)</span>
+                <span>🛡️ <strong>Pre-allocate Clean Space inside Windows</strong> (Optional: Shrinks C: by {osSpace} GB now so free space is ready for dual-boot setup)</span>
               </label>
             </div>
 
@@ -1147,10 +1164,13 @@ export default function StepInstall({
                 onClick={async () => {
                   setUsbPromptState(prev => ({...prev, show: false}));
                   // Pre-carve unallocated space inside Windows safely if enabled
+                  setPreCarveNotice(null);
                   if (autoCarveSpace) {
                     try {
                       await invoke("safe_carve_unallocated_space", { targetSpaceGb: osSpace });
                     } catch (err) {
+                      const msg = err instanceof Error ? err.message : String(err);
+                      setPreCarveNotice(msg);
                       console.warn("Pre-carve notice:", err);
                     }
                   }
@@ -1183,7 +1203,7 @@ export default function StepInstall({
               </div>
               <div>
                 <h2 className="text-2xl font-black text-white tracking-tight">OSwitch PRO: System Diagnostics</h2>
-                <p className="text-indigo-300 text-sm font-medium">Validating hardware for Baremetal Zero-Touch Boot</p>
+                <p className="text-indigo-300 text-sm font-medium">Validating hardware for Bare-Metal Live ISO Loopback Boot</p>
               </div>
             </div>
             
@@ -1237,12 +1257,22 @@ export default function StepInstall({
               </div>
             </div>
 
+            {activeOSDetails && (
+              <div className="mb-4 relative z-10 max-h-48 overflow-y-auto rounded-xl">
+                <PreFlightNote
+                  guide={getPreFlightGuide(activeOSDetails, "baremetal_grub", !!localIsoPaths?.[safetyPromptState.id])}
+                  compact
+                  darkSurface
+                />
+              </div>
+            )}
+
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-8 relative z-10 flex gap-3">
               <span className="text-2xl">⚠️</span>
               <div>
                 <h4 className="text-amber-400 font-bold text-sm uppercase tracking-wider mb-1">Action Required By You</h4>
                 <p className="text-slate-300 text-sm">
-                  After clicking start, please restart your PC and enter your BIOS (usually F2 or DEL). You <strong>MUST DISABLE "Secure Boot"</strong>, otherwise the new Virtual Bootloader will be blocked by Windows.
+                  This mode boots a <strong>Live ISO Loopback session</strong> (no automatic permanent partition wipe). After clicking start, restart into BIOS (F2 / DEL / F10) and <strong>DISABLE Secure Boot</strong> if your firmware blocks unsigned EFI loaders.
                 </p>
               </div>
             </div>
