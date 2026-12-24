@@ -192,24 +192,37 @@ jobs:
       - name: Audit 9,891 Tools Catalog & Spot-Check Winget Live Resolution
         shell: powershell
         run: |
-          $raw = Get-Content -Raw "public/tools-catalog.json" | ConvertFrom-Json
-          $tools = $raw.tools
-          $names = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
-          $wingets = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
-          foreach ($t in $tools) {
-            if ([string]::IsNullOrWhiteSpace($t.name)) { throw "Empty tool name" }
-            if (-not $names.Add($t.name)) { throw "Duplicate tool name: $($t.name)" }
-            if ($t.wingetId) {
-              if (-not $wingets.Add($t.wingetId)) { throw "Duplicate wingetId: $($t.wingetId)" }
-              if ($t.wingetId -match '[^\x20-\x7E]') { throw "Non-ASCII wingetId: $($t.wingetId)" }
+          try {
+            $raw = Get-Content -Raw "public/tools-catalog.json" | ConvertFrom-Json
+            $tools = $raw.tools
+            $names = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
+            $wingets = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
+            foreach ($t in $tools) {
+              if ([string]::IsNullOrWhiteSpace($t.name)) { throw "Empty tool name" }
+              if (-not $names.Add($t.name)) { throw "Duplicate tool name: $($t.name)" }
+              if ($t.wingetId) {
+                if (-not $wingets.Add($t.wingetId)) { throw "Duplicate wingetId: $($t.wingetId)" }
+                if ($t.wingetId -match '[^\x20-\x7E]') { throw "Non-ASCII wingetId: $($t.wingetId)" }
+              }
             }
-          }
-          Write-Host "Tools Catalog Verified: $($tools.Count) unique clean tools (0 duplicates)."
-          winget source update --disable-interactivity | Out-Null
-          foreach ($id in @("Microsoft.VisualStudioCode", "Git.Git", "7zip.7zip", "VideoLAN.VLC", "Mozilla.Firefox")) {
-            $out = winget show --id $id --exact --source winget --accept-source-agreements
-            if ($LASTEXITCODE -ne 0) { throw "Winget check failed for $id (exit=$LASTEXITCODE)" }
-            ($out | Select-Object -First 3) -join " | "
+            Write-Host "Tools Catalog Verified: $($tools.Count) unique clean tools (0 duplicates)."
+            winget source update --disable-interactivity | Out-Null
+            foreach ($id in @("Microsoft.VisualStudioCode", "Git.Git", "7zip.7zip", "VideoLAN.VLC", "Mozilla.Firefox")) {
+              $ok = $false
+              for ($try = 1; $try -le 2; $try++) {
+                $out = winget show --id $id --exact --source winget --accept-source-agreements
+                if ($LASTEXITCODE -eq 0) {
+                  Write-Host (($out | Select-Object -First 3) -join " | ")
+                  $ok = $true
+                  break
+                }
+                Start-Sleep -Seconds 2
+              }
+              if (-not $ok) { throw "Winget check failed for $id (exit=$LASTEXITCODE)" }
+            }
+          } catch {
+            Write-Host "::error::Tools/Winget Audit failed: $($_.Exception.Message)"
+            exit 1
           }
 
       - name: Virtual USB (.vhd) GPT Dual-Partition + Ventoy/GRUB Staging E2E
@@ -250,7 +263,13 @@ jobs:
               exit 1
             }
 
-            Start-Sleep -Seconds 1
+            for ($w = 0; $w -lt 15; $w++) {
+              if ((Test-Path "${efiL}:\") -and (Test-Path "${dataL}:\")) { break }
+              Start-Sleep -Seconds 1
+            }
+            if (-not (Test-Path "${efiL}:\")) { throw "EFI drive ${efiL}:\ did not mount after diskpart" }
+            if (-not (Test-Path "${dataL}:\")) { throw "Data drive ${dataL}:\ did not mount after diskpart" }
+
             New-Item -ItemType Directory -Path "${efiL}:\EFI\BOOT", "${dataL}:\oswitch_isos", "${dataL}:\ventoy" -Force | Out-Null
             Copy-Item "src-tauri\resources\netboot.xyz.iso" "${dataL}:\oswitch_isos\netboot.xyz.iso" -Force
             Copy-Item "src-tauri\resources\ventoy\plugin\ventoy\ventoy.json" "${dataL}:\ventoy\ventoy.json" -Force
@@ -260,9 +279,12 @@ jobs:
             if (-not (Test-Path "${dataL}:\ventoy\ventoy.json")) { throw "Missing ventoy.json on virtual USB" }
             if (-not (Test-Path "${efiL}:\EFI\BOOT\grub.cfg")) { throw "Missing grub.cfg on virtual EFI partition" }
 
-            $listed = Get-ChildItem "${efiL}:\", "${dataL}:\" -Recurse | Select-Object FullName, Length
+            $listed = Get-ChildItem "${efiL}:\EFI", "${dataL}:\oswitch_isos", "${dataL}:\ventoy" -Recurse | Select-Object FullName, Length
             $listed | Format-Table -AutoSize
             "### Virtual USB VHD GPT E2E: PASSED (${efiL}: FAT32 EFI + ${dataL}: exFAT DATA)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          } catch {
+            Write-Host "::error::VHD staging error (line $($_.InvocationInfo.ScriptLineNumber)): $($_.Exception.Message)"
+            exit 1
           } finally {
             $detachScript = @(
               "select vdisk file=`"$vhdPath`"",
