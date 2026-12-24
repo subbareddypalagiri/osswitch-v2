@@ -228,18 +228,21 @@ jobs:
       - name: Virtual USB (.vhd) GPT Dual-Partition + Ventoy/GRUB Staging E2E
         shell: powershell
         run: |
+          $stage = "init"
+          $stepPassed = $false
           $vhdPath = Join-Path $env:TEMP "oswitch_virtual_usb.vhd"
           if (Test-Path $vhdPath) { Remove-Item $vhdPath -Force -ErrorAction SilentlyContinue }
           $used = @((Get-PSDrive -PSProvider FileSystem).Name | ForEach-Object { $_.ToUpper() })
           $free = @([char[]](90..71) | ForEach-Object { $_.ToString() } | Where-Object { $used -notcontains $_ })
           if ($free.Count -lt 2) {
-            Write-Host "::error::Need 2 free drive letters, found: $($free -join ',')"
+            Write-Output "::error::Need 2 free drive letters, found: $($free -join ',')"
             exit 1
           }
           $efiL = $free[0]
           $dataL = $free[1]
-          Write-Host "Using dynamic free letters: EFI=${efiL}: DATA=${dataL}:"
+          Write-Output "Using dynamic free letters: EFI=${efiL}: DATA=${dataL}:"
           try {
+            $stage = "diskpart_setup"
             $createScript = @(
               "create vdisk file=`"$vhdPath`" maximum=512 type=expandable",
               "select vdisk file=`"$vhdPath`"",
@@ -257,12 +260,13 @@ jobs:
             $setupFile = Join-Path $env:TEMP "vhd_setup.txt"
             [System.IO.File]::WriteAllText($setupFile, $createScript, [System.Text.Encoding]::ASCII)
             $dpOut = (diskpart /s $setupFile 2>&1) -join "`n"
-            Write-Host $dpOut
+            Write-Output $dpOut
             if ($LASTEXITCODE -ne 0) {
-              Write-Host "::error::diskpart setup failed (exit=$LASTEXITCODE): $($dpOut -replace '\r?\n',' | ')"
+              Write-Output "::error::diskpart setup failed (exit=$LASTEXITCODE): $($dpOut -replace '\r?\n',' | ')"
               exit 1
             }
 
+            $stage = "wait_mount"
             for ($w = 0; $w -lt 15; $w++) {
               if ((Test-Path "${efiL}:\") -and (Test-Path "${dataL}:\")) { break }
               Start-Sleep -Seconds 1
@@ -270,20 +274,25 @@ jobs:
             if (-not (Test-Path "${efiL}:\")) { throw "EFI drive ${efiL}:\ did not mount after diskpart" }
             if (-not (Test-Path "${dataL}:\")) { throw "Data drive ${dataL}:\ did not mount after diskpart" }
 
+            $stage = "stage_files"
             New-Item -ItemType Directory -Path "${efiL}:\EFI\BOOT", "${dataL}:\oswitch_isos", "${dataL}:\ventoy" -Force | Out-Null
             Copy-Item "src-tauri\resources\netboot.xyz.iso" "${dataL}:\oswitch_isos\netboot.xyz.iso" -Force
             Copy-Item "src-tauri\resources\ventoy\plugin\ventoy\ventoy.json" "${dataL}:\ventoy\ventoy.json" -Force
             "insmod part_gpt`ninsmod exfat`nmenuentry 'netboot.xyz' { echo ok }" | Set-Content "${efiL}:\EFI\BOOT\grub.cfg" -Encoding ascii
 
+            $stage = "verify_files"
             if (-not (Test-Path "${dataL}:\oswitch_isos\netboot.xyz.iso")) { throw "Missing netboot.xyz.iso on virtual USB" }
             if (-not (Test-Path "${dataL}:\ventoy\ventoy.json")) { throw "Missing ventoy.json on virtual USB" }
             if (-not (Test-Path "${efiL}:\EFI\BOOT\grub.cfg")) { throw "Missing grub.cfg on virtual EFI partition" }
 
+            $stage = "list_files"
             $listed = Get-ChildItem "${efiL}:\EFI", "${dataL}:\oswitch_isos", "${dataL}:\ventoy" -Recurse | Select-Object FullName, Length
             $listed | Format-Table -AutoSize
+            $stage = "write_summary"
             "### Virtual USB VHD GPT E2E: PASSED (${efiL}: FAT32 EFI + ${dataL}: exFAT DATA)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            $stepPassed = $true
           } catch {
-            Write-Host "::error::VHD staging error (line $($_.InvocationInfo.ScriptLineNumber)): $($_.Exception.Message)"
+            Write-Output "::error::VHD stage [$stage] failed (line $($_.InvocationInfo.ScriptLineNumber)): $($_.Exception.Message)"
             exit 1
           } finally {
             $detachScript = @(
@@ -293,7 +302,14 @@ jobs:
             ) -join "`r`n"
             $detachFile = Join-Path $env:TEMP "vhd_detach.txt"
             [System.IO.File]::WriteAllText($detachFile, $detachScript, [System.Text.Encoding]::ASCII)
-            diskpart /s $detachFile | Out-Null
+            $detachOut = (diskpart /s $detachFile 2>&1) -join " | "
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output "::warning::VHD detach exited $LASTEXITCODE (passed=$stepPassed): $detachOut"
+            }
             Remove-Item $vhdPath -Force -ErrorAction SilentlyContinue
           }
-          Write-Host "Virtual USB GPT dual-partition + Ventoy/netboot staging E2E PASSED!"
+          if ($stepPassed) {
+            Write-Output "Virtual USB GPT dual-partition + Ventoy/netboot staging E2E PASSED!"
+            exit 0
+          }
+          exit 1
