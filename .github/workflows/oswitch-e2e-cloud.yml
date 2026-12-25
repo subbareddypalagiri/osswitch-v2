@@ -291,7 +291,11 @@ jobs:
               }
             }
             const safe = id.replace(/[^a-z0-9_-]/gi, '_');
-            const p = await fetchProofChunk(targetUrl, `/tmp/proof_${safe}.bin`, `/tmp/proof_${safe}.hdr`);
+            let p = await fetchProofChunk(targetUrl, `/tmp/proof_${safe}.bin`, `/tmp/proof_${safe}.hdr`);
+            // Mirror redirectors (e.g. download.opensuse.org) occasionally pick a lagging mirror during rotation; retry once for a fresh redirect
+            if (p.code === 0 || p.code === 404 || p.code >= 500) {
+              p = await fetchProofChunk(targetUrl, `/tmp/proof_${safe}.bin`, `/tmp/proof_${safe}.hdr`);
+            }
             const sizeMb = p.totalBytes > 0 ? Number((p.totalBytes / 1048576).toFixed(1)) : null;
             const minBytes = MINI_IDS.has(id) ? 100000 : 10000000;
             const isHtml = p.ct.includes('text/html') || p.magic === 'html_error';
