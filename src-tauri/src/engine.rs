@@ -796,6 +796,7 @@ fn get_mirrors_for_os(id: &str, primary_url: &str) -> Vec<String> {
             mirrors.push("https://ftp.gnu.org/gnu/guix/guix-system-install-1.5.0.x86_64-linux.iso".into());
         },
         "opensuse" => {
+            mirrors.push("https://ftp.gwdg.de/pub/opensuse/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso".into());
             mirrors.push("https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso".into());
             mirrors.push("https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Media.iso".into());
         },

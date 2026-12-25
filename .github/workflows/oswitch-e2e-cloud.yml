@@ -306,8 +306,8 @@ jobs:
                 : 'live_untyped';
               return { id, name: entry.name, state, code: p.code, sizeMb, range8Stream: p.rangeOk, format: p.magic, resolvedFromDir, url: targetUrl };
             }
-            if (p.code === 403 && entry.isoUrl.includes('sourceforge.net')) {
-              return { id, name: entry.name, state: 'sf_waf', code: p.code, sizeMb, range8Stream: false, format: 'waf_403', url: targetUrl };
+            if ((p.code === 403 || isHtml) && entry.isoUrl.includes('sourceforge.net')) {
+              return { id, name: entry.name, state: 'sf_waf', code: p.code, sizeMb, range8Stream: false, format: p.code === 403 ? 'waf_403' : 'sf_html_waf', url: targetUrl };
             }
             return { id, name: entry.name, state: 'dead', code: p.code, sizeMb, range8Stream: p.rangeOk, format: isHtml ? 'html_error' : p.magic, url: targetUrl };
           }

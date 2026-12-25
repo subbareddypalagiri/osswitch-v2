@@ -203,7 +203,7 @@ export const OS_CATALOG: OSConfig[] = [
     id: "opensuse", 
     name: "openSUSE Tumbleweed", 
     category: "Linux", 
-    isoUrl: "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso", 
+    isoUrl: "https://ftp.gwdg.de/pub/opensuse/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso", 
     officialSite: "https://get.opensuse.org/tumbleweed/",
     editions: [
       { id: "tumbleweed", name: "Tumbleweed (Rolling)", size: "4.4 GB", desc: "Latest Bleeding-Edge Rolling Release", isoUrl: "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso", recommended: true },
