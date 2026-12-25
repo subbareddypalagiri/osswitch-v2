@@ -1,602 +1,602 @@
 {
-    "netboot":  {
-                    "name":  "netboot.xyz (Universal Cloud OS)",
-                    "category":  "Linux",
-                    "isoUrl":  "https://boot.netboot.xyz/ipxe/netboot.xyz.iso",
-                    "officialSite":  "https://netboot.xyz/"
-                },
-    "ubuntu":  {
-                   "name":  "Ubuntu 24.04 LTS",
-                   "category":  "Linux",
-                   "isoUrl":  "https://releases.ubuntu.com/24.04/",
-                   "officialSite":  "https://ubuntu.com/download/desktop"
-               },
-    "kali":  {
-                 "name":  "Kali Linux",
-                 "category":  "Security",
-                 "isoUrl":  "https://cdimage.kali.org/current/",
-                 "officialSite":  "https://www.kali.org/get-kali/#kali-installer-images"
-             },
-    "win11":  {
-                  "name":  "Windows 11 Pro",
-                  "category":  "Windows",
-                  "isoUrl":  "https://software.download.prss.microsoft.com/db/Win11_English_x64v2.iso",
-                  "officialSite":  "https://www.microsoft.com/software-download/windows11",
-                  "locked":  true
-              },
-    "fedora":  {
-                   "name":  "Fedora Workstation 43",
-                   "category":  "Linux",
-                   "isoUrl":  "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Workstation/x86_64/iso/",
-                   "officialSite":  "https://fedoraproject.org/workstation/download"
-               },
-    "pop":  {
-                "name":  "Pop!_OS 22.04",
-                "category":  "Linux",
-                "isoUrl":  "https://iso.pop-os.org/22.04/amd64/intel/36/pop-os_22.04_amd64_intel_36.iso",
-                "officialSite":  "https://pop.system76.com/"
-            },
-    "debian":  {
-                   "name":  "Debian 12",
-                   "category":  "Linux",
-                   "isoUrl":  "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/",
-                   "officialSite":  "https://www.debian.org/distrib/"
-               },
-    "arch":  {
-                 "name":  "Arch Linux",
-                 "category":  "Linux",
-                 "isoUrl":  "https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso",
-                 "officialSite":  "https://archlinux.org/download/"
-             },
-    "mint":  {
-                 "name":  "Linux Mint 22",
-                 "category":  "Linux",
-                 "isoUrl":  "https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-cinnamon-64bit.iso",
-                 "officialSite":  "https://linuxmint.com/download.php"
-             },
-    "manjaro":  {
-                    "name":  "Manjaro 26.1 KDE",
-                    "category":  "Linux",
-                    "isoUrl":  "https://download.manjaro.org/kde/26.1.0/manjaro-kde-26.1.0-260812-linux71.iso",
-                    "officialSite":  "https://manjaro.org/download/"
-                },
-    "centos":  {
-                   "name":  "CentOS Stream 9",
-                   "category":  "Server",
-                   "isoUrl":  "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-dvd1.iso",
-                   "officialSite":  "https://www.centos.org/download/"
-               },
-    "rocky":  {
-                  "name":  "Rocky Linux 9",
-                  "category":  "Server",
-                  "isoUrl":  "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso",
-                  "officialSite":  "https://rockylinux.org/download"
-              },
-    "almalinux":  {
-                      "name":  "AlmaLinux 9",
-                      "category":  "Server",
-                      "isoUrl":  "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-dvd.iso",
-                      "officialSite":  "https://almalinux.org/get-almalinux/"
-                  },
-    "opensuse":  {
-                     "name":  "openSUSE Tumbleweed",
-                     "category":  "Linux",
-                     "isoUrl":  "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
-                     "officialSite":  "https://get.opensuse.org/tumbleweed/"
-                 },
-    "chromeos":  {
-                     "name":  "ChromeOS Flex",
-                     "category":  "Linux",
-                     "isoUrl":  "https://dl.google.com/chromeos-flex/images/latest.bin.zip",
-                     "officialSite":  "https://chromeenterprise.google/os/chromeosflex/"
-                 },
-    "oracle":  {
-                   "name":  "Oracle Linux",
-                   "category":  "Server",
-                   "isoUrl":  "https://yum.oracle.com/ISOS/OracleLinux/OL9/u3/x86_64/OracleLinux-R9-U3-x86_64-dvd.iso",
-                   "officialSite":  "https://www.oracle.com/linux/"
-               },
-    "sles":  {
-                 "name":  "SUSE Linux Enterprise",
-                 "category":  "Server",
-                 "isoUrl":  "",
-                 "officialSite":  "https://www.suse.com/download/sles/",
-                 "locked":  true
-             },
-    "tails":  {
-                  "name":  "Tails 7.19.1",
-                  "category":  "Security",
-                  "isoUrl":  "https://download.tails.net/tails/stable/tails-amd64-7.19.1/tails-amd64-7.19.1.iso",
-                  "officialSite":  "https://tails.net/install/"
-              },
-    "parrot":  {
-                   "name":  "Parrot Security",
-                   "category":  "Security",
-                   "isoUrl":  "https://deb.parrot.sh/parrot/iso/",
-                   "officialSite":  "https://www.parrotsec.org/download/"
-               },
-    "blackarch":  {
-                      "name":  "BlackArch Linux",
-                      "category":  "Security",
-                      "isoUrl":  "https://mirrors.dotsrc.org/blackarch/iso/blackarch-linux-slim-2023.05.01-x86_64.iso"
-                  },
-    "win10":  {
-                  "name":  "Windows 10 Pro",
-                  "category":  "Windows",
-                  "isoUrl":  "https://software.download.prss.microsoft.com/db/Win10_English_x64.iso",
-                  "locked":  true
-              },
-    "winserver":  {
-                      "name":  "Windows Server 2022",
-                      "category":  "Server",
-                      "isoUrl":  "https://go.microsoft.com/fwlink/p/?LinkID=2164993",
-                      "locked":  true
-                  },
-    "ubuntu-server":  {
-                          "name":  "Ubuntu Server 24.04",
-                          "category":  "Server",
-                          "isoUrl":  "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso"
-                      },
-    "alpine":  {
-                   "name":  "Alpine Linux",
-                   "category":  "Linux",
-                   "isoUrl":  "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-standard-3.19.1-x86_64.iso"
-               },
-    "nixos":  {
-                  "name":  "NixOS 24.05",
-                  "category":  "Linux",
-                  "isoUrl":  "https://channels.nixos.org/nixos-24.05/latest-nixos-gnome-x86_64-linux.iso"
-              },
-    "elementary":  {
-                       "name":  "elementary OS 8.1",
-                       "category":  "Linux",
-                       "isoUrl":  "",
-                       "officialSite":  "https://elementary.io/",
-                       "locked":  true
-                   },
-    "zorin":  {
-                  "name":  "Zorin OS 17.3",
-                  "category":  "Linux",
-                  "isoUrl":  "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Core-64-bit-r2.iso",
-                  "officialSite":  "https://zorin.com/os/download/"
-              },
-    "deepin":  {
-                   "name":  "Deepin 20.9",
-                   "category":  "Linux",
-                   "isoUrl":  "https://cdimage.deepin.com/releases/20.9/deepin-desktop-community-20.9-amd64.iso"
-               },
-    "garuda":  {
-                   "name":  "Garuda Linux Dr460nized",
-                   "category":  "Linux",
-                   "isoUrl":  "https://iso.builds.garudalinux.org/iso/latest/garuda/dr460nized/latest.iso"
-               },
-    "endeavouros":  {
-                        "name":  "EndeavourOS",
-                        "category":  "Linux",
-                        "isoUrl":  "https://mirror.alpix.eu/endeavouros/iso/"
-                    },
-    "mxlinux":  {
-                    "name":  "MX Linux 23.2",
-                    "category":  "Linux",
-                    "isoUrl":  "https://sourceforge.net/projects/mx-linux/files/Final/MX-23.2_x64.iso/download"
-                },
-    "linuxlite":  {
-                      "name":  "Linux Lite 6.8",
-                      "category":  "Linux",
-                      "isoUrl":  "https://sourceforge.net/projects/linux-lite/files/latest/download",
-                      "officialSite":  "https://www.linuxliteos.com/download.php"
-                  },
-    "peppermint":  {
-                       "name":  "Peppermint OS",
-                       "category":  "Linux",
-                       "isoUrl":  "https://sourceforge.net/projects/peppermintos/files/latest/download",
-                       "officialSite":  "https://peppermintos.com/"
-                   },
-    "kubuntu":  {
-                    "name":  "Kubuntu 24.04",
-                    "category":  "Linux",
-                    "isoUrl":  "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04.5-desktop-amd64.iso"
-                },
-    "xubuntu":  {
-                    "name":  "Xubuntu 24.04",
-                    "category":  "Linux",
-                    "isoUrl":  "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04.5-desktop-amd64.iso"
-                },
-    "lubuntu":  {
-                    "name":  "Lubuntu 24.04",
-                    "category":  "Linux",
-                    "isoUrl":  "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04.5-desktop-amd64.iso"
-                },
-    "bodhi":  {
-                  "name":  "Bodhi Linux 7.0",
-                  "category":  "Linux",
-                  "isoUrl":  "https://sourceforge.net/projects/bodhilinux/files/7.0.0/bodhi-7.0.0-64.iso/download",
-                  "officialSite":  "https://www.bodhilinux.com/download/"
-              },
-    "puppy":  {
-                  "name":  "Puppy Linux",
-                  "category":  "Linux",
-                  "isoUrl":  "https://distro.ibiblio.org/puppylinux/puppy-fossa/fossapup64-9.5.iso"
-              },
-    "antiX":  {
-                  "name":  "antiX 23.1",
-                  "category":  "Linux",
-                  "isoUrl":  "https://sourceforge.net/projects/antix-linux/files/Final/antiX-23.1/antiX-23.1_x64-full.iso/download"
-              },
-    "slax":  {
-                 "name":  "Slax",
-                 "category":  "Linux",
-                 "isoUrl":  "",
-                 "officialSite":  "https://www.slax.org/",
-                 "locked":  true
-             },
-    "tinycore":  {
-                     "name":  "Tiny Core Linux",
-                     "category":  "Linux",
-                     "isoUrl":  "http://tinycorelinux.net/14.x/x86_64/release/CorePure64-14.0.iso"
-                 },
-    "qubes":  {
-                  "name":  "Qubes OS 4.2.1",
-                  "category":  "Security",
-                  "isoUrl":  "https://mirrors.edge.kernel.org/qubes/iso/Qubes-R4.2.1-x86_64.iso"
-              },
-    "whonix":  {
-                   "name":  "Whonix XFCE",
-                   "category":  "Security",
-                   "isoUrl":  "",
-                   "officialSite":  "https://www.whonix.org/wiki/VirtualBox",
-                   "locked":  true
-               },
-    "truenas":  {
-                    "name":  "TrueNAS SCALE",
-                    "category":  "Server",
-                    "isoUrl":  "https://download.truenas.com/TrueNAS-SCALE-Cobia/23.10.2/TrueNAS-SCALE-23.10.2.iso"
-                },
-    "freebsd":  {
-                    "name":  "FreeBSD",
-                    "category":  "Server",
-                    "isoUrl":  "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.4/"
-                },
-    "reactos":  {
-                    "name":  "ReactOS",
-                    "category":  "Windows",
-                    "isoUrl":  "https://sourceforge.net/projects/reactos/files/latest/download",
-                    "officialSite":  "https://reactos.org/download/"
-                },
-    "haiku":  {
-                  "name":  "Haiku OS",
-                  "category":  "Linux",
-                  "isoUrl":  "https://mirrors.rit.edu/haiku/r1beta5/haiku-r1beta5-x86_64-anyboot.iso",
-                  "officialSite":  "https://www.haiku-os.org/get-haiku/"
-              },
-    "openbsd":  {
-                    "name":  "OpenBSD",
-                    "category":  "Server",
-                    "isoUrl":  "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/"
-                },
-    "netbsd":  {
-                   "name":  "NetBSD 10.2",
-                   "category":  "Server",
-                   "isoUrl":  "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/images/NetBSD-10.2-amd64.iso",
-                   "officialSite":  "https://www.netbsd.org/releases/"
-               },
-    "macos":  {
-                  "name":  "macOS",
-                  "category":  "macOS",
-                  "isoUrl":  "",
-                  "officialSite":  "https://support.apple.com/en-us/102662",
-                  "locked":  true
-              },
-    "omnios":  {
-                   "name":  "OmniOS",
-                   "category":  "Server",
-                   "isoUrl":  "https://omnios.org/download/omnios-r151048.iso"
-               },
-    "gentoo":  {
-                   "name":  "Gentoo",
-                   "category":  "Linux",
-                   "isoUrl":  "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-install-amd64-minimal/"
-               },
-    "slackware":  {
-                      "name":  "Slackware",
-                      "category":  "Linux",
-                      "isoUrl":  "https://mirrors.slackware.com/slackware/slackware-iso/slackware64-15.0-iso/slackware64-15.0-install-dvd.iso"
-                  },
-    "kdeneon":  {
-                    "name":  "KDE Neon",
-                    "category":  "Linux",
-                    "isoUrl":  "https://files.kde.org/neon/images/desk/user/20261025-1825/neon-user-desk-20261025-1825.iso",
-                    "officialSite":  "https://neon.kde.org/download"
-                },
-    "nobara":  {
-                   "name":  "Nobara Linux",
-                   "category":  "Linux",
-                   "isoUrl":  "https://nobara-images.nobaraproject.org/Nobara-44-Desktop-2026-12-11.iso",
-                   "officialSite":  "https://nobaraproject.org/download-nobara/"
-               },
-    "vanillaos":  {
-                      "name":  "Vanilla OS",
-                      "category":  "Linux",
-                      "isoUrl":  "https://github.com/Vanilla-OS/live-iso/releases/download/3.0/Vanilla-OS-3-stable-amd64.20261106.iso",
-                      "officialSite":  "https://vanillaos.org/"
-                  },
-    "blissos":  {
-                    "name":  "Bliss OS",
-                    "category":  "Linux",
-                    "isoUrl":  "https://sourceforge.net/projects/blissos-dev/files/BlissOS/BlissOS-16/BlissOS-16.iso"
-                },
-    "templeos":  {
-                     "name":  "TempleOS",
-                     "category":  "Server",
-                     "isoUrl":  "https://templeos.org/Downloads/TempleOS.ISO"
-                 },
-    "kolibrios":  {
-                      "name":  "KolibriOS",
-                      "category":  "Linux",
-                      "isoUrl":  "https://builds.kolibrios.org/ci/0.7.7.0-9286-g3bab28f5/en_US/kolibrios-0.7.7.0-9286-g3bab28f5-en_US.iso",
-                      "officialSite":  "https://kolibrios.org/en/"
-                  },
-    "rhel":  {
-                 "name":  "Red Hat Enterprise Linux",
-                 "category":  "Server",
-                 "isoUrl":  "",
-                 "officialSite":  "https://developers.redhat.com/products/rhel/download",
-                 "locked":  true
-             },
-    "tens":  {
-                 "name":  "TENS (NSA/DoD)",
-                 "category":  "Security",
-                 "isoUrl":  "",
-                 "officialSite":  "https://www.tens.af.mil/",
-                 "locked":  true
-             },
-    "kodachi":  {
-                    "name":  "Linux Kodachi",
-                    "category":  "Security",
-                    "isoUrl":  "https://sourceforge.net/projects/linuxkodachi/files/latest/download"
-                },
-    "hardenedbsd":  {
-                        "name":  "HardenedBSD",
-                        "category":  "Security",
-                        "isoUrl":  "",
-                        "officialSite":  "https://installers.hardenedbsd.org/",
-                        "locked":  true
-                    },
-    "integrity":  {
-                      "name":  "Green Hills INTEGRITY",
-                      "category":  "Server",
-                      "isoUrl":  "",
-                      "officialSite":  "https://www.ghs.com/products/rtos/integrity.html",
-                      "locked":  true
-                  },
-    "subgraph":  {
-                     "name":  "Subgraph OS",
-                     "category":  "Security",
-                     "isoUrl":  "",
-                     "officialSite":  "https://subgraph.com/",
-                     "locked":  true
-                 },
-    "pureos":  {
-                   "name":  "PureOS 11",
-                   "category":  "Linux",
-                   "isoUrl":  "https://storage.puri.sm/pureos/images/crimson/2026.05/gnome/pureos-11-gnome-live-20260515_amd64.iso",
-                   "officialSite":  "https://pureos.net/download/"
-               },
-    "sel4":  {
-                 "name":  "seL4 Microkernel",
-                 "category":  "Security",
-                 "isoUrl":  "",
-                 "officialSite":  "https://sel4.systems/",
-                 "locked":  true
-             },
-    "clearlinux":  {
-                       "name":  "Clear Linux",
-                       "category":  "Linux",
-                       "isoUrl":  "",
-                       "officialSite":  "https://clearlinux.org/",
-                       "locked":  true
-                   },
-    "septor":  {
-                   "name":  "Septor Linux",
-                   "category":  "Security",
-                   "isoUrl":  "https://sourceforge.net/projects/septor/files/latest/download"
-               },
-    "alpine-extended":  {
-                            "name":  "Alpine Extended",
-                            "category":  "Server",
-                            "isoUrl":  "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-extended-3.19.1-x86_64.iso"
-                        },
-    "grapheneos":  {
-                       "name":  "GrapheneOS",
-                       "category":  "Security",
-                       "isoUrl":  "",
-                       "officialSite":  "https://grapheneos.org/install",
-                       "locked":  true
-                   },
-    "cachyos":  {
-                    "name":  "CachyOS",
-                    "category":  "Linux",
-                    "isoUrl":  "https://iso.cachyos.org/desktop/261123/cachyos-desktop-linux-261123.iso",
-                    "officialSite":  "https://cachyos.org/"
-                },
-    "bazzite":  {
-                    "name":  "Bazzite Gaming OS",
-                    "category":  "Linux",
-                    "isoUrl":  "https://download.bazzite.gg/bazzite-gnome-stable-amd64.iso",
-                    "officialSite":  "https://bazzite.gg/"
-                },
-    "athena":  {
-                   "name":  "Athena OS",
-                   "category":  "Security",
-                   "isoUrl":  "https://github.com/Athena-OS/athena/releases/download/v26.03/athenaos-live-x86_64.iso",
-                   "officialSite":  "https://athenaos.org/"
-               },
-    "proxmox":  {
-                    "name":  "Proxmox VE",
-                    "category":  "Server",
-                    "isoUrl":  "https://enterprise.proxmox.com/iso/proxmox-ve_9.3-1.iso",
-                    "officialSite":  "https://www.proxmox.com/en/downloads"
-                },
-    "ghostbsd":  {
-                     "name":  "GhostBSD",
-                     "category":  "BSD",
-                     "isoUrl":  "https://download.ghostbsd.org/releases/amd64/26.3.R15.1p6/GhostBSD-26.3.R15.1p6.iso",
-                     "officialSite":  "https://ghostbsd.org/download"
-                 },
-    "freedos":  {
-                    "name":  "FreeDOS 1.4",
-                    "category":  "Other",
-                    "isoUrl":  "https://download.freedos.org/1.4/FD14-FullUSB.zip",
-                    "officialSite":  "https://www.freedos.org/"
-                },
-    "commandovm":  {
-                       "name":  "Commando VM",
-                       "category":  "Security",
-                       "isoUrl":  "",
-                       "officialSite":  "https://github.com/mandiant/commando-vm",
-                       "locked":  true
-                   },
-    "eurolinux":  {
-                      "name":  "EuroLinux 9",
-                      "category":  "Server",
-                      "isoUrl":  "",
-                      "officialSite":  "https://euro-linux.com/",
-                      "locked":  true
-                  },
-    "pop-cosmic":  {
-                       "name":  "Pop!_OS 24.04 COSMIC",
-                       "category":  "Linux",
-                       "isoUrl":  "https://iso.pop-os.org/24.04/amd64/intel/20/pop-os_24.04_amd64_intel_20.iso",
-                       "officialSite":  "https://system76.com/pop/"
-                   },
-    "asahi":  {
-                  "name":  "Asahi Linux (Apple Silicon)",
-                  "category":  "Linux",
-                  "isoUrl":  "",
-                  "officialSite":  "https://asahilinux.org/",
-                  "locked":  true
-              },
-    "garuda-dragonfly":  {
-                             "name":  "Garuda Linux Sway",
-                             "category":  "Linux",
-                             "isoUrl":  "https://iso.builds.garudalinux.org/iso/latest/garuda/sway/latest.iso",
-                             "officialSite":  "https://garudalinux.org/"
-                         },
-    "fedora-kinoite":  {
-                           "name":  "Fedora Kinoite 43",
-                           "category":  "Linux",
-                           "isoUrl":  "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso",
-                           "officialSite":  "https://fedoraproject.org/kinoite/"
-                       },
-    "fedora-silverblue":  {
-                              "name":  "Fedora Silverblue 43",
-                              "category":  "Linux",
-                              "isoUrl":  "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Silverblue/x86_64/iso/Fedora-Silverblue-ostree-x86_64-43-1.6.iso",
-                              "officialSite":  "https://fedoraproject.org/silverblue/"
-                          },
-    "opensuse-leap":  {
-                          "name":  "openSUSE Leap 15.6",
-                          "category":  "Server",
-                          "isoUrl":  "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso",
-                          "officialSite":  "https://get.opensuse.org/leap/"
-                      },
-    "systemrescue":  {
-                         "name":  "SystemRescue 11.01",
-                         "category":  "Security",
-                         "isoUrl":  "https://sourceforge.net/projects/systemrescuecd/files/sysresccd-x86/11.01/systemrescue-11.01-amd64.iso/download",
-                         "officialSite":  "https://www.system-rescue.org/"
-                     },
-    "clonezilla":  {
-                       "name":  "Clonezilla Live 3.3",
-                       "category":  "Security",
-                       "isoUrl":  "https://sourceforge.net/projects/clonezilla/files/clonezilla_live_stable/3.3.5-7/clonezilla-live-3.3.5-7-amd64.iso/download",
-                       "officialSite":  "https://clonezilla.org/"
-                   },
-    "gparted-live":  {
-                         "name":  "GParted Live 1.6",
-                         "category":  "Other",
-                         "isoUrl":  "https://sourceforge.net/projects/gparted/files/gparted-live-stable/1.6.0-1/gparted-live-1.6.0-1-amd64.iso",
-                         "officialSite":  "https://gparted.org/"
-                     },
-    "endlessos":  {
-                      "name":  "Endless OS 6",
-                      "category":  "Linux",
-                      "isoUrl":  "",
-                      "officialSite":  "https://endlessos.org/",
-                      "locked":  true
-                  },
-    "kaos":  {
-                 "name":  "KaOS 2024",
-                 "category":  "Linux",
-                 "isoUrl":  "https://sourceforge.net/projects/kaosx/files/ISO/KaOS-2024.05-x86_64.iso/download",
-                 "officialSite":  "https://kaosx.us/"
-             },
-    "easyos":  {
-                   "name":  "EasyOS 6.6",
-                   "category":  "Linux",
-                   "isoUrl":  "https://distro.ibiblio.org/easyos/amd64/releases/scarthgap/2025/6.6.10/easy-6.6.10-amd64.img",
-                   "officialSite":  "https://easyos.org/"
-               },
-    "miraclelinux":  {
-                         "name":  "Miracle Linux 9",
-                         "category":  "Server",
-                         "isoUrl":  "",
-                         "officialSite":  "https://www.miraclelinux.com/",
-                         "locked":  true
-                     },
-    "springdale":  {
-                       "name":  "Springdale Linux 8",
-                       "category":  "Server",
-                       "isoUrl":  "https://springdale.math.ias.edu/data/springdale/8.0/x86_64/iso/Springdale%20Linux-8.0-x86_64-netinst.iso",
-                       "officialSite":  "http://springdale.math.ias.edu/"
-                   },
-    "solus":  {
-                  "name":  "Solus 4.5 Resilience",
-                  "category":  "Linux",
-                  "isoUrl":  "https://cdn.getsol.us/images/Solus-4.5-Budgie.iso",
-                  "officialSite":  "https://getsol.us/"
-              },
-    "void":  {
-                 "name":  "Void Linux",
-                 "category":  "Linux",
-                 "isoUrl":  "https://repo-default.voidlinux.org/live/current/",
-                 "officialSite":  "https://voidlinux.org/"
-             },
-    "devuan":  {
-                   "name":  "Devuan GNU/Linux 5",
-                   "category":  "Linux",
-                   "isoUrl":  "https://files.devuan.org/devuan_daedalus/desktop-live/devuan_daedalus_5.0.0_amd64_desktop-live.iso",
-                   "officialSite":  "https://www.devuan.org/"
-               },
-    "q4os":  {
-                 "name":  "Q4OS 5.4 Aquarius",
-                 "category":  "Linux",
-                 "isoUrl":  "https://sourceforge.net/projects/q4os/files/stable/q4os-5.4-x64.r1.iso",
-                 "officialSite":  "https://q4os.org/"
-             },
-    "zorin-lite":  {
-                       "name":  "Zorin OS 17.3 Lite",
-                       "category":  "Linux",
-                       "isoUrl":  "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Lite-64-bit-r2.iso",
-                       "officialSite":  "https://zorin.com/os/"
-                   },
-    "lakka":  {
-                  "name":  "LAKKA Retrogaming OS",
-                  "category":  "Other",
-                  "isoUrl":  "https://le.builds.lakka.tv/Generic.x86_64/Lakka-Generic.x86_64-5.0.img.gz",
-                  "officialSite":  "https://www.lakka.tv/"
-              },
-    "batocera":  {
-                     "name":  "Batocera.linux 44",
-                     "category":  "Other",
-                     "isoUrl":  "https://sour-silent-prune.6fcff5d8.katapult.cloud/images/batocera-x86_64-44-20261116.img.gz",
-                     "officialSite":  "https://batocera.org/"
-                 },
-    "arcaos":  {
-                   "name":  "ArcaOS 5.1 (OS/2 Warp)",
-                   "category":  "Other",
-                   "isoUrl":  "",
-                   "officialSite":  "https://www.arcanoae.com/",
-                   "locked":  true
-               }
+  "netboot": {
+    "name": "netboot.xyz (Universal Cloud OS)",
+    "category": "Linux",
+    "isoUrl": "https://boot.netboot.xyz/ipxe/netboot.xyz.iso",
+    "officialSite": "https://netboot.xyz/"
+  },
+  "ubuntu": {
+    "name": "Ubuntu 24.04 LTS",
+    "category": "Linux",
+    "isoUrl": "https://releases.ubuntu.com/24.04/",
+    "officialSite": "https://ubuntu.com/download/desktop"
+  },
+  "kali": {
+    "name": "Kali Linux",
+    "category": "Security",
+    "isoUrl": "https://cdimage.kali.org/current/",
+    "officialSite": "https://www.kali.org/get-kali/#kali-installer-images"
+  },
+  "win11": {
+    "name": "Windows 11 Pro",
+    "category": "Windows",
+    "isoUrl": "https://software.download.prss.microsoft.com/db/Win11_English_x64v2.iso",
+    "officialSite": "https://www.microsoft.com/software-download/windows11",
+    "locked": true
+  },
+  "fedora": {
+    "name": "Fedora Workstation 43",
+    "category": "Linux",
+    "isoUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Workstation/x86_64/iso/",
+    "officialSite": "https://fedoraproject.org/workstation/download"
+  },
+  "pop": {
+    "name": "Pop!_OS 22.04",
+    "category": "Linux",
+    "isoUrl": "https://iso.pop-os.org/22.04/amd64/intel/36/pop-os_22.04_amd64_intel_36.iso",
+    "officialSite": "https://pop.system76.com/"
+  },
+  "debian": {
+    "name": "Debian 12",
+    "category": "Linux",
+    "isoUrl": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/",
+    "officialSite": "https://www.debian.org/distrib/"
+  },
+  "arch": {
+    "name": "Arch Linux",
+    "category": "Linux",
+    "isoUrl": "https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso",
+    "officialSite": "https://archlinux.org/download/"
+  },
+  "mint": {
+    "name": "Linux Mint 22",
+    "category": "Linux",
+    "isoUrl": "https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-cinnamon-64bit.iso",
+    "officialSite": "https://linuxmint.com/download.php"
+  },
+  "manjaro": {
+    "name": "Manjaro 26.1 KDE",
+    "category": "Linux",
+    "isoUrl": "https://download.manjaro.org/kde/26.1.0/manjaro-kde-26.1.0-260812-linux71.iso",
+    "officialSite": "https://manjaro.org/download/"
+  },
+  "centos": {
+    "name": "CentOS Stream 9",
+    "category": "Server",
+    "isoUrl": "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-dvd1.iso",
+    "officialSite": "https://www.centos.org/download/"
+  },
+  "rocky": {
+    "name": "Rocky Linux 9",
+    "category": "Server",
+    "isoUrl": "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso",
+    "officialSite": "https://rockylinux.org/download"
+  },
+  "almalinux": {
+    "name": "AlmaLinux 9",
+    "category": "Server",
+    "isoUrl": "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-dvd.iso",
+    "officialSite": "https://almalinux.org/get-almalinux/"
+  },
+  "opensuse": {
+    "name": "openSUSE Tumbleweed",
+    "category": "Linux",
+    "isoUrl": "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
+    "officialSite": "https://get.opensuse.org/tumbleweed/"
+  },
+  "chromeos": {
+    "name": "ChromeOS Flex",
+    "category": "Linux",
+    "isoUrl": "https://dl.google.com/chromeos-flex/images/latest.bin.zip",
+    "officialSite": "https://chromeenterprise.google/os/chromeosflex/"
+  },
+  "oracle": {
+    "name": "Oracle Linux",
+    "category": "Server",
+    "isoUrl": "https://yum.oracle.com/ISOS/OracleLinux/OL9/u3/x86_64/OracleLinux-R9-U3-x86_64-dvd.iso",
+    "officialSite": "https://www.oracle.com/linux/"
+  },
+  "sles": {
+    "name": "SUSE Linux Enterprise",
+    "category": "Server",
+    "isoUrl": "",
+    "officialSite": "https://www.suse.com/download/sles/",
+    "locked": true
+  },
+  "tails": {
+    "name": "Tails 7.19.1",
+    "category": "Security",
+    "isoUrl": "https://download.tails.net/tails/stable/tails-amd64-7.19.1/tails-amd64-7.19.1.iso",
+    "officialSite": "https://tails.net/install/"
+  },
+  "parrot": {
+    "name": "Parrot Security",
+    "category": "Security",
+    "isoUrl": "https://deb.parrot.sh/parrot/iso/",
+    "officialSite": "https://www.parrotsec.org/download/"
+  },
+  "blackarch": {
+    "name": "BlackArch Linux",
+    "category": "Security",
+    "isoUrl": "https://mirrors.dotsrc.org/blackarch/iso/blackarch-linux-slim-2023.05.01-x86_64.iso"
+  },
+  "win10": {
+    "name": "Windows 10 Pro",
+    "category": "Windows",
+    "isoUrl": "https://software.download.prss.microsoft.com/db/Win10_English_x64.iso",
+    "locked": true
+  },
+  "winserver": {
+    "name": "Windows Server 2022",
+    "category": "Server",
+    "isoUrl": "https://go.microsoft.com/fwlink/p/?LinkID=2164993",
+    "locked": true
+  },
+  "ubuntu-server": {
+    "name": "Ubuntu Server 24.04",
+    "category": "Server",
+    "isoUrl": "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso"
+  },
+  "alpine": {
+    "name": "Alpine Linux",
+    "category": "Linux",
+    "isoUrl": "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-standard-3.19.1-x86_64.iso"
+  },
+  "nixos": {
+    "name": "NixOS 24.05",
+    "category": "Linux",
+    "isoUrl": "https://channels.nixos.org/nixos-24.05/latest-nixos-gnome-x86_64-linux.iso"
+  },
+  "elementary": {
+    "name": "elementary OS 8.1",
+    "category": "Linux",
+    "isoUrl": "",
+    "officialSite": "https://elementary.io/",
+    "locked": true
+  },
+  "zorin": {
+    "name": "Zorin OS 17.3",
+    "category": "Linux",
+    "isoUrl": "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Core-64-bit-r2.iso",
+    "officialSite": "https://zorin.com/os/download/"
+  },
+  "deepin": {
+    "name": "Deepin 20.9",
+    "category": "Linux",
+    "isoUrl": "https://cdimage.deepin.com/releases/20.9/deepin-desktop-community-20.9-amd64.iso"
+  },
+  "garuda": {
+    "name": "Garuda Linux Dr460nized",
+    "category": "Linux",
+    "isoUrl": "https://iso.builds.garudalinux.org/iso/latest/garuda/dr460nized/latest.iso"
+  },
+  "endeavouros": {
+    "name": "EndeavourOS",
+    "category": "Linux",
+    "isoUrl": "https://mirror.alpix.eu/endeavouros/iso/"
+  },
+  "mxlinux": {
+    "name": "MX Linux 23.2",
+    "category": "Linux",
+    "isoUrl": "https://sourceforge.net/projects/mx-linux/files/Final/MX-23.2_x64.iso/download"
+  },
+  "linuxlite": {
+    "name": "Linux Lite 6.8",
+    "category": "Linux",
+    "isoUrl": "https://sourceforge.net/projects/linux-lite/files/latest/download",
+    "officialSite": "https://www.linuxliteos.com/download.php"
+  },
+  "peppermint": {
+    "name": "Peppermint OS",
+    "category": "Linux",
+    "isoUrl": "https://sourceforge.net/projects/peppermintos/files/latest/download",
+    "officialSite": "https://peppermintos.com/"
+  },
+  "kubuntu": {
+    "name": "Kubuntu 24.04",
+    "category": "Linux",
+    "isoUrl": "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04.5-desktop-amd64.iso"
+  },
+  "xubuntu": {
+    "name": "Xubuntu 24.04",
+    "category": "Linux",
+    "isoUrl": "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04.5-desktop-amd64.iso"
+  },
+  "lubuntu": {
+    "name": "Lubuntu 24.04",
+    "category": "Linux",
+    "isoUrl": "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04.5-desktop-amd64.iso"
+  },
+  "bodhi": {
+    "name": "Bodhi Linux 7.0",
+    "category": "Linux",
+    "isoUrl": "https://sourceforge.net/projects/bodhilinux/files/7.0.0/bodhi-7.0.0-64.iso/download",
+    "officialSite": "https://www.bodhilinux.com/download/"
+  },
+  "puppy": {
+    "name": "Puppy Linux",
+    "category": "Linux",
+    "isoUrl": "https://distro.ibiblio.org/puppylinux/puppy-fossa/fossapup64-9.5.iso"
+  },
+  "antiX": {
+    "name": "antiX 23.1",
+    "category": "Linux",
+    "isoUrl": "https://sourceforge.net/projects/antix-linux/files/Final/antiX-23.1/antiX-23.1_x64-full.iso/download"
+  },
+  "slax": {
+    "name": "Slax",
+    "category": "Linux",
+    "isoUrl": "",
+    "officialSite": "https://www.slax.org/",
+    "locked": true
+  },
+  "tinycore": {
+    "name": "Tiny Core Linux",
+    "category": "Linux",
+    "isoUrl": "http://tinycorelinux.net/14.x/x86_64/release/CorePure64-14.0.iso"
+  },
+  "qubes": {
+    "name": "Qubes OS 4.2.1",
+    "category": "Security",
+    "isoUrl": "https://mirrors.edge.kernel.org/qubes/iso/Qubes-R4.2.1-x86_64.iso"
+  },
+  "whonix": {
+    "name": "Whonix XFCE",
+    "category": "Security",
+    "isoUrl": "",
+    "officialSite": "https://www.whonix.org/wiki/VirtualBox",
+    "locked": true
+  },
+  "truenas": {
+    "name": "TrueNAS SCALE",
+    "category": "Server",
+    "isoUrl": "https://download.truenas.com/TrueNAS-SCALE-Cobia/23.10.2/TrueNAS-SCALE-23.10.2.iso"
+  },
+  "freebsd": {
+    "name": "FreeBSD",
+    "category": "Server",
+    "isoUrl": "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.4/"
+  },
+  "reactos": {
+    "name": "ReactOS",
+    "category": "Windows",
+    "isoUrl": "https://sourceforge.net/projects/reactos/files/latest/download",
+    "officialSite": "https://reactos.org/download/"
+  },
+  "haiku": {
+    "name": "Haiku OS",
+    "category": "Linux",
+    "isoUrl": "https://mirrors.rit.edu/haiku/r1beta5/haiku-r1beta5-x86_64-anyboot.iso",
+    "officialSite": "https://www.haiku-os.org/get-haiku/"
+  },
+  "openbsd": {
+    "name": "OpenBSD",
+    "category": "Server",
+    "isoUrl": "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/"
+  },
+  "netbsd": {
+    "name": "NetBSD 10.2",
+    "category": "Server",
+    "isoUrl": "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/images/NetBSD-10.2-amd64.iso",
+    "officialSite": "https://www.netbsd.org/releases/"
+  },
+  "macos": {
+    "name": "macOS",
+    "category": "macOS",
+    "isoUrl": "",
+    "officialSite": "https://support.apple.com/en-us/102662",
+    "locked": true
+  },
+  "omnios": {
+    "name": "OmniOS",
+    "category": "Server",
+    "isoUrl": "https://omnios.org/download/omnios-r151048.iso"
+  },
+  "gentoo": {
+    "name": "Gentoo",
+    "category": "Linux",
+    "isoUrl": "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-install-amd64-minimal/"
+  },
+  "slackware": {
+    "name": "Slackware",
+    "category": "Linux",
+    "isoUrl": "https://mirrors.slackware.com/slackware/slackware-iso/slackware64-15.0-iso/slackware64-15.0-install-dvd.iso"
+  },
+  "kdeneon": {
+    "name": "KDE Neon",
+    "category": "Linux",
+    "isoUrl": "https://files.kde.org/neon/images/desk/user/20261025-1825/neon-user-desk-20261025-1825.iso",
+    "officialSite": "https://neon.kde.org/download"
+  },
+  "nobara": {
+    "name": "Nobara Linux",
+    "category": "Linux",
+    "isoUrl": "https://nobara-images.nobaraproject.org/Nobara-44-Desktop-2026-12-11.iso",
+    "officialSite": "https://nobaraproject.org/download-nobara/"
+  },
+  "vanillaos": {
+    "name": "Vanilla OS",
+    "category": "Linux",
+    "isoUrl": "https://github.com/Vanilla-OS/live-iso/releases/download/3.0/Vanilla-OS-3-stable-amd64.20261106.iso",
+    "officialSite": "https://vanillaos.org/"
+  },
+  "blissos": {
+    "name": "Bliss OS",
+    "category": "Linux",
+    "isoUrl": "https://sourceforge.net/projects/blissos-dev/files/BlissOS/BlissOS-16/BlissOS-16.iso"
+  },
+  "templeos": {
+    "name": "TempleOS",
+    "category": "Server",
+    "isoUrl": "https://templeos.org/Downloads/TempleOS.ISO"
+  },
+  "kolibrios": {
+    "name": "KolibriOS",
+    "category": "Linux",
+    "isoUrl": "https://builds.kolibrios.org/ci/0.7.7.0-9286-g3bab28f5/en_US/kolibrios-0.7.7.0-9286-g3bab28f5-en_US.iso",
+    "officialSite": "https://kolibrios.org/en/"
+  },
+  "rhel": {
+    "name": "Red Hat Enterprise Linux",
+    "category": "Server",
+    "isoUrl": "",
+    "officialSite": "https://developers.redhat.com/products/rhel/download",
+    "locked": true
+  },
+  "tens": {
+    "name": "TENS (NSA/DoD)",
+    "category": "Security",
+    "isoUrl": "",
+    "officialSite": "https://www.tens.af.mil/",
+    "locked": true
+  },
+  "kodachi": {
+    "name": "Linux Kodachi",
+    "category": "Security",
+    "isoUrl": "https://sourceforge.net/projects/linuxkodachi/files/latest/download"
+  },
+  "hardenedbsd": {
+    "name": "HardenedBSD",
+    "category": "Security",
+    "isoUrl": "",
+    "officialSite": "https://installers.hardenedbsd.org/",
+    "locked": true
+  },
+  "integrity": {
+    "name": "Green Hills INTEGRITY",
+    "category": "Server",
+    "isoUrl": "",
+    "officialSite": "https://www.ghs.com/products/rtos/integrity.html",
+    "locked": true
+  },
+  "subgraph": {
+    "name": "Subgraph OS",
+    "category": "Security",
+    "isoUrl": "",
+    "officialSite": "https://subgraph.com/",
+    "locked": true
+  },
+  "pureos": {
+    "name": "PureOS 11",
+    "category": "Linux",
+    "isoUrl": "https://storage.puri.sm/pureos/images/crimson/2026.05/gnome/pureos-11-gnome-live-20260515_amd64.iso",
+    "officialSite": "https://pureos.net/download/"
+  },
+  "sel4": {
+    "name": "seL4 Microkernel",
+    "category": "Security",
+    "isoUrl": "",
+    "officialSite": "https://sel4.systems/",
+    "locked": true
+  },
+  "clearlinux": {
+    "name": "Clear Linux",
+    "category": "Linux",
+    "isoUrl": "",
+    "officialSite": "https://clearlinux.org/",
+    "locked": true
+  },
+  "septor": {
+    "name": "Septor Linux",
+    "category": "Security",
+    "isoUrl": "https://sourceforge.net/projects/septor/files/latest/download"
+  },
+  "alpine-extended": {
+    "name": "Alpine Extended",
+    "category": "Server",
+    "isoUrl": "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-extended-3.19.1-x86_64.iso"
+  },
+  "grapheneos": {
+    "name": "GrapheneOS",
+    "category": "Security",
+    "isoUrl": "",
+    "officialSite": "https://grapheneos.org/install",
+    "locked": true
+  },
+  "cachyos": {
+    "name": "CachyOS",
+    "category": "Linux",
+    "isoUrl": "https://iso.cachyos.org/desktop/261123/cachyos-desktop-linux-261123.iso",
+    "officialSite": "https://cachyos.org/"
+  },
+  "bazzite": {
+    "name": "Bazzite Gaming OS",
+    "category": "Linux",
+    "isoUrl": "https://download.bazzite.gg/bazzite-gnome-stable-amd64.iso",
+    "officialSite": "https://bazzite.gg/"
+  },
+  "athena": {
+    "name": "Athena OS",
+    "category": "Security",
+    "isoUrl": "https://github.com/Athena-OS/athena/releases/download/v26.03/athenaos-live-x86_64.iso",
+    "officialSite": "https://athenaos.org/"
+  },
+  "proxmox": {
+    "name": "Proxmox VE",
+    "category": "Server",
+    "isoUrl": "https://enterprise.proxmox.com/iso/proxmox-ve_9.3-1.iso",
+    "officialSite": "https://www.proxmox.com/en/downloads"
+  },
+  "ghostbsd": {
+    "name": "GhostBSD",
+    "category": "BSD",
+    "isoUrl": "https://download.ghostbsd.org/releases/amd64/26.3.R15.1p6/GhostBSD-26.3.R15.1p6.iso",
+    "officialSite": "https://ghostbsd.org/download"
+  },
+  "freedos": {
+    "name": "FreeDOS 1.4",
+    "category": "Other",
+    "isoUrl": "https://download.freedos.org/1.4/FD14-FullUSB.zip",
+    "officialSite": "https://www.freedos.org/"
+  },
+  "commandovm": {
+    "name": "Commando VM",
+    "category": "Security",
+    "isoUrl": "",
+    "officialSite": "https://github.com/mandiant/commando-vm",
+    "locked": true
+  },
+  "eurolinux": {
+    "name": "EuroLinux 9",
+    "category": "Server",
+    "isoUrl": "",
+    "officialSite": "https://euro-linux.com/",
+    "locked": true
+  },
+  "pop-cosmic": {
+    "name": "Pop!_OS 24.04 COSMIC",
+    "category": "Linux",
+    "isoUrl": "https://iso.pop-os.org/24.04/amd64/intel/20/pop-os_24.04_amd64_intel_20.iso",
+    "officialSite": "https://system76.com/pop/"
+  },
+  "asahi": {
+    "name": "Asahi Linux (Apple Silicon)",
+    "category": "Linux",
+    "isoUrl": "",
+    "officialSite": "https://asahilinux.org/",
+    "locked": true
+  },
+  "garuda-dragonfly": {
+    "name": "Garuda Linux Sway",
+    "category": "Linux",
+    "isoUrl": "https://iso.builds.garudalinux.org/iso/latest/garuda/sway/latest.iso",
+    "officialSite": "https://garudalinux.org/"
+  },
+  "fedora-kinoite": {
+    "name": "Fedora Kinoite 43",
+    "category": "Linux",
+    "isoUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso",
+    "officialSite": "https://fedoraproject.org/kinoite/"
+  },
+  "fedora-silverblue": {
+    "name": "Fedora Silverblue 43",
+    "category": "Linux",
+    "isoUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Silverblue/x86_64/iso/Fedora-Silverblue-ostree-x86_64-43-1.6.iso",
+    "officialSite": "https://fedoraproject.org/silverblue/"
+  },
+  "opensuse-leap": {
+    "name": "openSUSE Leap 15.6",
+    "category": "Server",
+    "isoUrl": "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso",
+    "officialSite": "https://get.opensuse.org/leap/"
+  },
+  "systemrescue": {
+    "name": "SystemRescue 11.01",
+    "category": "Security",
+    "isoUrl": "https://sourceforge.net/projects/systemrescuecd/files/sysresccd-x86/11.01/systemrescue-11.01-amd64.iso/download",
+    "officialSite": "https://www.system-rescue.org/"
+  },
+  "clonezilla": {
+    "name": "Clonezilla Live 3.3",
+    "category": "Security",
+    "isoUrl": "https://sourceforge.net/projects/clonezilla/files/clonezilla_live_stable/3.3.5-7/clonezilla-live-3.3.5-7-amd64.iso/download",
+    "officialSite": "https://clonezilla.org/"
+  },
+  "gparted-live": {
+    "name": "GParted Live 1.6",
+    "category": "Other",
+    "isoUrl": "https://sourceforge.net/projects/gparted/files/gparted-live-stable/1.6.0-1/gparted-live-1.6.0-1-amd64.iso",
+    "officialSite": "https://gparted.org/"
+  },
+  "endlessos": {
+    "name": "Endless OS 6",
+    "category": "Linux",
+    "isoUrl": "",
+    "officialSite": "https://endlessos.org/",
+    "locked": true
+  },
+  "kaos": {
+    "name": "KaOS 2024",
+    "category": "Linux",
+    "isoUrl": "https://sourceforge.net/projects/kaosx/files/ISO/KaOS-2024.05-x86_64.iso/download",
+    "officialSite": "https://kaosx.us/"
+  },
+  "easyos": {
+    "name": "EasyOS 6.6",
+    "category": "Linux",
+    "isoUrl": "https://distro.ibiblio.org/easyos/amd64/releases/scarthgap/2025/6.6.10/easy-6.6.10-amd64.img",
+    "officialSite": "https://easyos.org/"
+  },
+  "miraclelinux": {
+    "name": "Miracle Linux 9",
+    "category": "Server",
+    "isoUrl": "",
+    "officialSite": "https://www.miraclelinux.com/",
+    "locked": true
+  },
+  "springdale": {
+    "name": "Springdale Linux 8",
+    "category": "Server",
+    "isoUrl": "https://springdale.math.ias.edu/data/springdale/8.0/x86_64/iso/Springdale%20Linux-8.0-x86_64-netinst.iso",
+    "officialSite": "http://springdale.math.ias.edu/"
+  },
+  "solus": {
+    "name": "Solus 4.5 Resilience",
+    "category": "Linux",
+    "isoUrl": "https://cdn.getsol.us/images/Solus-4.5-Budgie.iso",
+    "officialSite": "https://getsol.us/"
+  },
+  "void": {
+    "name": "Void Linux",
+    "category": "Linux",
+    "isoUrl": "https://repo-default.voidlinux.org/live/current/",
+    "officialSite": "https://voidlinux.org/"
+  },
+  "devuan": {
+    "name": "Devuan GNU/Linux 5",
+    "category": "Linux",
+    "isoUrl": "https://files.devuan.org/devuan_daedalus/desktop-live/devuan_daedalus_5.0.0_amd64_desktop-live.iso",
+    "officialSite": "https://www.devuan.org/"
+  },
+  "q4os": {
+    "name": "Q4OS 5.4 Aquarius",
+    "category": "Linux",
+    "isoUrl": "https://sourceforge.net/projects/q4os/files/stable/q4os-5.4-x64.r1.iso",
+    "officialSite": "https://q4os.org/"
+  },
+  "zorin-lite": {
+    "name": "Zorin OS 17.3 Lite",
+    "category": "Linux",
+    "isoUrl": "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Lite-64-bit-r2.iso",
+    "officialSite": "https://zorin.com/os/"
+  },
+  "lakka": {
+    "name": "LAKKA Retrogaming OS",
+    "category": "Other",
+    "isoUrl": "https://le.builds.lakka.tv/Generic.x86_64/Lakka-Generic.x86_64-5.0.img.gz",
+    "officialSite": "https://www.lakka.tv/"
+  },
+  "batocera": {
+    "name": "Batocera.linux 44",
+    "category": "Other",
+    "isoUrl": "https://sour-silent-prune.6fcff5d8.katapult.cloud/images/batocera-x86_64-44-20261116.img.gz",
+    "officialSite": "https://batocera.org/"
+  },
+  "arcaos": {
+    "name": "ArcaOS 5.1 (OS/2 Warp)",
+    "category": "Other",
+    "isoUrl": "",
+    "officialSite": "https://www.arcanoae.com/",
+    "locked": true
+  }
 }
