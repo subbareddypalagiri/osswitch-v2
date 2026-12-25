@@ -238,7 +238,7 @@ jobs:
             if (waf.length) console.log(`::warning::SourceForge WAF 403 (${waf.length}): ${waf.map(x => `${x.id}:${x.code}`).join(', ')}`);
             if (dead.length) console.log(`::warning::Dead/HTML/Timeout (${dead.length}): ${dead.map(x => `${x.id}:${x.code}/${x.format}`).join(', ')}`);
             if (liveUntyped.length) console.log(`::notice::Live untyped (${liveUntyped.length}): ${liveUntyped.map(x => `${x.id}:${x.format}`).join(', ')}`);
-            if (verified + liveUntyped.length < 75 || dead.length > 3) {
+            if (verified + liveUntyped.length < 84 || dead.length > 0) {
               console.log(`::error::${summary}`);
               process.exit(1);
             }
@@ -246,6 +246,7 @@ jobs:
           NODEEOF
 
       - name: Upload Cloud Proof Reports & UEFI Boot Screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cloud-download-proof-and-uefi-screenshots

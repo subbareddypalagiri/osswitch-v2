@@ -538,7 +538,7 @@ fn get_mirrors_for_os(id: &str, primary_url: &str) -> Vec<String> {
             mirrors.push("https://blackarch.org/blackarch/iso/blackarch-linux-slim-2023.05.01-x86_64.iso".into());
         },
         "kali" => {
-            mirrors.push("https://cdimage.kali.org/current/".into());
+            mirrors.push("https://cdimage.kali.org/current/kali-linux-2026.4-installer-amd64.iso".into());
             mirrors.push("https://mirrors.ocf.berkeley.edu/kali-images/current/".into());
             mirrors.push("https://mirror.clarkson.edu/kali-images/current/".into());
         },
@@ -619,7 +619,21 @@ fn get_mirrors_for_os(id: &str, primary_url: &str) -> Vec<String> {
             mirrors.push("https://repo.almalinux.org/almalinux/9/isos/x86_64/".into());
         },
         "parrot" => {
-            mirrors.push("https://deb.parrot.sh/parrot/iso/current/".into());
+            mirrors.push("https://mirrors.ocf.berkeley.edu/parrot/iso/7.5/Parrot-security-7.5_amd64.iso".into());
+            mirrors.push("https://deb.parrot.sh/parrot/iso/7.5/Parrot-security-7.5_amd64.iso".into());
+        },
+        "solus" => {
+            mirrors.push("https://downloads.getsol.us/isos/2026-04-18/Solus-Budgie-Release-2026-04-18.iso".into());
+        },
+        "void" => {
+            mirrors.push("https://repo-default.voidlinux.org/live/current/void-live-x86_64-20250202-xfce.iso".into());
+            mirrors.push("https://repo-default.voidlinux.org/live/current/".into());
+        },
+        "omnios" => {
+            mirrors.push("https://downloads.omnios.org/media/stable/omnios-r151060.iso".into());
+        },
+        "openbsd" => {
+            mirrors.push("https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/install80.iso".into());
         },
         "opensuse" => {
             mirrors.push("https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso".into());

@@ -50,16 +50,16 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "kali", 
-    name: "Kali Linux", 
+    name: "Kali Linux 2026.4", 
     category: "Security", 
-    isoUrl: "https://cdimage.kali.org/current/", 
+    isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.4-installer-amd64.iso", 
     officialSite: "https://www.kali.org/get-kali/#kali-installer-images", 
     frugalKernel: "/install.amd/vmlinuz", 
     frugalInitrd: "/install.amd/initrd.gz", 
     frugalAppend: "iso-scan/filename=__ISO_PATH__",
     editions: [
-      { id: "installer", name: "Installer XFCE (Latest)", size: "4.0 GB", desc: "Recommended • Standard Penetration Testing Environment", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.3-installer-amd64.iso", recommended: true },
-      { id: "netinst", name: "Netinstaller", size: "550 MB", desc: "Minimal Network Boot Installer", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.3-installer-netinst-amd64.iso" }
+      { id: "installer", name: "Installer XFCE (2026.4)", size: "4.6 GB", desc: "Recommended • Standard Penetration Testing Environment", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.4-installer-amd64.iso", recommended: true },
+      { id: "netinst", name: "Netinstaller (2026.4)", size: "550 MB", desc: "Minimal Network Boot Installer", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.4-installer-netinst-amd64.iso" }
     ]
   },
   { 
@@ -249,12 +249,12 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "parrot", 
-    name: "Parrot Security", 
+    name: "Parrot Security 7.5", 
     category: "Security", 
-    isoUrl: "https://deb.parrot.sh/parrot/iso/",
+    isoUrl: "https://mirrors.ocf.berkeley.edu/parrot/iso/7.5/Parrot-security-7.5_amd64.iso",
     officialSite: "https://www.parrotsec.org/download/",
     editions: [
-      { id: "security", name: "Security Edition (Pentest)", size: "4.8 GB", desc: "Full Pentest & Vulnerability Assessment Suite", isoUrl: "https://deb.parrot.sh/parrot/iso/", recommended: true }
+      { id: "security", name: "Security Edition 7.5 (Pentest)", size: "7.2 GB", desc: "Full Pentest & Vulnerability Assessment Suite", isoUrl: "https://mirrors.ocf.berkeley.edu/parrot/iso/7.5/Parrot-security-7.5_amd64.iso", recommended: true }
     ]
   },
   { 
@@ -542,11 +542,11 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "openbsd", 
-    name: "OpenBSD", 
+    name: "OpenBSD 8.0", 
     category: "Server", 
-    isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/",
+    isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/install80.iso",
     editions: [
-      { id: "install", name: "OpenBSD 8.0 Full Install", size: "680 MB", desc: "Ultra-Secure by Default Unix System", isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/", recommended: true }
+      { id: "install", name: "OpenBSD 8.0 Full Install", size: "794 MB", desc: "Ultra-Secure by Default Unix System", isoUrl: "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/install80.iso", recommended: true }
     ]
   },
   { 
@@ -572,11 +572,11 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "omnios", 
-    name: "OmniOS", 
+    name: "OmniOS r151060", 
     category: "Server", 
-    isoUrl: "https://omnios.org/download/omnios-r151048.iso",
+    isoUrl: "https://downloads.omnios.org/media/stable/omnios-r151060.iso",
     editions: [
-      { id: "ce", name: "OmniOS Community Edition", size: "750 MB", desc: "illumos-based Enterprise Server with ZFS & Bhyve", isoUrl: "https://omnios.org/download/omnios-r151048.iso", recommended: true }
+      { id: "ce", name: "OmniOS Community Edition", size: "314 MB", desc: "illumos-based Enterprise Server with ZFS & Bhyve", isoUrl: "https://downloads.omnios.org/media/stable/omnios-r151060.iso", recommended: true }
     ]
   },
   { 
@@ -1018,25 +1018,26 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "solus", 
-    name: "Solus 4.5 Resilience", 
+    name: "Solus Budgie", 
     category: "Linux", 
-    isoUrl: "https://cdn.getsol.us/images/Solus-4.5-Budgie.iso", 
+    isoUrl: "https://downloads.getsol.us/isos/2026-04-18/Solus-Budgie-Release-2026-04-18.iso", 
     officialSite: "https://getsol.us/",
     editions: [
-      { id: "budgie", name: "Solus 4.5 Budgie Flagship", size: "2.8 GB", desc: "Modern, Elegant & Intuitive Desktop", isoUrl: "https://cdn.getsol.us/images/Solus-4.5-Budgie.iso", recommended: true },
-      { id: "gnome", name: "Solus 4.5 GNOME Desktop", size: "2.7 GB", desc: "Refined Pure GNOME Experience", isoUrl: "https://cdn.getsol.us/images/Solus-4.5-GNOME.iso" },
-      { id: "plasma", name: "Solus 4.5 KDE Plasma", size: "2.9 GB", desc: "Rich Customizability with KDE 5/6", isoUrl: "https://cdn.getsol.us/images/Solus-4.5-Plasma.iso" },
-      { id: "xfce", name: "Solus 4.5 XFCE Lightweight", size: "2.6 GB", desc: "Optimized for Lightweight Responsiveness", isoUrl: "https://cdn.getsol.us/images/Solus-4.5-XFCE.iso" }
+      { id: "budgie", name: "Solus Budgie Flagship (2026-04-18)", size: "4.0 GB", desc: "Modern, Elegant & Intuitive Desktop", isoUrl: "https://downloads.getsol.us/isos/2026-04-18/Solus-Budgie-Release-2026-04-18.iso", recommended: true },
+      { id: "gnome", name: "Solus GNOME Desktop", size: "3.9 GB", desc: "Refined Pure GNOME Experience", isoUrl: "https://downloads.getsol.us/isos/2026-04-18/" },
+      { id: "plasma", name: "Solus KDE Plasma", size: "4.1 GB", desc: "Rich Customizability with KDE Plasma", isoUrl: "https://downloads.getsol.us/isos/2026-04-18/" },
+      { id: "xfce", name: "Solus XFCE Lightweight", size: "3.7 GB", desc: "Optimized for Lightweight Responsiveness", isoUrl: "https://downloads.getsol.us/isos/2026-04-18/" }
     ]
   },
   { 
     id: "void", 
     name: "Void Linux", 
     category: "Linux", 
-    isoUrl: "https://repo-default.voidlinux.org/live/current/", 
+    isoUrl: "https://repo-default.voidlinux.org/live/current/void-live-x86_64-20250202-xfce.iso", 
     officialSite: "https://voidlinux.org/",
     editions: [
-      { id: "xfce_glibc", name: "Void Linux Live (Auto-Latest)", size: "1.1 GB", desc: "General Purpose with XBPS and runit init (Recommended)", isoUrl: "https://repo-default.voidlinux.org/live/current/", recommended: true }
+      { id: "xfce_glibc", name: "Void Linux XFCE Live (x86_64)", size: "1.4 GB", desc: "General Purpose with XBPS and runit init (Recommended)", isoUrl: "https://repo-default.voidlinux.org/live/current/void-live-x86_64-20250202-xfce.iso", recommended: true },
+      { id: "base_glibc", name: "Void Linux Base Live (x86_64)", size: "650 MB", desc: "Minimal Console Installer with XBPS", isoUrl: "https://repo-default.voidlinux.org/live/current/void-live-x86_64-20250202-base.iso" }
     ]
   },
   { 

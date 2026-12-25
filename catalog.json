@@ -12,9 +12,9 @@
                    "officialSite":  "https://ubuntu.com/download/desktop"
                },
     "kali":  {
-                 "name":  "Kali Linux",
+                 "name":  "Kali Linux 2026.4",
                  "category":  "Security",
-                 "isoUrl":  "https://cdimage.kali.org/current/",
+                 "isoUrl":  "https://cdimage.kali.org/current/kali-linux-2026.4-installer-amd64.iso",
                  "officialSite":  "https://www.kali.org/get-kali/#kali-installer-images"
              },
     "win11":  {
@@ -110,9 +110,9 @@
                   "officialSite":  "https://tails.net/install/"
               },
     "parrot":  {
-                   "name":  "Parrot Security",
+                   "name":  "Parrot Security 7.5",
                    "category":  "Security",
-                   "isoUrl":  "https://deb.parrot.sh/parrot/iso/",
+                   "isoUrl":  "https://mirrors.ocf.berkeley.edu/parrot/iso/7.5/Parrot-security-7.5_amd64.iso",
                    "officialSite":  "https://www.parrotsec.org/download/"
                },
     "blackarch":  {
@@ -270,9 +270,9 @@
                   "officialSite":  "https://www.haiku-os.org/get-haiku/"
               },
     "openbsd":  {
-                    "name":  "OpenBSD",
+                    "name":  "OpenBSD 8.0",
                     "category":  "Server",
-                    "isoUrl":  "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/"
+                    "isoUrl":  "https://cdn.openbsd.org/pub/OpenBSD/8.0/amd64/install80.iso"
                 },
     "netbsd":  {
                    "name":  "NetBSD 10.2",
@@ -288,9 +288,9 @@
                   "locked":  true
               },
     "omnios":  {
-                   "name":  "OmniOS",
+                   "name":  "OmniOS r151060",
                    "category":  "Server",
-                   "isoUrl":  "https://omnios.org/download/omnios-r151048.iso"
+                   "isoUrl":  "https://downloads.omnios.org/media/stable/omnios-r151060.iso"
                },
     "gentoo":  {
                    "name":  "Gentoo",
@@ -551,15 +551,15 @@
                        "officialSite":  "https://springdale.princeton.edu/"
                    },
     "solus":  {
-                  "name":  "Solus 4.5 Resilience",
+                  "name":  "Solus Budgie",
                   "category":  "Linux",
-                  "isoUrl":  "https://cdn.getsol.us/images/Solus-4.5-Budgie.iso",
+                  "isoUrl":  "https://downloads.getsol.us/isos/2026-04-18/Solus-Budgie-Release-2026-04-18.iso",
                   "officialSite":  "https://getsol.us/"
               },
     "void":  {
                  "name":  "Void Linux",
                  "category":  "Linux",
-                 "isoUrl":  "https://repo-default.voidlinux.org/live/current/",
+                 "isoUrl":  "https://repo-default.voidlinux.org/live/current/void-live-x86_64-20250202-xfce.iso",
                  "officialSite":  "https://voidlinux.org/"
              },
     "devuan":  {
