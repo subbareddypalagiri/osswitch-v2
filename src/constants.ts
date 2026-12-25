@@ -839,11 +839,11 @@ export const OS_CATALOG: OSConfig[] = [
     id: "freedos", 
     name: "FreeDOS 1.4", 
     category: "Other", 
-    isoUrl: "https://download.freedos.org/1.4/FD14-FullUSB.zip", 
+    isoUrl: "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-FullUSB.zip", 
     officialSite: "https://www.freedos.org/",
     editions: [
-      { id: "full", name: "FreeDOS 1.4 Full Live USB", size: "520 MB", desc: "Complete 16-bit DOS Environment with Legacy Tools & Games", isoUrl: "https://download.freedos.org/1.4/FD14-FullUSB.zip", recommended: true },
-      { id: "lite", name: "FreeDOS 1.4 Live CD", size: "400 MB", desc: "Base DOS Kernel & Live CD", isoUrl: "https://download.freedos.org/1.4/FD14-LiveCD.zip" }
+      { id: "full", name: "FreeDOS 1.4 Full Live USB", size: "638 MB", desc: "Complete 16-bit DOS Environment with Legacy Tools & Games", isoUrl: "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-FullUSB.zip", recommended: true },
+      { id: "lite", name: "FreeDOS 1.4 Live CD", size: "280 MB", desc: "Base DOS Kernel & Live CD", isoUrl: "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-LiveCD.zip" }
     ]
   },
   { 
@@ -1008,12 +1008,12 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "springdale", 
-    name: "Springdale Linux 8", 
+    name: "Springdale Linux 8.8", 
     category: "Server", 
-    isoUrl: "https://springdale.math.ias.edu/data/springdale/8.0/x86_64/iso/Springdale%20Linux-8.0-x86_64-netinst.iso", 
-    officialSite: "http://springdale.math.ias.edu/",
+    isoUrl: "https://springdale.princeton.edu/data/springdale/8/x86_64/iso/Springdale%20Linux-8.8-x86_64-netinst.iso", 
+    officialSite: "https://springdale.princeton.edu/",
     editions: [
-      { id: "boot", name: "Springdale 8 Netinstall ISO", size: "750 MB", desc: "Princeton University / Institute for Advanced Study Enterprise Linux", isoUrl: "https://springdale.math.ias.edu/data/springdale/8.0/x86_64/iso/Springdale%20Linux-8.0-x86_64-netinst.iso", recommended: true }
+      { id: "boot", name: "Springdale 8.8 Netinstall ISO", size: "871 MB", desc: "Princeton University / Institute for Advanced Study Enterprise Linux", isoUrl: "https://springdale.princeton.edu/data/springdale/8/x86_64/iso/Springdale%20Linux-8.8-x86_64-netinst.iso", recommended: true }
     ]
   },
   { 
@@ -1100,6 +1100,238 @@ export const OS_CATALOG: OSConfig[] = [
     officialSite: "https://www.arcanoae.com/",
     editions: [
       { id: "commercial", name: "ArcaOS 5.1 Commercial Edition (Local ISO Required)", size: "800 MB", desc: "Modernized OS/2 Warp 4 for Modern Hardware", isoUrl: "", recommended: true }
+    ]
+  },
+  {
+    id: "ubuntu-mate",
+    name: "Ubuntu MATE 24.04 LTS",
+    category: "Linux",
+    isoUrl: "https://cdimage.ubuntu.com/ubuntu-mate/releases/24.04/release/ubuntu-mate-24.04.5-desktop-amd64.iso",
+    officialSite: "https://ubuntu-mate.org/",
+    frugalKernel: "/casper/vmlinuz",
+    frugalInitrd: "/casper/initrd",
+    frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
+    editions: [
+      { id: "desktop", name: "Ubuntu MATE 24.04.5 LTS", size: "4.8 GB", desc: "Classic Fast MATE Desktop on Ubuntu LTS Base", isoUrl: "https://cdimage.ubuntu.com/ubuntu-mate/releases/24.04/release/ubuntu-mate-24.04.5-desktop-amd64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "ubuntu-budgie",
+    name: "Ubuntu Budgie 24.04 LTS",
+    category: "Linux",
+    isoUrl: "https://cdimage.ubuntu.com/ubuntu-budgie/releases/24.04/release/ubuntu-budgie-24.04.5-desktop-amd64.iso",
+    officialSite: "https://ubuntubudgie.org/",
+    frugalKernel: "/casper/vmlinuz",
+    frugalInitrd: "/casper/initrd",
+    frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
+    editions: [
+      { id: "desktop", name: "Ubuntu Budgie 24.04.5 LTS", size: "4.8 GB", desc: "Modern Polished Budgie Desktop on Ubuntu LTS Base", isoUrl: "https://cdimage.ubuntu.com/ubuntu-budgie/releases/24.04/release/ubuntu-budgie-24.04.5-desktop-amd64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "ubuntu-studio",
+    name: "Ubuntu Studio 24.04 LTS",
+    category: "Linux",
+    isoUrl: "https://cdimage.ubuntu.com/ubuntustudio/releases/24.04/release/ubuntustudio-24.04.5-dvd-amd64.iso",
+    officialSite: "https://ubuntustudio.org/",
+    frugalKernel: "/casper/vmlinuz",
+    frugalInitrd: "/casper/initrd",
+    frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
+    editions: [
+      { id: "dvd", name: "Ubuntu Studio 24.04.5 DVD", size: "8.0 GB", desc: "Audio, Video, Graphics & Creator Production Workstation", isoUrl: "https://cdimage.ubuntu.com/ubuntustudio/releases/24.04/release/ubuntustudio-24.04.5-dvd-amd64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "ubuntu-cinnamon",
+    name: "Ubuntu Cinnamon 24.04 LTS",
+    category: "Linux",
+    isoUrl: "https://cdimage.ubuntu.com/ubuntucinnamon/releases/24.04/release/ubuntucinnamon-24.04.5-desktop-amd64.iso",
+    officialSite: "https://ubuntucinnamon.org/",
+    frugalKernel: "/casper/vmlinuz",
+    frugalInitrd: "/casper/initrd",
+    frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
+    editions: [
+      { id: "desktop", name: "Ubuntu Cinnamon 24.04.5 LTS", size: "6.5 GB", desc: "Official Ubuntu Flavor with Cinnamon Desktop", isoUrl: "https://cdimage.ubuntu.com/ubuntucinnamon/releases/24.04/release/ubuntucinnamon-24.04.5-desktop-amd64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "ubuntu-unity",
+    name: "Ubuntu Unity 24.04 LTS",
+    category: "Linux",
+    isoUrl: "https://cdimage.ubuntu.com/ubuntu-unity/releases/24.04/release/ubuntu-unity-24.04.5-desktop-amd64.iso",
+    officialSite: "https://ubuntuunity.org/",
+    frugalKernel: "/casper/vmlinuz",
+    frugalInitrd: "/casper/initrd",
+    frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
+    editions: [
+      { id: "desktop", name: "Ubuntu Unity 24.04.5 LTS", size: "4.0 GB", desc: "Classic Unity 7 Desktop Reborn on Ubuntu LTS", isoUrl: "https://cdimage.ubuntu.com/ubuntu-unity/releases/24.04/release/ubuntu-unity-24.04.5-desktop-amd64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "lmde",
+    name: "LMDE 7 (Mint Debian)",
+    category: "Linux",
+    isoUrl: "https://mirrors.edge.kernel.org/linuxmint/debian/lmde-7-cinnamon-64bit.iso",
+    officialSite: "https://linuxmint.com/download_lmde.php",
+    editions: [
+      { id: "cinnamon", name: "LMDE 7 Cinnamon 64-bit", size: "2.8 GB", desc: "Linux Mint Powered Directly by Debian Stable", isoUrl: "https://mirrors.edge.kernel.org/linuxmint/debian/lmde-7-cinnamon-64bit.iso", recommended: true }
+    ]
+  },
+  {
+    id: "fedora-kde",
+    name: "Fedora KDE Plasma 43",
+    category: "Linux",
+    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-43-1.6.x86_64.iso",
+    officialSite: "https://fedoraproject.org/kde/",
+    frugalKernel: "/images/pxeboot/vmlinuz",
+    frugalInitrd: "/images/pxeboot/initrd.img",
+    frugalAppend: "root=live:CDLABEL=Fedora iso-scan/filename=__ISO_PATH__",
+    editions: [
+      { id: "live", name: "Fedora KDE Desktop Live 43", size: "3.0 GB", desc: "Cutting-Edge Wayland KDE Plasma Flagship Spin", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-43-1.6.x86_64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "fedora-xfce",
+    name: "Fedora Xfce Spin 43",
+    category: "Linux",
+    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Spins/x86_64/iso/Fedora-Xfce-Live-43-1.6.x86_64.iso",
+    officialSite: "https://fedoraproject.org/spins/xfce/",
+    frugalKernel: "/images/pxeboot/vmlinuz",
+    frugalInitrd: "/images/pxeboot/initrd.img",
+    frugalAppend: "root=live:CDLABEL=Fedora iso-scan/filename=__ISO_PATH__",
+    editions: [
+      { id: "live", name: "Fedora Xfce Live 43", size: "2.6 GB", desc: "Fast Lightweight Fedora Desktop for Any PC", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Spins/x86_64/iso/Fedora-Xfce-Live-43-1.6.x86_64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "fedora-server",
+    name: "Fedora Server 43",
+    category: "Server",
+    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/Fedora-Server-dvd-x86_64-43-1.6.iso",
+    officialSite: "https://fedoraproject.org/server/",
+    editions: [
+      { id: "dvd", name: "Fedora Server 43 DVD", size: "3.2 GB", desc: "Modern Enterprise Linux Server with Cockpit Web UI", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/Fedora-Server-dvd-x86_64-43-1.6.iso", recommended: true }
+    ]
+  },
+  {
+    id: "artix",
+    name: "Artix Linux (No-systemd)",
+    category: "Linux",
+    isoUrl: "https://download.artixlinux.org/iso/artix-base-dinit-20261102-x86_64.iso",
+    officialSite: "https://artixlinux.org/",
+    editions: [
+      { id: "dinit", name: "Artix Base (dinit)", size: "1.2 GB", desc: "Arch-based systemd-free Rolling Release (dinit init)", isoUrl: "https://download.artixlinux.org/iso/artix-base-dinit-20261102-x86_64.iso", recommended: true },
+      { id: "openrc", name: "Artix Base (OpenRC)", size: "1.2 GB", desc: "Arch-based systemd-free Rolling Release (OpenRC init)", isoUrl: "https://mirror3.artixlinux.org/iso/artix-base-openrc-20261102-x86_64.iso" }
+    ]
+  },
+  {
+    id: "opnsense",
+    name: "OPNsense Firewall 26.7",
+    category: "Security",
+    isoUrl: "https://mirror.ams1.nl.leaseweb.net/opnsense/releases/mirror/OPNsense-26.7-dvd-amd64.iso.bz2",
+    officialSite: "https://opnsense.org/",
+    editions: [
+      { id: "dvd", name: "OPNsense 26.7 DVD (bz2)", size: "471 MB", desc: "Enterprise Open-Source FreeBSD Firewall & Router", isoUrl: "https://mirror.ams1.nl.leaseweb.net/opnsense/releases/mirror/OPNsense-26.7-dvd-amd64.iso.bz2", recommended: true }
+    ]
+  },
+  {
+    id: "proxmox-pbs",
+    name: "Proxmox Backup Server 4.2",
+    category: "Server",
+    isoUrl: "https://enterprise.proxmox.com/iso/proxmox-backup-server_4.2-1.iso",
+    officialSite: "https://www.proxmox.com/en/proxmox-backup-server",
+    editions: [
+      { id: "iso", name: "Proxmox Backup Server 4.2-1", size: "1.4 GB", desc: "Deduplicated Enterprise VM & Host Backup Appliance", isoUrl: "https://enterprise.proxmox.com/iso/proxmox-backup-server_4.2-1.iso", recommended: true }
+    ]
+  },
+  {
+    id: "xcpng",
+    name: "XCP-ng 8.3 Hypervisor",
+    category: "Server",
+    isoUrl: "https://updates.xcp-ng.org/isos/8.3/xcp-ng-8.3.0-20260806.iso",
+    officialSite: "https://xcp-ng.org/",
+    editions: [
+      { id: "iso", name: "XCP-ng 8.3.0 LTS ISO", size: "648 MB", desc: "Turnkey Open-Source Type-1 Xen Hypervisor Platform", isoUrl: "https://updates.xcp-ng.org/isos/8.3/xcp-ng-8.3.0-20260806.iso", recommended: true }
+    ]
+  },
+  {
+    id: "flatcar",
+    name: "Flatcar Container Linux",
+    category: "Server",
+    isoUrl: "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_iso_image.iso",
+    officialSite: "https://www.flatcar.org/",
+    editions: [
+      { id: "stable", name: "Flatcar Stable Live ISO", size: "475 MB", desc: "Immutable Minimal Container & Cloud Host OS", isoUrl: "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_iso_image.iso", recommended: true }
+    ]
+  },
+  {
+    id: "talos",
+    name: "Talos Linux (Kubernetes OS)",
+    category: "Server",
+    isoUrl: "https://github.com/siderolabs/talos/releases/download/v1.15.0/metal-amd64.iso",
+    officialSite: "https://www.talos.dev/",
+    editions: [
+      { id: "metal", name: "Talos v1.15.0 Bare-Metal ISO", size: "344 MB", desc: "API-Driven Immutable Kubernetes Operating System", isoUrl: "https://github.com/siderolabs/talos/releases/download/v1.15.0/metal-amd64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "trisquel",
+    name: "Trisquel 12.0 GNU/Linux",
+    category: "Linux",
+    isoUrl: "https://mirrors.ocf.berkeley.edu/trisquel-images/trisquel_12.0_amd64.iso",
+    officialSite: "https://trisquel.info/",
+    editions: [
+      { id: "standard", name: "Trisquel 12.0 Standard amd64", size: "3.4 GB", desc: "FSF-Endorsed 100% Free Software Linux Distribution", isoUrl: "https://mirrors.ocf.berkeley.edu/trisquel-images/trisquel_12.0_amd64.iso", recommended: true }
+    ]
+  },
+  {
+    id: "guix",
+    name: "GNU Guix System 1.5",
+    category: "Linux",
+    isoUrl: "https://ftpmirror.gnu.org/gnu/guix/guix-system-install-1.5.0.x86_64-linux.iso",
+    officialSite: "https://guix.gnu.org/",
+    editions: [
+      { id: "install", name: "GNU Guix 1.5.0 Installer ISO", size: "1.1 GB", desc: "Transactional Declarative OS Managed with GNU Guile", isoUrl: "https://ftpmirror.gnu.org/gnu/guix/guix-system-install-1.5.0.x86_64-linux.iso", recommended: true }
+    ]
+  },
+  {
+    id: "chimera-linux",
+    name: "Chimera Linux",
+    category: "Linux",
+    isoUrl: "https://repo.chimera-linux.org/live/latest/chimera-linux-x86_64-LIVE-20261103-gnome.iso",
+    officialSite: "https://chimera-linux.org/",
+    editions: [
+      { id: "gnome", name: "Chimera Live GNOME (musl)", size: "1.8 GB", desc: "LLVM/Clang, musl libc & FreeBSD Userland Linux OS", isoUrl: "https://repo.chimera-linux.org/live/latest/chimera-linux-x86_64-LIVE-20261103-gnome.iso", recommended: true }
+    ]
+  },
+  {
+    id: "rescuezilla",
+    name: "Rescuezilla 2.6.2",
+    category: "Other",
+    isoUrl: "https://github.com/rescuezilla/rescuezilla/releases/download/2.6.2/rescuezilla-2.6.2-64bit.noble.iso",
+    officialSite: "https://rescuezilla.com/",
+    editions: [
+      { id: "noble", name: "Rescuezilla 2.6.2 (Ubuntu Noble)", size: "1.5 GB", desc: "Graphical Disk Cloning, Backup & Recovery Live Tool", isoUrl: "https://github.com/rescuezilla/rescuezilla/releases/download/2.6.2/rescuezilla-2.6.2-64bit.noble.iso", recommended: true }
+    ]
+  },
+  {
+    id: "shredos",
+    name: "ShredOS Disk Eraser",
+    category: "Security",
+    isoUrl: "https://github.com/PartialVolume/shredos.x86_64/releases/download/v2025.11_32_x86-64_0.43.1/shredos-2025.11_32_i686_v0.43.1_20261010_lite.iso",
+    officialSite: "https://github.com/PartialVolume/shredos.x86_64",
+    editions: [
+      { id: "lite", name: "ShredOS Lite ISO (nwipe)", size: "99 MB", desc: "Lightweight Bootable Secure Drive Eraser (DBAN Successor)", isoUrl: "https://github.com/PartialVolume/shredos.x86_64/releases/download/v2025.11_32_x86-64_0.43.1/shredos-2025.11_32_i686_v0.43.1_20261010_lite.iso", recommended: true }
+    ]
+  },
+  {
+    id: "9front",
+    name: "9front (Modern Plan 9)",
+    category: "Other",
+    isoUrl: "https://9front.org/iso/9front-11952.amd64.iso.gz",
+    officialSite: "https://9front.org/",
+    editions: [
+      { id: "amd64", name: "9front amd64 ISO (gz)", size: "239 MB", desc: "Active Community Fork of Bell Labs Plan 9 OS", isoUrl: "https://9front.org/iso/9front-11952.amd64.iso.gz", recommended: true }
     ]
   }
 ];

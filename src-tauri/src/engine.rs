@@ -369,6 +369,52 @@ pub async fn scan_local_iso_cache() -> Result<Vec<LocalIsoMeta>, String> {
     Ok(found)
 }
 
+/// Validates the leading bytes of a downloaded OS image so HTML error pages or
+/// truncated junk never pass as a bootable ISO/IMG/archive.
+pub fn verify_image_magic_bytes(header: &[u8]) -> Result<&'static str, &'static str> {
+    if header.len() < 4 {
+        return Err("file_too_small");
+    }
+    let trim_start = header.iter().position(|b| !b.is_ascii_whitespace()).unwrap_or(0);
+    let head = &header[trim_start..];
+    if head.len() >= 5 {
+        let lower: Vec<u8> = head[..head.len().min(32)].iter().map(|b| b.to_ascii_lowercase()).collect();
+        if lower.starts_with(b"<!doctype") || lower.starts_with(b"<html") || lower.starts_with(b"<?xml") {
+            return Err("html_error_page");
+        }
+    }
+    // ISO-9660 Primary Volume Descriptor magic ("CD001" at sector 16, 17, or 18)
+    for offset in [0x8001usize, 0x8801, 0x9001] {
+        if header.len() >= offset + 5 && &header[offset..offset + 5] == b"CD001" {
+            return Ok("iso9660");
+        }
+    }
+    // Common compressed / archive OS image signatures
+    if header.starts_with(&[0x1f, 0x8b]) {
+        return Ok("gzip");
+    }
+    if header.starts_with(&[0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00]) {
+        return Ok("xz");
+    }
+    if header.starts_with(b"BZh") {
+        return Ok("bzip2");
+    }
+    if header.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
+        return Ok("zstd");
+    }
+    if header.starts_with(b"PK\x03\x04") || header.starts_with(b"PK\x05\x06") {
+        return Ok("zip");
+    }
+    if header.starts_with(&[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]) {
+        return Ok("7z");
+    }
+    // Bootable hybrid MBR / raw disk image signature (0x55AA at byte 510)
+    if header.len() >= 512 && header[510] == 0x55 && header[511] == 0xaa {
+        return Ok("mbr_boot_image");
+    }
+    Err("unknown_image_format")
+}
+
 pub async fn resolve_live_iso_from_directory(client: &reqwest::Client, failed_url: &str, os_id: &str) -> Option<String> {
     let base_dir = if failed_url.contains("releases.ubuntu.com") {
         if failed_url.contains("/24.04") {
@@ -383,10 +429,16 @@ pub async fn resolve_live_iso_from_directory(client: &reqwest::Client, failed_ur
     } else if failed_url.contains("debian.org") {
         "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/"
     } else if failed_url.contains("fedoraproject.org") {
-        if failed_url.contains("Workstation") {
-            "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/"
+        if failed_url.contains("KDE") {
+            "https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/"
+        } else if failed_url.contains("Spins") {
+            "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Spins/x86_64/iso/"
+        } else if failed_url.contains("Server") {
+            "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/"
+        } else if failed_url.contains("Workstation") {
+            "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Workstation/x86_64/iso/"
         } else {
-            "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Server/x86_64/iso/"
+            "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/"
         }
     } else if failed_url.contains("linuxmint") {
         "https://mirrors.kernel.org/linuxmint/stable/22/"
@@ -506,12 +558,57 @@ fn get_mirrors_for_os(id: &str, primary_url: &str) -> Vec<String> {
             mirrors.push("https://mirrors.kernel.org/debian-cd/current/amd64/iso-cd/".into());
         },
         "fedora" => {
-            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/41/Workstation/x86_64/iso/".into());
-            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/40/Workstation/x86_64/iso/".into());
+            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/43/Workstation/x86_64/iso/".into());
+            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/".into());
+        },
+        "fedora-kde" => {
+            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/".into());
+        },
+        "fedora-xfce" => {
+            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/43/Spins/x86_64/iso/".into());
+        },
+        "fedora-server" => {
+            mirrors.push("https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/".into());
         },
         "mint" => {
             mirrors.push("https://mirrors.edge.kernel.org/linuxmint/stable/22/".into());
             mirrors.push("https://mirror.cs.uchicago.edu/linuxmint-images/stable/22/".into());
+        },
+        "lmde" => {
+            mirrors.push("https://mirrors.edge.kernel.org/linuxmint/debian/lmde-7-cinnamon-64bit.iso".into());
+            mirrors.push("https://mirror.cs.uchicago.edu/linuxmint-images/debian/lmde-7-cinnamon-64bit.iso".into());
+        },
+        "artix" => {
+            mirrors.push("https://download.artixlinux.org/iso/artix-base-dinit-20261102-x86_64.iso".into());
+            mirrors.push("https://mirror3.artixlinux.org/iso/artix-base-openrc-20261102-x86_64.iso".into());
+        },
+        "freedos" => {
+            mirrors.push("https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-FullUSB.zip".into());
+            mirrors.push("https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-LiveCD.zip".into());
+        },
+        "springdale" => {
+            mirrors.push("https://springdale.princeton.edu/data/springdale/8/x86_64/iso/Springdale%20Linux-8.8-x86_64-netinst.iso".into());
+            mirrors.push("https://springdale.princeton.edu/data/springdale/8/x86_64/iso/".into());
+        },
+        "ubuntu-mate" => {
+            mirrors.push("https://cdimage.ubuntu.com/ubuntu-mate/releases/24.04/release/ubuntu-mate-24.04.5-desktop-amd64.iso".into());
+            mirrors.push("https://cdimage.ubuntu.com/ubuntu-mate/releases/24.04/release/".into());
+        },
+        "ubuntu-budgie" => {
+            mirrors.push("https://cdimage.ubuntu.com/ubuntu-budgie/releases/24.04/release/ubuntu-budgie-24.04.5-desktop-amd64.iso".into());
+            mirrors.push("https://cdimage.ubuntu.com/ubuntu-budgie/releases/24.04/release/".into());
+        },
+        "ubuntu-studio" => {
+            mirrors.push("https://cdimage.ubuntu.com/ubuntustudio/releases/24.04/release/ubuntustudio-24.04.5-dvd-amd64.iso".into());
+            mirrors.push("https://cdimage.ubuntu.com/ubuntustudio/releases/24.04/release/".into());
+        },
+        "ubuntu-cinnamon" => {
+            mirrors.push("https://cdimage.ubuntu.com/ubuntucinnamon/releases/24.04/release/ubuntucinnamon-24.04.5-desktop-amd64.iso".into());
+            mirrors.push("https://cdimage.ubuntu.com/ubuntucinnamon/releases/24.04/release/".into());
+        },
+        "ubuntu-unity" => {
+            mirrors.push("https://cdimage.ubuntu.com/ubuntu-unity/releases/24.04/release/ubuntu-unity-24.04.5-desktop-amd64.iso".into());
+            mirrors.push("https://cdimage.ubuntu.com/ubuntu-unity/releases/24.04/release/".into());
         },
         "rocky" => {
             mirrors.push("https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso".into());
@@ -527,10 +624,6 @@ fn get_mirrors_for_os(id: &str, primary_url: &str) -> Vec<String> {
         "opensuse" => {
             mirrors.push("https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso".into());
             mirrors.push("https://download.opensuse.org/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Media.iso".into());
-        },
-        "manjaro" => {
-            mirrors.push("https://download.manjaro.org/kde/24.0.2/manjaro-kde-24.0.2-240618-linux69.iso".into());
-            mirrors.push("https://mirror.init7.net/manjaro/kde/24.0.2/manjaro-kde-24.0.2-240618-linux69.iso".into());
         },
         _ => {}
     }
@@ -1146,6 +1239,7 @@ pub async fn install_os(
     }
 
     let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0")
         .redirect(reqwest::redirect::Policy::limited(10))
         .tcp_keepalive(Some(std::time::Duration::from_secs(15)))
         .connect_timeout(std::time::Duration::from_secs(30))
@@ -1234,13 +1328,22 @@ pub async fn install_os(
             // Probe server for Content-Length and Range support
             let mut probe_res = client.head(&active_url).send().await;
 
+            // Many mirrors reject HEAD with 405 Method Not Allowed; verify with GET Range 0-0 before scraping dirs
+            if matches!(&probe_res, Ok(r) if r.status() == reqwest::StatusCode::METHOD_NOT_ALLOWED) {
+                if let Ok(gr) = client.get(&active_url).header("Range", "bytes=0-0").send().await {
+                    probe_res = Ok(gr);
+                }
+            }
+
             // Directory index URLs OR 404/403/HTML responses trigger live directory ISO resolver
             let is_html_or_dir = active_url.ends_with('/') || match &probe_res {
                 Ok(r) => {
-                    let status_bad = r.status() == reqwest::StatusCode::NOT_FOUND || r.status() == reqwest::StatusCode::FORBIDDEN;
+                    let status_bad = r.status() == reqwest::StatusCode::NOT_FOUND
+                        || r.status() == reqwest::StatusCode::FORBIDDEN
+                        || r.status() == reqwest::StatusCode::GONE;
                     let is_html = r.headers().get(reqwest::header::CONTENT_TYPE)
                         .and_then(|v| v.to_str().ok())
-                        .map(|ct| ct.contains("text/html"))
+                        .map(|ct| ct.to_ascii_lowercase().contains("text/html"))
                         .unwrap_or(false);
                     status_bad || (is_html && !active_url.contains("sourceforge.net"))
                 },
@@ -1497,6 +1600,15 @@ pub async fn install_os(
             };
 
             let is_partial = res.status() == reqwest::StatusCode::PARTIAL_CONTENT;
+            let ct_is_html = res.headers().get(reqwest::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .map(|ct| ct.to_ascii_lowercase().contains("text/html"))
+                .unwrap_or(false);
+            if ct_is_html {
+                last_download_err = format!("Mirror returned HTML page instead of OS image ({})", active_url);
+                let _ = app.emit("command-output", Payload { message: format!("⚠️ {}\n", last_download_err) });
+                continue;
+            }
             let content_len = res.content_length().unwrap_or(0);
             let s_total_size = if is_partial { existing_bytes + content_len } else { content_len };
 
@@ -1586,7 +1698,7 @@ pub async fn install_os(
             return Err(format!("ISO_DOWNLOAD_FAILED: All mirrors exhausted. Last error: {}", last_download_err));
         }
 
-        // Stage 3: SHA-256 Digest Computation
+        // Stage 3: Magic-Byte Format Proof & SHA-256 Digest Computation
         let _ = app.emit("download-telemetry", DownloadTelemetry {
             mbps: 0.0,
             downloaded_mb: (iso_path.metadata().map(|m| m.len()).unwrap_or(0) as f64) / (1024.0 * 1024.0),
@@ -1596,10 +1708,29 @@ pub async fn install_os(
             sha256: "".into(),
             is_accelerated: true,
             eta_seconds: 0,
-            stage: "Stage 3: Computing SHA-256 Digest".into(),
+            stage: "Stage 3: Verifying Image Signature & SHA-256".into(),
             stage_index: 3,
         });
-        let _ = app.emit("install-progress", InstallProgress { i: 99, text: "🔒 Stage 3: Computing SHA-256 Checksum...".into(), total: 100, done: false });
+        let _ = app.emit("install-progress", InstallProgress { i: 99, text: "🔒 Stage 3: Verifying ISO magic bytes & SHA-256 Checksum...".into(), total: 100, done: false });
+
+        if let Ok(mut f_head) = tokio::fs::File::open(&iso_path).await {
+            let mut head_buf = vec![0u8; 65536];
+            if let Ok(n) = f_head.read(&mut head_buf).await {
+                head_buf.truncate(n);
+                match verify_image_magic_bytes(&head_buf) {
+                    Ok(fmt) => {
+                        let _ = app.emit("command-output", Payload { message: format!("🟢 Image signature verified: {}\n", fmt) });
+                    }
+                    Err("html_error_page") => {
+                        let _ = tokio::fs::remove_file(&iso_path).await;
+                        return Err("ISO_DOWNLOAD_FAILED: Downloaded file is an HTML error/redirect page, not a valid OS image. Deleted automatically — please try another mirror or link a local ISO.".into());
+                    }
+                    Err(code) => {
+                        let _ = app.emit("command-output", Payload { message: format!("⚠️ Image magic notice ({}) — continuing with SHA-256 check.\n", code) });
+                    }
+                }
+            }
+        }
 
         if let Ok(mut f) = tokio::fs::File::open(&iso_path).await {
             use sha2::{Sha256, Digest};

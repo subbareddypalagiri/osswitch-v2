@@ -109,3 +109,22 @@ fn test_baremetal_grub_cfg_honors_frugal_and_quotes_nocloud() {
     assert!(fedora.contains("/images/pxeboot/vmlinuz"));
     assert!(!fedora.contains("hd:LABEL=OSWITCH"));
 }
+
+#[test]
+fn test_verify_image_magic_bytes_accepts_iso_archives_and_rejects_html() {
+    let mut iso = vec![0u8; 0x8010];
+    iso[0x8001..0x8006].copy_from_slice(b"CD001");
+    assert_eq!(engine::verify_image_magic_bytes(&iso), Ok("iso9660"));
+
+    let mut mbr = vec![0u8; 512];
+    mbr[510] = 0x55;
+    mbr[511] = 0xaa;
+    assert_eq!(engine::verify_image_magic_bytes(&mbr), Ok("mbr_boot_image"));
+
+    assert_eq!(engine::verify_image_magic_bytes(b"\x1f\x8b\x08\x00"), Ok("gzip"));
+    assert_eq!(engine::verify_image_magic_bytes(b"BZh91AY"), Ok("bzip2"));
+    assert_eq!(engine::verify_image_magic_bytes(b"PK\x03\x04test"), Ok("zip"));
+    assert_eq!(engine::verify_image_magic_bytes(b"<!DOCTYPE html><html>err"), Err("html_error_page"));
+    assert_eq!(engine::verify_image_magic_bytes(b"  <html><body>404</body>"), Err("html_error_page"));
+    assert_eq!(engine::verify_image_magic_bytes(b"12"), Err("file_too_small"));
+}

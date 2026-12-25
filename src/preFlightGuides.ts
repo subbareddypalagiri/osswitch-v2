@@ -33,10 +33,16 @@ const ARCH_FAMILY_IDS = new Set([
   "garuda-dragonfly",
   "cachyos",
   "athena",
+  "artix",
 ]);
 const UBUNTU_FAMILY_IDS = new Set([
   "ubuntu",
   "ubuntu-server",
+  "ubuntu-mate",
+  "ubuntu-budgie",
+  "ubuntu-studio",
+  "ubuntu-cinnamon",
+  "ubuntu-unity",
   "kubuntu",
   "xubuntu",
   "lubuntu",
@@ -47,9 +53,12 @@ const UBUNTU_FAMILY_IDS = new Set([
   "zorin-lite",
   "kdeneon",
   "elementary",
+  "trisquel",
+  "rescuezilla",
 ]);
 const DEBIAN_FAMILY_IDS = new Set([
   "debian",
+  "lmde",
   "kali",
   "parrot",
   "mxlinux",
@@ -61,9 +70,14 @@ const DEBIAN_FAMILY_IDS = new Set([
   "q4os",
   "pureos",
   "tails",
+  "proxmox",
+  "proxmox-pbs",
 ]);
 const FEDORA_FAMILY_IDS = new Set([
   "fedora",
+  "fedora-kde",
+  "fedora-xfce",
+  "fedora-server",
   "fedora-kinoite",
   "fedora-silverblue",
   "nobara",

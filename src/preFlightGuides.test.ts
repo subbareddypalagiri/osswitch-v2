@@ -69,4 +69,15 @@ describe("getPreFlightGuide", () => {
     expect(vbox.badge).toBe("6/8 AUTO • 2 BY YOU");
     expect(vbox.appSteps.join(" ")).toContain("VirtualBox");
   });
+
+  it("maps newly added distros to the right honest OS family guidance", () => {
+    const artix = getPreFlightGuide({ id: "artix", name: "Artix Linux", locked: false }, "micro_vm", false);
+    expect(artix.userSteps.join(" ")).toContain("archinstall");
+
+    const lmde = getPreFlightGuide({ id: "lmde", name: "LMDE 7", locked: false }, "baremetal_grub", false);
+    expect(lmde.userSteps.join(" ")).toContain("Live ISO Loopback");
+
+    const fkde = getPreFlightGuide({ id: "fedora-kde", name: "Fedora KDE Plasma 43", locked: false }, "baremetal_grub", false);
+    expect(fkde.userSteps.join(" ")).toContain("CDLABEL=Fedora");
+  });
 });

@@ -107,30 +107,100 @@ jobs:
           convert /tmp/alpine_uefi.ppm alpine_uefi_boot.png
           ls -lh alpine_uefi_boot.png /tmp/alpine_serial.log
 
-      - name: Audit All 101 OS Catalog URLs
+      - name: Cloud Download Proof Audit (All OSes — 64KB Range Stream + Magic Bytes + Size)
         run: |
           node - << 'NODEEOF'
           const fs = require('fs');
-          const { exec } = require('child_process');
+          const { execFile } = require('child_process');
           const catalog = JSON.parse(fs.readFileSync('catalog.json', 'utf8'));
+          const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0';
+          const MINI_IDS = new Set(['netboot', 'kolibrios', 'templeos', 'tinycore', 'freedos']);
 
-          function curlCode(args) {
+          function detectMagic(buf) {
+            if (!buf || buf.length < 4) return 'too_small';
+            const trimmed = buf.toString('utf8', 0, Math.min(buf.length, 64)).trimStart().toLowerCase();
+            if (trimmed.startsWith('<!doctype') || trimmed.startsWith('<html') || trimmed.startsWith('<?xml')) {
+              return 'html_error';
+            }
+            for (const off of [0x8001, 0x8801, 0x9001]) {
+              if (buf.length >= off + 5 && buf.toString('ascii', off, off + 5) === 'CD001') return 'iso9660';
+            }
+            if (buf[0] === 0x1f && buf[1] === 0x8b) return 'gzip';
+            if (buf[0] === 0xfd && buf[1] === 0x37 && buf[2] === 0x7a && buf[3] === 0x58) return 'xz';
+            if (buf.toString('ascii', 0, 3) === 'BZh') return 'bzip2';
+            if (buf[0] === 0x28 && buf[1] === 0xb5 && buf[2] === 0x2f && buf[3] === 0xfd) return 'zstd';
+            if (buf[0] === 0x50 && buf[1] === 0x4b && (buf[2] === 0x03 || buf[2] === 0x05)) return 'zip';
+            if (buf[0] === 0x37 && buf[1] === 0x7a && buf[2] === 0xbc && buf[3] === 0xaf) return '7z';
+            if (buf.length >= 512 && buf[510] === 0x55 && buf[511] === 0xaa) return 'mbr_boot';
+            return 'unknown';
+          }
+
+          function fetchProofChunk(url, tmpFile, hdrFile) {
             return new Promise((resolve) => {
-              exec(`curl ${args}`, { encoding: 'utf8', timeout: 45000 }, (err, stdout) => {
-                resolve(parseInt((stdout || '').trim(), 10) || 0);
-              });
+              execFile(
+                'curl',
+                ['-sL', '--retry', '1', '--retry-delay', '1', '--max-time', '18', '-A', UA, '-r', '0-65535', '-D', hdrFile, '-o', tmpFile, url],
+                { timeout: 45000 },
+                () => {
+                  let hdr = '';
+                  let buf = Buffer.alloc(0);
+                  try { hdr = fs.readFileSync(hdrFile, 'utf8'); } catch {}
+                  try { buf = fs.readFileSync(tmpFile); } catch {}
+                  try { fs.unlinkSync(hdrFile); } catch {}
+                  try { fs.unlinkSync(tmpFile); } catch {}
+                  const statuses = hdr.match(/^HTTP\/[^\r\n]+/gm) || [];
+                  const last = statuses[statuses.length - 1] || '';
+                  const code = parseInt((last.match(/\s(\d{3})\b/) || [])[1] || '0', 10);
+                  const ctMatch = (hdr.match(/^content-type:\s*([^\r\n;]+)/gim) || []).pop() || '';
+                  const ct = ctMatch.replace(/^content-type:\s*/i, '').trim().toLowerCase();
+                  const crMatch = (hdr.match(/^content-range:\s*bytes\s+\d+-\d+\/(\d+)/gim) || []).pop() || '';
+                  const crTotal = parseInt((crMatch.match(/\/(\d+)/) || [])[1] || '0', 10);
+                  const clMatch = (hdr.match(/^content-length:\s*(\d+)/gim) || []).pop() || '';
+                  const totalBytes = crTotal || parseInt((clMatch.match(/(\d+)/) || [])[1] || '0', 10);
+                  const rangeOk = code === 206 || /^accept-ranges:\s*bytes/im.test(hdr);
+                  resolve({ code, ct, totalBytes, rangeOk, sampledBytes: buf.length, magic: detectMagic(buf) });
+                }
+              );
+            });
+          }
+
+          function fetchText(url) {
+            return new Promise((resolve) => {
+              execFile('curl', ['-sL', '--max-time', '12', '-A', UA, url], { maxBuffer: 2 * 1024 * 1024, timeout: 16000 }, (err, out) => resolve(out || ''));
             });
           }
 
           async function checkEntry([id, entry]) {
-            if (entry.locked || !entry.isoUrl) return { id, state: 'locked', code: 0 };
-            let num = await curlCode(`-sIL --retry 1 --retry-delay 1 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 12 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
-            if (num === 403 || num === 405 || num === 0) {
-              num = await curlCode(`-sL --retry 1 --retry-delay 1 -r 0-0 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0" --max-time 12 -o /dev/null -w "%{http_code}" "${entry.isoUrl}"`);
+            if (entry.locked || !entry.isoUrl) {
+              return { id, name: entry.name, state: 'locked', code: 0, sizeMb: null, range8Stream: false, format: '-', url: entry.isoUrl || '' };
             }
-            if (num >= 200 && num < 400) return { id, state: 'live', code: num };
-            if (num === 403 && entry.isoUrl.includes('sourceforge.net')) return { id, state: 'waf_blocked', code: num };
-            return { id, state: 'dead', code: num };
+            let targetUrl = entry.isoUrl;
+            let resolvedFromDir = false;
+            if (targetUrl.endsWith('/')) {
+              const html = await fetchText(targetUrl);
+              const matches = [...new Set([...html.matchAll(/href=["']?([^"'>\s]+\.(?:iso|img|img\.gz|zip))["']?/gi)].map(m => m[1]))];
+              const pick = matches.filter(f => !f.includes('.torrent') && !f.includes('.zsync') && !f.includes('.sha')).sort().pop();
+              if (pick) {
+                targetUrl = pick.startsWith('http') ? pick : targetUrl + pick.replace(/^\.\//, '');
+                resolvedFromDir = true;
+              }
+            }
+            const safe = id.replace(/[^a-z0-9_-]/gi, '_');
+            const p = await fetchProofChunk(targetUrl, `/tmp/proof_${safe}.bin`, `/tmp/proof_${safe}.hdr`);
+            const sizeMb = p.totalBytes > 0 ? Number((p.totalBytes / 1048576).toFixed(1)) : null;
+            const minBytes = MINI_IDS.has(id) ? 100000 : 10000000;
+            const isHtml = p.ct.includes('text/html') || p.magic === 'html_error';
+
+            if (p.code >= 200 && p.code < 400 && !isHtml && (p.totalBytes === 0 || p.totalBytes >= minBytes)) {
+              const state = (p.magic === 'iso9660' || p.magic === 'mbr_boot' || ['gzip','xz','bzip2','zstd','zip','7z'].includes(p.magic))
+                ? 'verified'
+                : 'live_untyped';
+              return { id, name: entry.name, state, code: p.code, sizeMb, range8Stream: p.rangeOk, format: p.magic, resolvedFromDir, url: targetUrl };
+            }
+            if (p.code === 403 && entry.isoUrl.includes('sourceforge.net')) {
+              return { id, name: entry.name, state: 'sf_waf', code: p.code, sizeMb, range8Stream: false, format: 'waf_403', url: targetUrl };
+            }
+            return { id, name: entry.name, state: 'dead', code: p.code, sizeMb, range8Stream: p.rangeOk, format: isHtml ? 'html_error' : p.magic, url: targetUrl };
           }
 
           (async () => {
@@ -139,33 +209,51 @@ jobs:
             for (let i = 0; i < entries.length; i += 8) {
               results.push(...await Promise.all(entries.slice(i, i + 8).map(checkEntry)));
             }
-            const live = results.filter(r => r.state === 'live').length;
-            const waf = results.filter(r => r.state === 'waf_blocked');
+            const verified = results.filter(r => r.state === 'verified').length;
+            const liveUntyped = results.filter(r => r.state === 'live_untyped');
+            const rangeReady = results.filter(r => r.range8Stream).length;
+            const waf = results.filter(r => r.state === 'sf_waf');
             const locked = results.filter(r => r.state === 'locked').length;
             const dead = results.filter(r => r.state === 'dead');
-            const summary = `Catalog Audit -> Live: ${live}, SF-WAF(403): ${waf.length}, Locked/Manual: ${locked}, Dead: ${dead.length}`;
+            const total = results.length;
+
+            const summary = `Cloud Download Proof (${total} OSes) -> Verified Magic+Stream: ${verified}, Live(untyped): ${liveUntyped.length}, 8-Stream Range Ready: ${rangeReady}, SF-WAF(403): ${waf.length}, Locked/Manual: ${locked}, Dead: ${dead.length}`;
             console.log(summary);
-            const wafText = waf.map(d => `${d.id}: HTTP ${d.code}`).join(', ');
-            const deadText = dead.map(d => `${d.id}: HTTP ${d.code}`).join(', ');
-            if (waf.length) console.log(`::warning::SourceForge WAF 403 (${waf.length}): ${wafText}`);
-            if (dead.length) console.log(`::warning::Dead/Timeout URLs (${dead.length}): ${deadText}`);
+            fs.writeFileSync('oswitch-download-proof.json', JSON.stringify({ generatedAt: new Date().toISOString(), summary, results }, null, 2));
+
+            const lines = [
+              `## ${summary}`,
+              '',
+              '> Verified on GitHub Cloud Runner via 64 KB HTTP Range stream + magic-byte signature check (0 bytes downloaded on user laptop).',
+              '',
+              '| OS ID | Status | HTTP | Size (MB) | Format | 8-Stream |',
+              '|---|---|---:|---:|---|:-:|',
+              ...results.map(r => `| \`${r.id}\` | ${r.state} | ${r.code || '-'} | ${r.sizeMb ?? '-'} | ${r.format} | ${r.range8Stream ? 'YES' : '-'} |`),
+            ];
+            const md = lines.join('\n') + '\n';
+            fs.writeFileSync('oswitch-download-proof.md', md);
             if (process.env.GITHUB_STEP_SUMMARY) {
-              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n${wafText ? `SF WAF 403: ${wafText}\n\n` : ''}${deadText ? `Dead/Timeout: ${deadText}\n` : 'No non-WAF dead URLs detected.\n'}`);
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
             }
-            if (live < 60 || dead.length > 2) {
-              console.log(`::error::${summary} | ${deadText}`);
+            if (waf.length) console.log(`::warning::SourceForge WAF 403 (${waf.length}): ${waf.map(x => `${x.id}:${x.code}`).join(', ')}`);
+            if (dead.length) console.log(`::warning::Dead/HTML/Timeout (${dead.length}): ${dead.map(x => `${x.id}:${x.code}/${x.format}`).join(', ')}`);
+            if (liveUntyped.length) console.log(`::notice::Live untyped (${liveUntyped.length}): ${liveUntyped.map(x => `${x.id}:${x.format}`).join(', ')}`);
+            if (verified + liveUntyped.length < 75 || dead.length > 3) {
+              console.log(`::error::${summary}`);
               process.exit(1);
             }
           })();
           NODEEOF
 
-      - name: Upload Cloud UEFI Boot Screenshots
+      - name: Upload Cloud Proof Reports & UEFI Boot Screenshots
         uses: actions/upload-artifact@v4
         with:
-          name: cloud-uefi-boot-screenshots
+          name: cloud-download-proof-and-uefi-screenshots
           path: |
             netboot_uefi_boot.png
             alpine_uefi_boot.png
+            oswitch-download-proof.json
+            oswitch-download-proof.md
 
   windows-vhd-ventoy-e2e:
     name: Windows Cloud E2E (Tests + Virtual USB VHD GPT + 9891 Tools Audit)
