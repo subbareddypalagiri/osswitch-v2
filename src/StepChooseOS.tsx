@@ -189,21 +189,21 @@ export default function StepChooseOS({
   const selectableCount = selectedOS.filter(id => id !== "windows" && id !== "macos").length;
 
   return (
-    <div className="w-full h-full flex flex-col items-center pt-8 pb-4">
-      <div className="bg-white/95 dark:bg-[#111522]/95 border border-[#e2d8cc] dark:border-white/10 rounded-3xl max-w-[1240px] p-8 w-full flex-grow flex flex-col overflow-hidden animate-[fadeIn_0.3s_ease-out] shadow-[0_20px_50px_rgba(180,140,100,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+    <div className="w-full h-full min-w-0 flex flex-col items-center pt-2 md:pt-6 pb-3 md:pb-4">
+      <div className="bg-white/95 dark:bg-[#111522]/95 border border-[#e2d8cc] dark:border-white/10 rounded-2xl md:rounded-3xl max-w-[1240px] p-4 sm:p-6 lg:p-8 w-full min-w-0 flex-grow flex flex-col overflow-hidden animate-[fadeIn_0.3s_ease-out] shadow-[0_20px_50px_rgba(180,140,100,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
         
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-600 dark:bg-blue-500 shadow-[0_0_8px_rgba(217,119,6,0.8)] dark:shadow-[0_0_8px_rgba(59,130,246,0.8)]"></span>
               <span className="text-amber-800 dark:text-blue-400 text-xs font-mono font-bold uppercase tracking-wider">Step 3 of 7</span>
             </div>
-            <h2 className="text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight">
               Operating System Catalog
             </h2>
           </div>
 
-          <div className="flex items-center bg-[#f0ebe1] dark:bg-black/40 p-1 rounded-xl border border-[#ded3c4] dark:border-white/10">
+          <div className="flex items-center flex-wrap bg-[#f0ebe1] dark:bg-black/40 p-1 rounded-xl border border-[#ded3c4] dark:border-white/10 shrink-0">
             <button 
               onClick={() => setActiveTab("catalog")}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
@@ -293,12 +293,12 @@ export default function StepChooseOS({
           </div>
         ) : (
           <>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-              <p className="text-stone-600 dark:text-slate-400 text-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3">
+              <p className="text-stone-600 dark:text-slate-400 text-xs sm:text-sm min-w-0">
                 Select your target operating system and choose the execution environment.
               </p>
               
-              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => handlePickCustomIso()}
@@ -309,14 +309,14 @@ export default function StepChooseOS({
                   <span>Select Local ISO (0 GB)</span>
                 </button>
 
-                <div className="relative flex-grow sm:flex-grow-0">
+                <div className="relative flex-grow min-w-[180px] lg:flex-grow-0">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-slate-400" />
                   <input 
                     type="text" 
                     placeholder={`Search ${displayList.length} OS Distributions...`} 
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="bg-[#fbf8f3] dark:bg-black/30 border border-[#dcd2c4] dark:border-white/10 rounded-xl py-2 pl-10 pr-4 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder-slate-400 focus:outline-none focus:border-amber-700 dark:focus:border-blue-500 focus:ring-1 focus:ring-amber-700 dark:focus:ring-blue-500 transition-all w-full sm:w-[260px]"
+                    className="bg-[#fbf8f3] dark:bg-black/30 border border-[#dcd2c4] dark:border-white/10 rounded-xl py-2 pl-10 pr-4 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder-slate-400 focus:outline-none focus:border-amber-700 dark:focus:border-blue-500 focus:ring-1 focus:ring-amber-700 dark:focus:ring-blue-500 transition-all w-full lg:w-[240px]"
                   />
                 </div>
               </div>
@@ -417,11 +417,11 @@ export default function StepChooseOS({
                         <div className="flex items-start gap-3.5 mb-2.5 pr-4">
                           <OSLogo id={os.id} size={36} className="flex-shrink-0 mt-0.5" />
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-stone-900 dark:text-white font-bold text-base leading-tight">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-stone-900 dark:text-white font-bold text-sm sm:text-base leading-tight min-w-0">
                                 {os.name}
                               </span>
-                              <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                                 {hasZeroClickEdition && !isLocalLinked && (
                                   <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35">
                                     ⚡ 0-CLICK VM

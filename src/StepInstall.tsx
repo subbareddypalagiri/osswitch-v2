@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn, Event } from "@tauri-apps/api/event";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { getPreFlightGuide } from "./preFlightGuides";
+import { getPreFlightGuide, isCloudImageUrl } from "./preFlightGuides";
 import PreFlightNote from "./PreFlightNote";
 
 // Safety guard: Tauri APIs only work inside the desktop app, not in a browser
@@ -183,6 +183,7 @@ export default function StepInstall({
   const [biosKeys, setBiosKeys] = useState<BiosKeyHint | null>(null);
   const [isCheckingSafety, setIsCheckingSafety] = useState(false);
   const [autoCarveSpace, setAutoCarveSpace] = useState(true);
+  const [installDesktop, setInstallDesktop] = useState(false);
   const [preCarveNotice, setPreCarveNotice] = useState<string | null>(null);
   const [fallbackMode, setFallbackMode] = useState<{active: boolean, url: string, id: string}>({active: false, url: "", id: ""});
   const [bundleProgress, setBundleProgress] = useState<Record<string, string>>({});
@@ -416,7 +417,8 @@ export default function StepInstall({
           frugalAppend: catalogEntry?.frugalAppend,
           username: userName,
           password: userPassword,
-          hostname: hostName
+          hostname: hostName,
+          installDesktop: installDesktop
         });
       }
       
@@ -902,22 +904,42 @@ export default function StepInstall({
               </div>
             )}
 
-            {activeTab !== "tools_only" && activeOSDetails && !isInstalling && (
-              <div className="mb-4">
-                <PreFlightNote
-                  guide={getPreFlightGuide(
-                    activeOSDetails,
-                    selectedIntents[activeTab || ""] || "micro_vm",
-                    !!localIsoPaths?.[activeTab || ""],
-                    (activeOSDetails.editions?.find((e: any) => e.id === selectedEditions?.[activeTab || ""]) || activeOSDetails.editions?.[0])?.isoUrl
+            {activeTab !== "tools_only" && activeOSDetails && !isInstalling && (() => {
+              const activeMode = selectedIntents[activeTab || ""] || "micro_vm";
+              const activeEd = activeOSDetails.editions?.find((e: any) => e.id === selectedEditions?.[activeTab || ""]) || activeOSDetails.editions?.[0];
+              const isZeroClickVm = !localIsoPaths?.[activeTab || ""]
+                && isCloudImageUrl(activeEd?.isoUrl)
+                && (activeMode === "micro_vm" || activeMode === "vbox_vm" || activeMode === "vmware_vm");
+              return (
+                <div className="mb-4 space-y-2.5">
+                  <PreFlightNote
+                    guide={getPreFlightGuide(
+                      activeOSDetails,
+                      activeMode,
+                      !!localIsoPaths?.[activeTab || ""],
+                      activeEd?.isoUrl
+                    )}
+                    officialSite={activeOSDetails.officialSite}
+                    onPickLocalIso={handlePickLocalIsoForActive}
+                    showManualButtons={activeOSDetails.locked && !localIsoPaths?.[activeTab || ""]}
+                    compact
+                  />
+                  {isZeroClickVm && (
+                    <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-stone-800 dark:text-emerald-100 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={installDesktop}
+                        onChange={(e) => setInstallDesktop(e.target.checked)}
+                        className="mt-0.5 rounded border-emerald-500/40 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                      />
+                      <span>
+                        <strong>Auto-install XFCE Desktop GUI on first boot</strong> (Optional — turns CLI into a full graphical desktop with LightDM; needs internet &amp; adds ~2–5 min on first boot)
+                      </span>
+                    </label>
                   )}
-                  officialSite={activeOSDetails.officialSite}
-                  onPickLocalIso={handlePickLocalIsoForActive}
-                  showManualButtons={activeOSDetails.locked && !localIsoPaths?.[activeTab || ""]}
-                  compact
-                />
-              </div>
-            )}
+                </div>
+              );
+            })()}
             
             <button 
               className={`w-full py-3.5 rounded-xl font-bold flex justify-center items-center gap-2 transition-all mb-6 text-base tracking-wide

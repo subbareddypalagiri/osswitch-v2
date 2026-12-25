@@ -470,13 +470,12 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "slax", 
-    name: "Slax", 
+    name: "Slax 12.2 (Debian)", 
     category: "Linux", 
-    isoUrl: "",
+    isoUrl: "https://ftp.sh.cvut.cz/slax/Slax-12.x/slax-64bit-debian-12.2.0.iso",
     officialSite: "https://www.slax.org/",
-    locked: true,
     editions: [
-      { id: "debian", name: "Slax Debian Based (Manual Site Download)", size: "280 MB", desc: "Pocket Operating System based on Debian (Browser Download or Local ISO)", isoUrl: "", recommended: true }
+      { id: "debian", name: "Slax 12.2.0 Debian 64-bit", size: "416 MB", desc: "Pocket Operating System based on Debian 12 (Official University Mirror)", isoUrl: "https://ftp.sh.cvut.cz/slax/Slax-12.x/slax-64bit-debian-12.2.0.iso", recommended: true }
     ]
   },
   { 
@@ -530,12 +529,12 @@ export const OS_CATALOG: OSConfig[] = [
   },
   { 
     id: "reactos", 
-    name: "ReactOS", 
+    name: "ReactOS 0.4.16", 
     category: "Windows", 
-    isoUrl: "https://sourceforge.net/projects/reactos/files/latest/download",
+    isoUrl: "https://github.com/reactos/reactos/releases/download/0.4.16-release/ReactOS-0.4.16-i386.zip",
     officialSite: "https://reactos.org/download/",
     editions: [
-      { id: "live", name: "ReactOS Latest Live / Boot ISO", size: "130 MB", desc: "Free Open-Source Windows NT/XP Compatible OS", isoUrl: "https://sourceforge.net/projects/reactos/files/latest/download", recommended: true }
+      { id: "live", name: "ReactOS 0.4.16 Official (GitHub)", size: "189 MB", desc: "Free Open-Source Windows NT/XP Compatible OS (Direct GitHub Release)", isoUrl: "https://github.com/reactos/reactos/releases/download/0.4.16-release/ReactOS-0.4.16-i386.zip", recommended: true }
     ]
   },
   { 
@@ -954,20 +953,20 @@ export const OS_CATALOG: OSConfig[] = [
     id: "clonezilla", 
     name: "Clonezilla Live 3.3", 
     category: "Security", 
-    isoUrl: "https://sourceforge.net/projects/clonezilla/files/clonezilla_live_stable/3.3.5-7/clonezilla-live-3.3.5-7-amd64.iso/download", 
+    isoUrl: "https://free.nchc.org.tw/clonezilla-live/stable/clonezilla-live-3.3.5-12-amd64.iso", 
     officialSite: "https://clonezilla.org/",
     editions: [
-      { id: "debian", name: "Clonezilla Live 3.3 (Debian Base)", size: "420 MB", desc: "High Performance Partition & Disk Imaging", isoUrl: "https://sourceforge.net/projects/clonezilla/files/clonezilla_live_stable/3.3.5-7/clonezilla-live-3.3.5-7-amd64.iso/download", recommended: true }
+      { id: "debian", name: "Clonezilla Live 3.3.5-12 (NCHC)", size: "503 MB", desc: "High Performance Partition & Disk Imaging (Direct Mirror)", isoUrl: "https://free.nchc.org.tw/clonezilla-live/stable/clonezilla-live-3.3.5-12-amd64.iso", recommended: true }
     ]
   },
   { 
     id: "gparted-live", 
-    name: "GParted Live 1.6", 
+    name: "GParted Live 1.8", 
     category: "Other", 
-    isoUrl: "https://sourceforge.net/projects/gparted/files/gparted-live-stable/1.6.0-1/gparted-live-1.6.0-1-amd64.iso", 
+    isoUrl: "https://free.nchc.org.tw/gparted-live/stable/gparted-live-1.8.1-3-amd64.iso", 
     officialSite: "https://gparted.org/",
     editions: [
-      { id: "standard", name: "GParted Live 1.6 GUI", size: "500 MB", desc: "Dedicated Partition Management & Disk Formatting", isoUrl: "https://sourceforge.net/projects/gparted/files/gparted-live-stable/1.6.0-1/gparted-live-1.6.0-1-amd64.iso", recommended: true }
+      { id: "standard", name: "GParted Live 1.8.1-3 (NCHC)", size: "619 MB", desc: "Dedicated Partition Management & Disk Formatting (Direct Mirror)", isoUrl: "https://free.nchc.org.tw/gparted-live/stable/gparted-live-1.8.1-3-amd64.iso", recommended: true }
     ]
   },
   { 

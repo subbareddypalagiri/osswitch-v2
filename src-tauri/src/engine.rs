@@ -1278,7 +1278,8 @@ pub async fn install_os(
     frugal_append: Option<String>,
     username: Option<String>,
     password: Option<String>,
-    hostname: Option<String>
+    hostname: Option<String>,
+    install_desktop: Option<bool>,
 ) -> Result<String, String> {
     // Global Validations for Edge Cases
     if id.to_lowercase().contains("macos") && iso_url.starts_with("http") {
@@ -1370,8 +1371,9 @@ pub async fn install_os(
     }
 
     // Stage real top-level #cloud-config CIDATA ISO for Zero-Click Cloud Images; otherwise standard multi-OS unattended media
+    let want_desktop = install_desktop.unwrap_or(false);
     if is_cloud_image && (intent == "micro_vm" || intent == "vbox_vm" || intent == "vmware_vm") {
-        let _ = crate::unattended::stage_cloud_image_cidata(&temp_dir, unatted_user, unatted_pass, unatted_host);
+        let _ = crate::unattended::stage_cloud_image_cidata_with_desktop(&temp_dir, unatted_user, unatted_pass, unatted_host, &id, want_desktop);
     } else {
         let _ = crate::unattended::stage_unattended_media(&temp_dir, &id, unatted_user, unatted_pass, unatted_host);
     }
@@ -2495,7 +2497,7 @@ pub async fn install_os(
             };
 
             let user_data = if is_cloud_image {
-                crate::unattended::generate_cloud_image_user_data(unatted_user, unatted_pass, unatted_host)
+                crate::unattended::generate_cloud_image_user_data_with_desktop(unatted_user, unatted_pass, unatted_host, &id, want_desktop)
             } else {
                 crate::unattended::generate_cloud_init_user_data(unatted_user, unatted_pass, unatted_host)
             };
@@ -4676,6 +4678,102 @@ pub async fn get_gemini_models(api_key: String) -> Result<Vec<String>, String> {
 
 
 
+/// Builds a safe, strictly valid `archinstall` JSON configuration + creds JSON + step-by-step
+/// beginner checklist (`OSWITCH_ARCH_STEPS.txt`). Intentionally omits destructive `wipe: true`
+/// disk configs so Windows dual-boot partitions are never erased silently.
+pub fn build_arch_config_and_checklist(
+    user: &str,
+    pass: &str,
+    host: &str,
+    allocated_space_gb: u32,
+) -> (String, String, String) {
+    let config_val = serde_json::json!({
+        "config_version": "2.8.1",
+        "archinstall-language": "English",
+        "keyboard-layout": "us",
+        "mirror-region": {
+            "Worldwide": {
+                "https://geo.mirror.pkgbuild.com/$repo/os/$arch": true
+            }
+        },
+        "sys-language": "en_US",
+        "sys-encoding": "UTF-8",
+        "locale_config": {
+            "kb_layout": "us",
+            "sys_lang": "en_US",
+            "sys_enc": "UTF-8"
+        },
+        "profile_config": {
+            "profile": {
+                "main": "Desktop",
+                "details": ["KDE Plasma"],
+                "custom_settings": {
+                    "KDE Plasma": {}
+                }
+            },
+            "gfx_driver": "All open-source",
+            "greeter": "sddm"
+        },
+        "audio_config": { "audio": "pipewire" },
+        "network_config": { "type": "nm" },
+        "bootloader": "Grub",
+        "kernels": ["linux"],
+        "swap": true,
+        "timezone": "UTC",
+        "hostname": host
+    });
+    let creds_val = serde_json::json!({
+        "!root-password": pass,
+        "!users": [
+            {
+                "username": user,
+                "!password": pass,
+                "sudo": true
+            }
+        ]
+    });
+    let checklist = format!(
+r#"================================================================
+  OSWITCH — ARCH LINUX SAFE DUAL-BOOT STEPS
+================================================================
+Target free space requested: {gb} GB (unallocated / carved from C:)
+Configured user: {user} | hostname: {host}
+
+WHY DISK SELECTION IS MANUAL (SAFETY):
+  OSwitch intentionally does NOT pass `--silent` or `wipe: true`
+  so your Windows partition can never be erased accidentally.
+
+STEP 1 — Connect Internet (Wi-Fi or Ethernet)
+  Ethernet usually works automatically. For Wi-Fi run:
+    iwctl
+    station wlan0 scan
+    station wlan0 get-networks
+    station wlan0 connect "YOUR_WIFI_NAME"
+    exit
+  Test connection:
+    ping -c 2 archlinux.org
+
+STEP 2 — Launch Pre-Filled Guided Installer
+    archinstall --config /run/archiso/bootmnt/oswitch_config.json --creds /run/archiso/bootmnt/oswitch_creds.json
+
+STEP 3 — Inside archinstall Menu
+  1. Disk configuration -> Use a best-effort default partition layout
+     -> Select ONLY your {gb} GB FREE / unallocated space (do NOT wipe Windows!).
+  2. Review summary (KDE Plasma, NetworkManager, GRUB, user `{user}` are pre-filled).
+  3. Select Install -> Reboot when finished.
+================================================================
+"#,
+        gb = allocated_space_gb,
+        user = user,
+        host = host
+    );
+    (
+        serde_json::to_string_pretty(&config_val).unwrap_or_else(|_| "{}".into()),
+        serde_json::to_string_pretty(&creds_val).unwrap_or_else(|_| "{}".into()),
+        checklist,
+    )
+}
+
 async fn inject_universal_usb_unattended(
     usb_root: &str, 
     os_id: &str, 
@@ -4783,33 +4881,18 @@ d-i finish-install/reboot_in_progress note
 
     // ─── 3. Arch Linux & BlackArch (Archinstall Guided Automation) ───────────
     if id_lower.contains("arch") {
-        let config_json = format!(r#"{{
-            "keyboard-layout": "us",
-            "mirror-region": {{"US": {{"http://mirrors.kernel.org/archlinux/$repo/os/$arch": true}}}},
-            "sys-language": "en_US.UTF-8",
-            "sys-encoding": "UTF-8",
-            "desktop-environment": "kde",
-            "profile": {{"type": "desktop", "custom_settings": {{"desktop-environment": "kde"}}}},
-            "audio": "pipewire",
-            "network-management": "NetworkManager",
-            "timezone": "UTC",
-            "hostname": "{host}"
-        }}"#);
-        let creds_json = format!(r#"{{
-            "root-password": "{pass}",
-            "users": [{{"username": "{user}", "password": "{pass}", "sudo": true}}]
-        }}"#);
-        
+        let (config_json, creds_json, checklist) = build_arch_config_and_checklist(&user, &pass, &host, os_space);
         let _ = tokio::fs::write(usb_path.join("oswitch_config.json"), config_json).await;
         let _ = tokio::fs::write(usb_path.join("oswitch_creds.json"), creds_json).await;
+        let _ = tokio::fs::write(usb_path.join("OSWITCH_ARCH_STEPS.txt"), checklist).await;
         
         let ghost_script = r#"#!/bin/bash
 cat << 'INNEREOF' > /new_root/root/.zlogin
-echo -e "\e[1;36m[OS Switch] Waiting for WiFi/Network connection...\e[0m"
+echo -e "\e[1;36m[OS Switch] Waiting for WiFi/Network connection (run 'iwctl' if on WiFi)...\e[0m"
 while ! ping -c 1 archlinux.org &> /dev/null; do
     sleep 2
 done
-echo -e "\e[1;32m[OS Switch] Network Active! Starting 1-Click Automated Installation...\e[0m"
+echo -e "\e[1;32m[OS Switch] Network Active! Launching Pre-Filled Guided Archinstall (pick your free space safely)...\e[0m"
 archinstall --config /run/archiso/bootmnt/oswitch_config.json --creds /run/archiso/bootmnt/oswitch_creds.json
 INNEREOF
 chmod +x /new_root/root/.zlogin

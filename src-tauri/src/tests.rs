@@ -212,3 +212,35 @@ fn test_bios_boot_keys_vendor_mapping() {
     assert_eq!(generic.vendor, "Your PC");
     assert!(generic.boot_menu_key.contains("F12"));
 }
+
+#[test]
+fn test_cloud_image_optional_xfce_desktop_gui_generation() {
+    let ubuntu = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ub-box", "ubuntu", true);
+    assert!(ubuntu.contains("xfce4"));
+    assert!(ubuntu.contains("lightdm"));
+
+    let arch = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "arch-box", "arch", true);
+    assert!(arch.contains("pacman -Sy"));
+    assert!(arch.contains("xfce4"));
+
+    let fedora = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "fed-box", "fedora", true);
+    assert!(fedora.contains("groupinstall"));
+
+    let alpine = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "alp-box", "alpine", true);
+    assert!(alpine.contains("setup-desktop xfce"));
+
+    let cli = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "cli-box", "ubuntu", false);
+    assert!(!cli.contains("xfce4"));
+}
+
+#[test]
+fn test_arch_config_is_valid_json_and_never_forces_disk_wipe() {
+    let (cfg_str, creds_str, checklist) = engine::build_arch_config_and_checklist("subba", "pass'123", "arch-pc", 120);
+    let cfg: serde_json::Value = serde_json::from_str(&cfg_str).expect("Arch config must be valid JSON");
+    let creds: serde_json::Value = serde_json::from_str(&creds_str).expect("Arch creds must be valid JSON");
+    assert_eq!(cfg["hostname"], "arch-pc");
+    assert_eq!(creds["!users"][0]["username"], "subba");
+    assert!(!cfg_str.contains("\"wipe\": true"));
+    assert!(checklist.contains("iwctl"));
+    assert!(checklist.contains("120 GB"));
+}

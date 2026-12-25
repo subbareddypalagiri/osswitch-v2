@@ -347,7 +347,7 @@ jobs:
             if (waf.length) console.log(`::warning::SourceForge WAF 403 (${waf.length}): ${waf.map(x => `${x.id}:${x.code}`).join(', ')}`);
             if (dead.length) console.log(`::warning::Dead/HTML/Timeout (${dead.length}): ${dead.map(x => `${x.id}:${x.code}/${x.format}`).join(', ')}`);
             if (liveUntyped.length) console.log(`::notice::Live untyped (${liveUntyped.length}): ${liveUntyped.map(x => `${x.id}:${x.format}`).join(', ')}`);
-            if (verified + liveUntyped.length < 84 || dead.length > 0) {
+            if (verified + liveUntyped.length < 88 || dead.length > 0) {
               console.log(`::error::${summary}`);
               process.exit(1);
             }

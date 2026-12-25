@@ -172,12 +172,38 @@ autoinstall:
 }
 
 /// Generates top-level #cloud-config user-data for REAL pre-installed cloud images (.qcow2 / .img).
-/// Unlike Ubuntu Subiquity's `autoinstall:` wrapper, cloud images natively consume top-level keys.
-pub fn generate_cloud_image_user_data(username: &str, password: &str, hostname: &str) -> String {
+/// When `install_desktop` is true, appends distro-specific commands to install XFCE + LightDM GUI on first boot.
+pub fn generate_cloud_image_user_data_with_desktop(
+    username: &str,
+    password: &str,
+    hostname: &str,
+    os_id: &str,
+    install_desktop: bool,
+) -> String {
     let user = if username.trim().is_empty() { "oswitch" } else { username.trim() };
     let pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
     let host = if hostname.trim().is_empty() { "oswitch-node" } else { hostname.trim() };
     let safe_pass = sanitize_shell_single(pass);
+    let lower_os = os_id.to_ascii_lowercase();
+
+    let desktop_cmds = if install_desktop {
+        if lower_os.contains("arch") {
+            r#"  - sh -c 'pacman -Sy --noconfirm --needed xorg-server xfce4 xfce4-goodies lightdm lightdm-gtk-greeter && systemctl enable --now lightdm' || true
+"#.to_string()
+        } else if lower_os.contains("alpine") {
+            r#"  - sh -c 'setup-desktop xfce && rc-update add lightdm default && rc-service lightdm start' || true
+"#.to_string()
+        } else if lower_os.contains("fedora") || lower_os.contains("rocky") || lower_os.contains("alma") || lower_os.contains("rhel") || lower_os.contains("centos") {
+            r#"  - sh -c 'dnf -y groupinstall "Xfce Desktop" && dnf -y install lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string()
+        } else {
+            // Ubuntu / Debian cloud images
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends xfce4 xfce4-terminal lightdm dbus-x11 xserver-xorg && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string()
+        }
+    } else {
+        String::new()
+    };
 
     format!(
 r#"#cloud-config
@@ -207,7 +233,7 @@ write_files:
     content: |
       ====================================================
        OSWITCH_ZERO_CLICK_READY
-       User: {user} | Host: {host}
+       User: {user} | Host: {host} | Desktop: {desktop_label}
        Provisioned automatically with 0 installer clicks.
       ====================================================
 runcmd:
@@ -216,12 +242,20 @@ runcmd:
   - echo 'OSWITCH_ZERO_CLICK_READY user={user} host={host}' > /etc/oswitch-ready || true
   - sh -c 'echo "{user}:{safe_pass}" | chpasswd' || true
   - sh -c 'mkdir -p /mnt/cidata && mount -L CIDATA /mnt/cidata 2>/dev/null || mount /dev/sr0 /mnt/cidata 2>/dev/null || true; if [ -f /mnt/cidata/oswitch_dev.sh ]; then cp /mnt/cidata/oswitch_dev.sh /home/{user}/oswitch_dev.sh 2>/dev/null && chmod +x /home/{user}/oswitch_dev.sh; fi; umount /mnt/cidata 2>/dev/null || true'
-"#,
+{desktop_cmds}"#,
         user = user,
         pass = pass,
         safe_pass = safe_pass,
-        host = host
+        host = host,
+        desktop_label = if install_desktop { "XFCE Auto-GUI" } else { "Fast CLI" },
+        desktop_cmds = desktop_cmds
     )
+}
+
+/// Generates top-level #cloud-config user-data for REAL pre-installed cloud images (.qcow2 / .img).
+/// Unlike Ubuntu Subiquity's `autoinstall:` wrapper, cloud images natively consume top-level keys.
+pub fn generate_cloud_image_user_data(username: &str, password: &str, hostname: &str) -> String {
+    generate_cloud_image_user_data_with_desktop(username, password, hostname, "linux", false)
 }
 
 /// Generates Cloud-Init meta-data
@@ -582,19 +616,21 @@ pub fn stage_unattended_media(
     Ok(user_data_path)
 }
 
-/// Stages a real NoCloud CIDATA ISO specifically for pre-installed .qcow2 / .img cloud images
-/// (top-level #cloud-config so Ubuntu, Debian, Arch, Fedora, Alpine, Rocky & Alma auto-configure on boot).
-pub fn stage_cloud_image_cidata(
+/// Stages a real NoCloud CIDATA ISO specifically for pre-installed .qcow2 / .img cloud images,
+/// with optional XFCE graphical desktop auto-installation on first boot.
+pub fn stage_cloud_image_cidata_with_desktop(
     target_dir: &Path,
     username: &str,
     password: &str,
     hostname: &str,
+    os_id: &str,
+    install_desktop: bool,
 ) -> Result<PathBuf, String> {
     let out_dir = target_dir.join("unattended_cidata");
     std::fs::create_dir_all(&out_dir)
         .map_err(|e| format!("Failed to create cloud-init staging dir: {}", e))?;
 
-    let user_data = generate_cloud_image_user_data(username, password, hostname);
+    let user_data = generate_cloud_image_user_data_with_desktop(username, password, hostname, os_id, install_desktop);
     let meta_data = generate_cloud_init_meta_data(hostname);
     let user_data_path = out_dir.join("user-data");
     let meta_data_path = out_dir.join("meta-data");
@@ -619,4 +655,15 @@ pub fn stage_cloud_image_cidata(
     let _ = std::fs::copy(&cidata_iso, out_dir.join("cidata.iso"));
 
     Ok(cidata_iso)
+}
+
+/// Stages a real NoCloud CIDATA ISO specifically for pre-installed .qcow2 / .img cloud images
+/// (top-level #cloud-config so Ubuntu, Debian, Arch, Fedora, Alpine, Rocky & Alma auto-configure on boot).
+pub fn stage_cloud_image_cidata(
+    target_dir: &Path,
+    username: &str,
+    password: &str,
+    hostname: &str,
+) -> Result<PathBuf, String> {
+    stage_cloud_image_cidata_with_desktop(target_dir, username, password, hostname, "linux", false)
 }

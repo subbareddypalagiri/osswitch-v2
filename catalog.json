@@ -224,11 +224,10 @@
                   "isoUrl":  "https://sourceforge.net/projects/antix-linux/files/Final/antiX-23.1/antiX-23.1_x64-full.iso/download"
               },
     "slax":  {
-                 "name":  "Slax",
+                 "name":  "Slax 12.2 (Debian)",
                  "category":  "Linux",
-                 "isoUrl":  "",
-                 "officialSite":  "https://www.slax.org/",
-                 "locked":  true
+                 "isoUrl":  "https://ftp.sh.cvut.cz/slax/Slax-12.x/slax-64bit-debian-12.2.0.iso",
+                 "officialSite":  "https://www.slax.org/"
              },
     "tinycore":  {
                      "name":  "Tiny Core Linux",
@@ -258,9 +257,9 @@
                     "isoUrl":  "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.4/"
                 },
     "reactos":  {
-                    "name":  "ReactOS",
+                    "name":  "ReactOS 0.4.16",
                     "category":  "Windows",
-                    "isoUrl":  "https://sourceforge.net/projects/reactos/files/latest/download",
+                    "isoUrl":  "https://github.com/reactos/reactos/releases/download/0.4.16-release/ReactOS-0.4.16-i386.zip",
                     "officialSite":  "https://reactos.org/download/"
                 },
     "haiku":  {
@@ -509,13 +508,13 @@
     "clonezilla":  {
                        "name":  "Clonezilla Live 3.3",
                        "category":  "Security",
-                       "isoUrl":  "https://sourceforge.net/projects/clonezilla/files/clonezilla_live_stable/3.3.5-7/clonezilla-live-3.3.5-7-amd64.iso/download",
+                       "isoUrl":  "https://free.nchc.org.tw/clonezilla-live/stable/clonezilla-live-3.3.5-12-amd64.iso",
                        "officialSite":  "https://clonezilla.org/"
                    },
     "gparted-live":  {
-                         "name":  "GParted Live 1.6",
+                         "name":  "GParted Live 1.8",
                          "category":  "Other",
-                         "isoUrl":  "https://sourceforge.net/projects/gparted/files/gparted-live-stable/1.6.0-1/gparted-live-1.6.0-1-amd64.iso",
+                         "isoUrl":  "https://free.nchc.org.tw/gparted-live/stable/gparted-live-1.8.1-3-amd64.iso",
                          "officialSite":  "https://gparted.org/"
                      },
     "endlessos":  {
