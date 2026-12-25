@@ -1289,10 +1289,10 @@ export const OS_CATALOG: OSConfig[] = [
     id: "guix",
     name: "GNU Guix System 1.5",
     category: "Linux",
-    isoUrl: "https://ftpmirror.gnu.org/gnu/guix/guix-system-install-1.5.0.x86_64-linux.iso",
+    isoUrl: "https://mirrors.kernel.org/gnu/guix/guix-system-install-1.5.0.x86_64-linux.iso",
     officialSite: "https://guix.gnu.org/",
     editions: [
-      { id: "install", name: "GNU Guix 1.5.0 Installer ISO", size: "1.1 GB", desc: "Transactional Declarative OS Managed with GNU Guile", isoUrl: "https://ftpmirror.gnu.org/gnu/guix/guix-system-install-1.5.0.x86_64-linux.iso", recommended: true }
+      { id: "install", name: "GNU Guix 1.5.0 Installer ISO", size: "1.1 GB", desc: "Transactional Declarative OS Managed with GNU Guile", isoUrl: "https://mirrors.kernel.org/gnu/guix/guix-system-install-1.5.0.x86_64-linux.iso", recommended: true }
     ]
   },
   {
