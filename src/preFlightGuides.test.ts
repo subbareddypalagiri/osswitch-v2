@@ -89,8 +89,16 @@ describe("getPreFlightGuide", () => {
       expect(guide.userCount).toBe(0);
       expect(guide.tone).toBe("emerald");
     }
-    // Same cloud URL on Bare-Metal must NOT claim 1-click
     const bm = getPreFlightGuide({ id: "arch", name: "Arch Linux", locked: false }, "baremetal_grub", false, archCloudUrl);
     expect(bm.userCount).toBeGreaterThan(0);
+  });
+
+  it("honestly reports Ventoy auto_install wiring for Windows/Fedora/Debian/Ubuntu and manual steps for Arch", () => {
+    const winInst = getPreFlightGuide({ id: "win11", name: "Windows 11", locked: true }, "usb_installer", true);
+    expect(winInst.appSteps.join(" ")).toContain("ventoy/ventoy.json auto_install");
+    expect(winInst.userSteps.join(" ")).toContain("Boot Menu key");
+
+    const ubInst = getPreFlightGuide({ id: "ubuntu", name: "Ubuntu 24.04", locked: false }, "usb_installer", false);
+    expect(ubInst.userSteps.join(" ")).toContain("/nocloud/user-data");
   });
 });

@@ -269,11 +269,10 @@ pub async fn get_multiboot_usb_status(drive_letter: String) -> Result<MultiBootU
     })
 }
 
-/// Generates Ventoy configuration (`ventoy/ventoy.json`) for clean /oswitch_isos menu, netboot memdisk, and auto-install
-fn write_ventoy_config(root: &Path, isos: &[UsbIsoItem]) -> Result<(), String> {
-    let ventoy_dir = root.join("ventoy");
-    std::fs::create_dir_all(&ventoy_dir).map_err(|e| format!("Failed to create ventoy config dir: {}", e))?;
-
+/// Builds the dynamic Ventoy configuration (`ventoy/ventoy.json`) mapping each ISO under
+/// `/oswitch_isos/` to its officially supported Ventoy `auto_install` template when present on USB.
+/// Arch Linux is intentionally omitted because Ventoy does not natively auto-inject `archinstall` JSON.
+pub fn build_ventoy_config_json(root: &Path, isos: &[UsbIsoItem]) -> serde_json::Value {
     let mut auto_install_rules = Vec::new();
     for iso in isos {
         let lower = iso.file_name.to_lowercase();
@@ -283,17 +282,41 @@ fn write_ventoy_config(root: &Path, isos: &[UsbIsoItem]) -> Result<(), String> {
                 "image": iso_rel,
                 "template": ["/autounattend.xml"]
             }));
-        } else if (lower.contains("fedora") || lower.contains("rhel") || lower.contains("centos"))
+        } else if (lower.contains("fedora")
+            || lower.contains("rhel")
+            || lower.contains("centos")
+            || lower.contains("rocky")
+            || lower.contains("alma")
+            || lower.contains("nobara")
+            || lower.contains("oracle"))
             && root.join("ks.cfg").exists()
         {
             auto_install_rules.push(serde_json::json!({
                 "image": iso_rel,
                 "template": ["/ks.cfg"]
             }));
+        } else if (lower.contains("debian")
+            || lower.contains("kali")
+            || lower.contains("parrot")
+            || lower.contains("devuan")
+            || lower.contains("lmde"))
+            && root.join("preseed.cfg").exists()
+        {
+            auto_install_rules.push(serde_json::json!({
+                "image": iso_rel,
+                "template": ["/preseed.cfg"]
+            }));
+        } else if (lower.contains("ubuntu") || lower.contains("mint") || lower.contains("pop"))
+            && root.join("nocloud").join("user-data").exists()
+        {
+            auto_install_rules.push(serde_json::json!({
+                "image": iso_rel,
+                "template": ["/nocloud/user-data"]
+            }));
         }
     }
 
-    let cfg = serde_json::json!({
+    serde_json::json!({
         "control": [
             { "VTOY_DEFAULT_SEARCH_ROOT": "/oswitch_isos" },
             { "VTOY_MENU_TIMEOUT": "15" },
@@ -303,12 +326,27 @@ fn write_ventoy_config(root: &Path, isos: &[UsbIsoItem]) -> Result<(), String> {
             "/oswitch_isos/netboot.xyz.iso"
         ],
         "auto_install": auto_install_rules
-    });
+    })
+}
 
+/// Generates Ventoy configuration (`ventoy/ventoy.json`) for clean /oswitch_isos menu, netboot memdisk, and auto-install
+fn write_ventoy_config(root: &Path, isos: &[UsbIsoItem]) -> Result<(), String> {
+    let ventoy_dir = root.join("ventoy");
+    std::fs::create_dir_all(&ventoy_dir).map_err(|e| format!("Failed to create ventoy config dir: {}", e))?;
+
+    let cfg = build_ventoy_config_json(root, isos);
     let serialized = serde_json::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
     std::fs::write(ventoy_dir.join("ventoy.json"), serialized)
         .map_err(|e| format!("Failed to write ventoy.json: {}", e))?;
     Ok(())
+}
+
+/// Refreshes `ventoy/ventoy.json` and fallback `grub.cfg` on a target USB drive after
+/// custom user unattended files (`autounattend.xml`, `ks.cfg`, `preseed.cfg`, `nocloud/user-data`) are written.
+pub async fn refresh_multiboot_usb_configs(drive_letter: String) -> Result<(), String> {
+    let root = resolve_usb_root(&drive_letter);
+    let status = get_multiboot_usb_status(drive_letter).await?;
+    sync_usb_boot_configs(&root, &status.isos)
 }
 
 /// Generates a comprehensive dynamic GRUB2 fallback configuration matching all ISOs on the USB drive
@@ -862,15 +900,25 @@ pub async fn copy_iso_to_multiboot_usb(
 
     writer.flush().await.map_err(|e| e.to_string())?;
 
-    // Stage unattended configs before refreshing boot configs so ventoy.json references them
+    // Stage fallback unattended configs only when missing (custom user credentials overwrite these in usb_installer mode)
     let fname_lower = fname.to_lowercase();
-    if fname_lower.contains("win") {
+    if fname_lower.contains("win") && !root.join("autounattend.xml").exists() {
         let xml = crate::unattended::generate_autounattend_xml("oswitch", "oswitch123", "oswitch-workstation");
         let _ = std::fs::write(root.join("autounattend.xml"), xml);
-    } else if fname_lower.contains("fedora") || fname_lower.contains("rhel") || fname_lower.contains("centos") {
+    } else if (fname_lower.contains("fedora")
+        || fname_lower.contains("rhel")
+        || fname_lower.contains("centos")
+        || fname_lower.contains("rocky")
+        || fname_lower.contains("alma")
+        || fname_lower.contains("nobara")
+        || fname_lower.contains("oracle"))
+        && !root.join("ks.cfg").exists()
+    {
         let ks = crate::unattended::generate_kickstart_cfg("oswitch", "oswitch123", "oswitch-workstation");
         let _ = std::fs::write(root.join("ks.cfg"), ks);
-    } else {
+    } else if (fname_lower.contains("ubuntu") || fname_lower.contains("mint") || fname_lower.contains("pop"))
+        && !root.join("nocloud").join("user-data").exists()
+    {
         let nocloud_dir = root.join("nocloud");
         let _ = std::fs::create_dir_all(&nocloud_dir);
         let user_data = crate::unattended::generate_cloud_init_user_data("oswitch", "oswitch123", "oswitch-workstation");

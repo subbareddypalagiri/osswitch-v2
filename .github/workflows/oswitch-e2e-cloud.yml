@@ -28,6 +28,8 @@ jobs:
           test -s src-tauri/resources/netboot.xyz.iso
           test -s src-tauri/resources/ventoy/Ventoy2Disk.exe
           test -s src-tauri/resources/ventoy/plugin/ventoy/ventoy.json
+          jq -e '.control[] | select(.VTOY_DEFAULT_SEARCH_ROOT == "/oswitch_isos")' src-tauri/resources/ventoy/plugin/ventoy/ventoy.json
+          ! grep -qE "cn_windows_10|MX-19\.1" src-tauri/resources/ventoy/plugin/ventoy/ventoy.json
           ls -lh src-tauri/resources/netboot.xyz.iso src-tauri/resources/ventoy/Ventoy2Disk.exe
 
       - name: Generate & Mount Real cidata.iso via Linux Kernel Loop + Joliet Check

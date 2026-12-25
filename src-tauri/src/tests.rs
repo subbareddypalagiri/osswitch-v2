@@ -155,3 +155,60 @@ fn test_cloud_image_detection_and_zero_click_cidata() {
     assert_eq!(&bytes[16 * 2048 + 40..16 * 2048 + 46], b"CIDATA");
     let _ = std::fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn test_ventoy_config_wires_multi_os_auto_install_and_omits_arch() {
+    let tmp = std::env::temp_dir().join("oswitch_unit_ventoy_cfg");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(tmp.join("nocloud")).unwrap();
+    std::fs::write(tmp.join("autounattend.xml"), "<unattend/>").unwrap();
+    std::fs::write(tmp.join("ks.cfg"), "#version=RHEL9").unwrap();
+    std::fs::write(tmp.join("preseed.cfg"), "d-i").unwrap();
+    std::fs::write(tmp.join("nocloud").join("user-data"), "#cloud-config").unwrap();
+
+    let isos = vec![
+        multiboot_usb::UsbIsoItem { file_name: "Win11_x64.iso".into(), path: "".into(), size_mb: 6000, detected_distro: "Windows".into(), glyph: "🪟".into() },
+        multiboot_usb::UsbIsoItem { file_name: "Fedora-Server-43.iso".into(), path: "".into(), size_mb: 3200, detected_distro: "Fedora".into(), glyph: "🎩".into() },
+        multiboot_usb::UsbIsoItem { file_name: "debian-12-netinst.iso".into(), path: "".into(), size_mb: 650, detected_distro: "Debian".into(), glyph: "🎯".into() },
+        multiboot_usb::UsbIsoItem { file_name: "ubuntu-24.04-live-server.iso".into(), path: "".into(), size_mb: 2600, detected_distro: "Ubuntu".into(), glyph: "🟠".into() },
+        multiboot_usb::UsbIsoItem { file_name: "archlinux-x86_64.iso".into(), path: "".into(), size_mb: 1100, detected_distro: "Arch".into(), glyph: "🏔️".into() },
+    ];
+
+    let cfg = multiboot_usb::build_ventoy_config_json(&tmp, &isos);
+    let raw = cfg.to_string();
+    assert!(raw.contains("/oswitch_isos"));
+    assert!(!raw.contains("cn_windows_10"));
+    assert!(!raw.contains("MX-19.1"));
+
+    let rules = cfg["auto_install"].as_array().expect("auto_install must be array");
+    assert_eq!(rules.len(), 4, "Windows, Fedora, Debian, Ubuntu must be wired; Arch must stay omitted");
+    assert_eq!(rules[0]["template"][0], "/autounattend.xml");
+    assert_eq!(rules[1]["template"][0], "/ks.cfg");
+    assert_eq!(rules[2]["template"][0], "/preseed.cfg");
+    assert_eq!(rules[3]["template"][0], "/nocloud/user-data");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn test_bios_boot_keys_vendor_mapping() {
+    let hp = engine::map_vendor_to_bios_keys("Hewlett-Packard");
+    assert_eq!(hp.vendor, "HP");
+    assert!(hp.boot_menu_key.contains("F9"));
+    assert!(hp.bios_setup_key.contains("F10"));
+
+    let dell = engine::map_vendor_to_bios_keys("Dell Inc.");
+    assert_eq!(dell.vendor, "Dell");
+    assert!(dell.boot_menu_key.contains("F12"));
+
+    let lenovo = engine::map_vendor_to_bios_keys("LENOVO");
+    assert_eq!(lenovo.vendor, "Lenovo");
+    assert!(lenovo.bios_setup_key.contains("F2"));
+
+    let asus = engine::map_vendor_to_bios_keys("ASUSTeK COMPUTER INC.");
+    assert_eq!(asus.vendor, "ASUS");
+    assert!(asus.boot_menu_key.contains("Esc"));
+
+    let generic = engine::map_vendor_to_bios_keys("");
+    assert_eq!(generic.vendor, "Your PC");
+    assert!(generic.boot_menu_key.contains("F12"));
+}

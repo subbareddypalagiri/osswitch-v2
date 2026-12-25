@@ -13,6 +13,122 @@ use std::os::windows::fs::OpenOptionsExt;
 
 pub const CREATE_NO_WINDOW: u32 = 0x08000000;
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct BiosKeyHint {
+    pub vendor: String,
+    pub boot_menu_key: String,
+    pub bios_setup_key: String,
+    pub secure_boot_path: String,
+}
+
+/// Maps laptop/motherboard manufacturer strings to exact Boot Menu, BIOS Setup, and Secure Boot paths.
+pub fn map_vendor_to_bios_keys(raw_vendor: &str) -> BiosKeyHint {
+    let v = raw_vendor.trim().to_ascii_lowercase();
+    if v.contains("hp") || v.contains("hewlett") {
+        BiosKeyHint {
+            vendor: "HP".into(),
+            boot_menu_key: "F9 (or Esc → F9)".into(),
+            bios_setup_key: "F10 (or Esc → F10)".into(),
+            secure_boot_path: "Security / Advanced → Boot Options → Secure Boot → Disable".into(),
+        }
+    } else if v.contains("dell") || v.contains("alienware") {
+        BiosKeyHint {
+            vendor: "Dell".into(),
+            boot_menu_key: "F12".into(),
+            bios_setup_key: "F2".into(),
+            secure_boot_path: "Boot Configuration → Secure Boot → Off".into(),
+        }
+    } else if v.contains("lenovo") || v.contains("think") {
+        BiosKeyHint {
+            vendor: "Lenovo".into(),
+            boot_menu_key: "F12 (or Novo button)".into(),
+            bios_setup_key: "F2 (or F1 on ThinkPad)".into(),
+            secure_boot_path: "Security → Secure Boot → Disabled".into(),
+        }
+    } else if v.contains("acer") || v.contains("gateway") || v.contains("packard") {
+        BiosKeyHint {
+            vendor: "Acer".into(),
+            boot_menu_key: "F12 (enable F12 Boot Menu in BIOS if off)".into(),
+            bios_setup_key: "F2".into(),
+            secure_boot_path: "Boot / Security → Secure Boot → Disabled".into(),
+        }
+    } else if v.contains("asus") || v.contains("asustek") || v.contains("rog") {
+        BiosKeyHint {
+            vendor: "ASUS".into(),
+            boot_menu_key: "Esc (or F8 on desktops)".into(),
+            bios_setup_key: "F2 (or Delete)".into(),
+            secure_boot_path: "Boot → Secure Boot → OS Type: Other OS".into(),
+        }
+    } else if v.contains("msi") || v.contains("micro-star") {
+        BiosKeyHint {
+            vendor: "MSI".into(),
+            boot_menu_key: "F11".into(),
+            bios_setup_key: "Delete".into(),
+            secure_boot_path: "Security → Secure Boot → Disabled".into(),
+        }
+    } else if v.contains("gigabyte") {
+        BiosKeyHint {
+            vendor: "Gigabyte".into(),
+            boot_menu_key: "F12".into(),
+            bios_setup_key: "Delete".into(),
+            secure_boot_path: "Boot → Secure Boot → Disabled".into(),
+        }
+    } else if v.contains("asrock") {
+        BiosKeyHint {
+            vendor: "ASRock".into(),
+            boot_menu_key: "F11".into(),
+            bios_setup_key: "F2 / Delete".into(),
+            secure_boot_path: "Security → Secure Boot → Disabled".into(),
+        }
+    } else if v.contains("microsoft") || v.contains("surface") {
+        BiosKeyHint {
+            vendor: "Microsoft Surface".into(),
+            boot_menu_key: "Hold Volume Down + Power".into(),
+            bios_setup_key: "Hold Volume Up + Power".into(),
+            secure_boot_path: "Security → Secure Boot → None".into(),
+        }
+    } else {
+        BiosKeyHint {
+            vendor: if raw_vendor.trim().is_empty() {
+                "Your PC".into()
+            } else {
+                raw_vendor.trim().to_string()
+            },
+            boot_menu_key: "F12 / F11 / F9 / Esc".into(),
+            bios_setup_key: "F2 / Delete / F10".into(),
+            secure_boot_path: "Security / Boot → Secure Boot → Disabled".into(),
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn get_bios_boot_keys() -> Result<BiosKeyHint, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let out = create_silent_powershell()
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                "(Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue).Manufacturer",
+            ])
+            .output()
+            .await;
+        if let Ok(o) = out {
+            let vendor = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            return Ok(map_vendor_to_bios_keys(&vendor));
+        }
+        Ok(map_vendor_to_bios_keys(""))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let vendor = std::fs::read_to_string("/sys/class/dmi/id/sys_vendor").unwrap_or_default();
+        Ok(map_vendor_to_bios_keys(&vendor))
+    }
+}
+
 pub fn create_silent_powershell() -> Command {
     let mut cmd = Command::new("powershell");
     #[cfg(target_os = "windows")]
@@ -2535,7 +2651,7 @@ pub async fn install_os(
                 target_drive_letter.clone()
             ).await?;
 
-            // 3. Inject universal unattended answers onto writable partition
+            // 3. Inject universal unattended answers onto writable partition FIRST (with user's real credentials)
             let usb_clean = format!("{}:\\", target_drive_letter.trim_end_matches([':', '\\', '/']));
             let _ = inject_universal_usb_unattended(
                 &usb_clean,
@@ -2547,7 +2663,10 @@ pub async fn install_os(
                 &app
             ).await;
 
-            // 4. Also copy cidata.iso to root for NoCloud/Kickstart detection
+            // 4. Refresh ventoy/ventoy.json & grub.cfg AFTER unattended files exist so auto_install wires properly
+            let _ = crate::multiboot_usb::refresh_multiboot_usb_configs(target_drive_letter.clone()).await;
+
+            // 5. Also copy cidata.iso to root for NoCloud/Kickstart detection
             let cidata_iso = temp_dir.join("cidata.iso");
             if cidata_iso.exists() {
                 let _ = std::fs::copy(&cidata_iso, format!("{}cidata.iso", usb_clean));
@@ -2555,11 +2674,11 @@ pub async fn install_os(
 
             let _ = app.emit("install-progress", InstallProgress { 
                 i: 2, 
-                text: "✅ 1-Click Dual-Boot USB Auto-Installer Ready! (Plug & Boot to auto-login)".into(), 
+                text: "✅ Smart Ventoy USB Installer Ready! (Reboot → Boot Menu → select ISO in Ventoy)".into(), 
                 total: 2, 
                 done: true 
             });
-            return Ok(format!("Successfully created 1-Click Dual-Boot USB Auto-Installer for {}!", id));
+            return Ok(format!("Successfully created Smart Ventoy USB Installer for {}!", id));
         }
 
         // 🌟 NATIVE HIGH-SPEED RAW DD SECTOR FLASHER

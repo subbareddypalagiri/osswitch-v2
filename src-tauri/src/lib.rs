@@ -62,6 +62,7 @@ pub fn run() {
             multiboot_usb::remove_iso_from_multiboot_usb,
             engine::relaunch_as_admin,
             engine::reboot_to_bios,
+            engine::get_bios_boot_keys,
             engine::enable_windows_hypervisor,
             engine::stop_os
         ])

@@ -43,6 +43,13 @@ interface PreflightSafetyResult {
   messages: string[];
 }
 
+interface BiosKeyHint {
+  vendor: string;
+  boot_menu_key: string;
+  bios_setup_key: string;
+  secure_boot_path: string;
+}
+
 export const InstallProgressBar = memo(function InstallProgressBar() {
   const [progress, setProgress] = useState({ i: 0, text: "", total: 1 });
   const [telemetry, setTelemetry] = useState<TelemetryData | null>(null);
@@ -173,6 +180,7 @@ export default function StepInstall({
   const [usbPromptState, setUsbPromptState] = useState<{show: boolean, id: string, path?: string, detected: boolean}>({show: false, id: "", detected: false});
   const [connectedUsbs, setConnectedUsbs] = useState<UsbDriveInfo[]>([]);
   const [safetyCheck, setSafetyCheck] = useState<PreflightSafetyResult | null>(null);
+  const [biosKeys, setBiosKeys] = useState<BiosKeyHint | null>(null);
   const [isCheckingSafety, setIsCheckingSafety] = useState(false);
   const [autoCarveSpace, setAutoCarveSpace] = useState(true);
   const [preCarveNotice, setPreCarveNotice] = useState<string | null>(null);
@@ -264,6 +272,12 @@ export default function StepInstall({
       .finally(() => {
         if (isMounted) setIsCheckingSafety(false);
       });
+
+    invoke<BiosKeyHint>('get_bios_boot_keys')
+      .then(keys => {
+        if (isMounted) setBiosKeys(keys);
+      })
+      .catch(() => {});
 
     return () => { isMounted = false; };
   }, [osSpace]);
@@ -830,7 +844,7 @@ export default function StepInstall({
                     <p><strong>Next Steps (Live USB Portable):</strong> Your Live USB is 100% ready! Restart your laptop, tap <strong>F12 / F9</strong>, and select your USB Drive to run Linux directly in RAM/USB with 0% risk to Windows!</p>
                   )}
                   {selectedIntents[activeTab || ""] === "usb_installer" && (
-                    <p><strong>Next Steps (Ventoy USB Dual-Boot Installer):</strong> Ventoy GPT + ISO + helper answer files are staged on your USB. Restart your laptop, tap <strong>F12 / F9 / F10</strong>, pick UEFI USB, select the ISO in Ventoy, and complete the guided installer on your free/unallocated space.</p>
+                    <p><strong>Next Steps (Ventoy USB Dual-Boot Installer):</strong> Ventoy GPT + ISO + <code>ventoy.json</code> auto_install templates (Windows / Fedora / Debian / Kali / Ubuntu) are staged on your USB. Restart your laptop, tap <strong>{biosKeys?.boot_menu_key || "F12 / F9 / F10"}</strong>, pick UEFI USB, select the ISO (and template) in Ventoy, and confirm your target free space.</p>
                   )}
                   {selectedIntents[activeTab || ""] === "baremetal_grub" && (
                     <p><strong>Next Steps (Bare-Metal Live Loopback):</strong> GRUB2 live-loopback entry has been added to Windows Boot Manager (BCD backup saved to <code>C:\OSwitch_BCD_Backup</code>). Restart into BIOS (F2/DEL) to turn OFF Secure Boot if blocked, then pick the OSwitch entry to boot the Live ISO session.</p>
@@ -1123,7 +1137,7 @@ export default function StepInstall({
                 <span>🌟</span> What this Smart USB will do:
               </div>
               <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-300">
-                <li><strong className="text-white">Option 1 (Ventoy USB Dual-Boot Installer):</strong> Formats USB as GPT + exFAT, copies ISO + staged helper answer files. Pick the OS inside Ventoy and choose free space safely during setup.</li>
+                <li><strong className="text-white">Option 1 (Ventoy USB Dual-Boot Installer):</strong> Formats USB as GPT + exFAT, copies ISO, writes your credentials, and wires <code>ventoy.json</code> <code>auto_install</code> templates (Windows / Fedora / Debian / Kali / Ubuntu).</li>
                 <li><strong className="text-white">Option 2 (Live Portable Mode):</strong> Runs purely in RAM & USB without touching your laptop's internal SSD.</li>
               </ul>
             </div>
@@ -1135,6 +1149,21 @@ export default function StepInstall({
                   compact
                   darkSurface
                 />
+              </div>
+            )}
+
+            {biosKeys && (
+              <div className="mb-4 p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-100 relative z-10">
+                <div className="font-bold text-cyan-300 mb-1">
+                  ⌨️ Detected Laptop Keys ({biosKeys.vendor}):
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                  <div><span className="text-slate-400">Boot Menu (USB):</span> <strong>{biosKeys.boot_menu_key}</strong></div>
+                  <div><span className="text-slate-400">BIOS Setup:</span> <strong>{biosKeys.bios_setup_key}</strong></div>
+                </div>
+                <div className="text-[11px] mt-1 text-slate-300">
+                  <span className="text-slate-400">Secure Boot OFF:</span> {biosKeys.secure_boot_path}
+                </div>
               </div>
             )}
 
@@ -1271,9 +1300,11 @@ export default function StepInstall({
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-8 relative z-10 flex gap-3">
               <span className="text-2xl">⚠️</span>
               <div>
-                <h4 className="text-amber-400 font-bold text-sm uppercase tracking-wider mb-1">Action Required By You</h4>
+                <h4 className="text-amber-400 font-bold text-sm uppercase tracking-wider mb-1">
+                  Action Required By You{biosKeys ? ` (${biosKeys.vendor})` : ""}
+                </h4>
                 <p className="text-slate-300 text-sm">
-                  This mode boots a <strong>Live ISO Loopback session</strong> (no automatic permanent partition wipe). After clicking start, restart into BIOS (F2 / DEL / F10) and <strong>DISABLE Secure Boot</strong> if your firmware blocks unsigned EFI loaders.
+                  This mode boots a <strong>Live ISO Loopback session</strong> (no automatic permanent partition wipe). After clicking start, restart into BIOS (<strong>{biosKeys?.bios_setup_key || "F2 / DEL / F10"}</strong>) and <strong>DISABLE Secure Boot</strong> ({biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}) if your firmware blocks unsigned EFI loaders.
                 </p>
               </div>
             </div>

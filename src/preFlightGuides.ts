@@ -400,15 +400,15 @@ export function getPreFlightGuide(
     );
   }
 
-  // 4. Mode 5b: USB Dual-Boot Installer (Ventoy GPT + exFAT + Staged Auto-Answers)
+  // 4. Mode 5b: USB Dual-Boot Installer (Ventoy GPT + exFAT + Auto-Install Config Wiring)
   if (intent === "usb_installer") {
     const commonApp = [
       "Checks disk space & downloads the official ISO (or uses your Local ISO).",
       "Optionally shrinks Windows C: (if Pre-allocate checkbox stays ON) to free unallocated space.",
       "Formats the USB as Ventoy GPT with an OSWITCHDATA exFAT partition.",
       "Copies the .iso into /oswitch_isos on the USB drive.",
-      "Stages unattended helper files (nocloud / preseed / archinstall / ks / autounattend) + cidata.iso on USB root.",
-      "Writes OSWITCH_README.txt onto the USB root.",
+      "Injects your credentials into helper files (autounattend / ks.cfg / preseed / nocloud / archinstall) + cidata.iso.",
+      "Rebuilds ventoy/ventoy.json auto_install templates AFTER staging files (plus detected laptop BIOS keys).",
     ];
 
     if (family === "arch") {
@@ -417,9 +417,9 @@ export function getPreFlightGuide(
         commonApp,
         [
           "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
-          "Reboot PC, tap F9 / F11 / F12 → pick UEFI USB → select the Arch ISO in Ventoy.",
-          "Connect Wi-Fi (iwctl) inside the live shell (Ventoy boots raw ISO, so oswitch_auto.sh does not auto-run).",
-          "Run guided archinstall (or pass --config / --creds from the USB root) and select the carved unallocated space.",
+          "Reboot PC → tap your Boot Menu key → pick UEFI USB → select the Arch ISO in Ventoy.",
+          "Connect Wi-Fi (iwctl) inside the live shell (Ventoy cannot auto-inject archinstall JSON).",
+          "Run archinstall (or pass --config / --creds from USB root) and pick the carved free space.",
         ],
         "amber"
       );
@@ -431,23 +431,36 @@ export function getPreFlightGuide(
         commonApp,
         [
           "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
-          "Reboot PC, tap F9 / F11 / F12 → pick UEFI USB → select the Windows ISO in Ventoy.",
-          "Inside Windows Setup, pick your target partition (no auto-wipe) and complete the final restart.",
+          "Reboot PC → tap your Boot Menu key → pick UEFI USB → select Windows ISO & auto_install template in Ventoy.",
+          "Confirm your target partition safely inside Windows Setup (prevents accidental drive wipe) and let it reboot.",
         ],
-        "amber"
+        "blue"
       );
     }
 
-    if (family === "ubuntu" || family === "debian" || family === "fedora") {
+    if (family === "ubuntu") {
       return buildGuide(
         `${os.name} — Ventoy USB Dual-Boot Installer`,
         commonApp,
         [
           "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
-          "Reboot PC, tap F9 / F11 / F12 → pick UEFI USB → select this ISO in Ventoy.",
-          "Because Ventoy boots the unmodified ISO, step through the installer (or reference the staged helper file on USB root) and pick the unallocated space.",
+          "Reboot PC → tap your Boot Menu key → pick UEFI USB → select this ISO & /nocloud/user-data template in Ventoy.",
+          "Confirm target free space if prompted (Ventoy natively auto-injects Ubuntu Server; Desktop may still show wizard clicks).",
         ],
-        "amber"
+        "blue"
+      );
+    }
+
+    if (family === "debian" || family === "fedora") {
+      return buildGuide(
+        `${os.name} — Ventoy USB Dual-Boot Installer`,
+        commonApp,
+        [
+          "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
+          "Reboot PC → tap your Boot Menu key → pick UEFI USB → select this ISO & auto_install template in Ventoy.",
+          "Confirm target free space / Wi-Fi if prompted and complete final reboot.",
+        ],
+        "blue"
       );
     }
 
@@ -456,7 +469,7 @@ export function getPreFlightGuide(
       commonApp,
       [
         "Back up your 16+ GB USB drive (formatted to Ventoy GPT).",
-        "Reboot PC, tap F9 / F11 / F12 → pick UEFI USB → select this ISO in Ventoy.",
+        "Reboot PC → tap your Boot Menu key → pick UEFI USB → select this ISO in Ventoy.",
         "Follow the guest OS's own on-screen installer and pick your target partition carefully.",
       ],
       "amber"
