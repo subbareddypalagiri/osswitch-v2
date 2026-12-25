@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { OSLogo } from "./Logo";
 import { OS_CATALOG } from "./constants";
 import { Search, Play, Trash2, Layers, MonitorCheck, FolderOpen, Sparkles, RefreshCw, X } from "lucide-react";
-import { getPreFlightGuide } from "./preFlightGuides";
+import { getPreFlightGuide, isCloudImageUrl } from "./preFlightGuides";
 import PreFlightNote from "./PreFlightNote";
 
 export interface LocalIsoMeta {
@@ -386,7 +386,8 @@ export default function StepChooseOS({
                   const activeEdition = editions?.find((e: any) => e.id === currentEditionId) || (editions && editions.length > 0 ? editions[0] : null);
                       const isLocalLinked = !!localIsoPaths[os.id];
                       const canSelect = !os.locked || isLocalLinked;
-                      const preFlightGuide = getPreFlightGuide(os, intent, isLocalLinked);
+                      const hasZeroClickEdition = !!editions?.some((e: any) => isCloudImageUrl(e.isoUrl));
+                      const preFlightGuide = getPreFlightGuide(os, intent, isLocalLinked, activeEdition?.isoUrl);
                       const isLockedGuideOpen = !canSelect && expandedLockedGuideId === os.id;
                       
                       return (
@@ -421,6 +422,11 @@ export default function StepChooseOS({
                                 {os.name}
                               </span>
                               <div className="flex items-center gap-1.5 shrink-0">
+                                {hasZeroClickEdition && !isLocalLinked && (
+                                  <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35">
+                                    ⚡ 0-CLICK VM
+                                  </span>
+                                )}
                                 {isLocalLinked && (
                                   <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
                                     0 GB

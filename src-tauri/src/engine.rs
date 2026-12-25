@@ -369,11 +369,51 @@ pub async fn scan_local_iso_cache() -> Result<Vec<LocalIsoMeta>, String> {
     Ok(found)
 }
 
+/// Returns true when the selected URL points to a pre-installed cloud-init OS disk image
+/// (qcow2 / cloudimg / genericcloud) that can boot with zero installer clicks.
+pub fn is_cloud_image_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.ends_with(".qcow2")
+        || lower.ends_with(".qcow")
+        || lower.contains("cloudimg")
+        || lower.contains("genericcloud")
+        || lower.contains("cloudinit")
+}
+
+fn get_qemu_img_executable(qemu_exe: Option<&Path>) -> Option<PathBuf> {
+    if let Some(q) = qemu_exe {
+        if let Some(dir) = q.parent() {
+            let name = if cfg!(target_os = "windows") { "qemu-img.exe" } else { "qemu-img" };
+            let cand = dir.join(name);
+            if cand.exists() {
+                return Some(cand);
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        for p in [
+            "C:\\Program Files\\qemu\\qemu-img.exe",
+            "C:\\Program Files (x86)\\qemu\\qemu-img.exe",
+        ] {
+            let path = PathBuf::from(p);
+            if path.exists() {
+                return Some(path);
+            }
+        }
+    }
+    Some(PathBuf::from(if cfg!(target_os = "windows") { "qemu-img.exe" } else { "qemu-img" }))
+}
+
 /// Validates the leading bytes of a downloaded OS image so HTML error pages or
 /// truncated junk never pass as a bootable ISO/IMG/archive.
 pub fn verify_image_magic_bytes(header: &[u8]) -> Result<&'static str, &'static str> {
     if header.len() < 4 {
         return Err("file_too_small");
+    }
+    // QCOW2 pre-installed virtual disk image magic ("QFI\xfb")
+    if header.starts_with(b"QFI\xfb") {
+        return Ok("qcow2");
     }
     let trim_start = header.iter().position(|b| !b.is_ascii_whitespace()).unwrap_or(0);
     let head = &header[trim_start..];
@@ -1175,8 +1215,16 @@ pub async fn install_os(
     }
 
     let temp_dir = get_oswitch_dir();
-    let iso_filename = if let Some(fname) = iso_url.split('?').next().and_then(|u| u.split('/').last()).filter(|f| f.ends_with(".iso")) {
+    let is_cloud_image = is_cloud_image_url(&iso_url);
+    let iso_filename = if let Some(fname) = iso_url
+        .split('?')
+        .next()
+        .and_then(|u| u.split('/').last())
+        .filter(|f| f.ends_with(".iso") || f.ends_with(".qcow2") || f.ends_with(".qcow") || f.ends_with(".img") || f.ends_with(".zip") || f.ends_with(".gz") || f.ends_with(".bz2"))
+    {
         fname.to_string()
+    } else if is_cloud_image {
+        format!("{}.qcow2", id)
     } else {
         format!("{}.iso", id)
     };
@@ -1205,8 +1253,12 @@ pub async fn install_os(
         let _ = Command::new("chmod").args(["+x", "/tmp/OSwitch_setup_dev_env.sh"]).output().await;
     }
 
-    // Stage FAANG-Grade Zero-Touch Unattended Automation Media (with embedded guest dev scripts)
-    let _ = crate::unattended::stage_unattended_media(&temp_dir, &id, unatted_user, unatted_pass, unatted_host);
+    // Stage real top-level #cloud-config CIDATA ISO for Zero-Click Cloud Images; otherwise standard multi-OS unattended media
+    if is_cloud_image && (intent == "micro_vm" || intent == "vbox_vm" || intent == "vmware_vm") {
+        let _ = crate::unattended::stage_cloud_image_cidata(&temp_dir, unatted_user, unatted_pass, unatted_host);
+    } else {
+        let _ = crate::unattended::stage_unattended_media(&temp_dir, &id, unatted_user, unatted_pass, unatted_host);
+    }
     
     // Pre-Flight Disk Capacity Guard: Ensure drive has enough free space before downloading/provisioning
     {
@@ -1824,32 +1876,60 @@ pub async fn install_os(
                 micro_exe = get_qemu_executable();
             }
 
-            let disk_gb = os_space.unwrap_or(40).clamp(20, 120) as u64;
-            let micro_disk = temp_dir.join(format!("OSwitch_{}_micro.raw", id));
-            if !micro_disk.exists() {
-                if let Ok(f) = std::fs::File::create(&micro_disk) {
-                    drop(f);
-                    #[cfg(target_os = "windows")]
-                    {
-                        let _ = create_silent_cmd("fsutil")
-                            .args(["sparse", "setflag", &micro_disk.to_string_lossy()])
-                            .output()
-                            .await;
-                    }
-                    if let Ok(f2) = std::fs::OpenOptions::new().write(true).open(&micro_disk) {
-                        let _ = f2.set_len(disk_gb * 1024 * 1024 * 1024);
+            let disk_gb = os_space.unwrap_or(40).clamp(20, 200) as u64;
+            let is_windows_guest = id.to_lowercase().contains("win");
+            let micro_disk = if is_cloud_image {
+                let cloud_disk = temp_dir.join(format!("OSwitch_{}_cloud.qcow2", id));
+                let _ = tokio::fs::copy(&iso_path, &cloud_disk).await;
+                if let Some(qimg) = get_qemu_img_executable(micro_exe.as_deref()) {
+                    let _ = app.emit("install-progress", InstallProgress {
+                        i: 2,
+                        text: format!("⚡ Resizing Zero-Click OS disk to {} GB (cloud-init auto-grows root)...", disk_gb),
+                        total: 3,
+                        done: false,
+                    });
+                    let r_out = create_silent_cmd(&qimg.to_string_lossy())
+                        .args(["resize", &cloud_disk.to_string_lossy(), &format!("{}G", disk_gb)])
+                        .output()
+                        .await;
+                    if let Ok(o) = r_out {
+                        if !o.status.success() {
+                            let _ = app.emit("command-output", Payload {
+                                message: format!("⚠️ qemu-img resize notice: {}\n", String::from_utf8_lossy(&o.stderr).trim()),
+                            });
+                        }
                     }
                 }
-            }
+                cloud_disk
+            } else {
+                let raw_disk = temp_dir.join(format!("OSwitch_{}_micro.raw", id));
+                if !raw_disk.exists() {
+                    if let Ok(f) = std::fs::File::create(&raw_disk) {
+                        drop(f);
+                        #[cfg(target_os = "windows")]
+                        {
+                            let _ = create_silent_cmd("fsutil")
+                                .args(["sparse", "setflag", &raw_disk.to_string_lossy()])
+                                .output()
+                                .await;
+                        }
+                        if let Ok(f2) = std::fs::OpenOptions::new().write(true).open(&raw_disk) {
+                            let _ = f2.set_len(disk_gb * 1024 * 1024 * 1024);
+                        }
+                    }
+                }
+                raw_disk
+            };
 
             // Save micro-vm descriptor for Manage OS and instant 1-click reboot
             let microvm_json = temp_dir.join(format!("OSwitch_{}.microvm.json", id));
-            let is_windows_guest = id.to_lowercase().contains("win");
             let meta = serde_json::json!({
                 "id": id,
                 "name": display_name,
                 "iso_path": iso_path.to_string_lossy(),
                 "disk_path": micro_disk.to_string_lossy(),
+                "disk_format": if is_cloud_image { "qcow2" } else { "raw" },
+                "zero_click": is_cloud_image,
                 "engine": "standalone_micro_vm",
                 "ram_mb": if is_windows_guest { 4096 } else { 3072 },
                 "cpus": 2,
@@ -1860,7 +1940,11 @@ pub async fn install_os(
             // Spawn Standalone Micro-Engine detached in Win32
             let cidata_iso = temp_dir.join("cidata.iso");
             let ram_str = if is_windows_guest { "4096" } else { "3072" };
-            let drive_args: Vec<String> = if is_windows_guest {
+            let drive_args: Vec<String> = if is_cloud_image {
+                vec![
+                    "-drive".into(), format!("file={},format=qcow2,if=virtio", micro_disk.display()),
+                ]
+            } else if is_windows_guest {
                 vec![
                     "-device".into(), "ahci,id=ahci".into(),
                     "-drive".into(), format!("file={},format=raw,if=none,id=disk0", micro_disk.display()),
@@ -1890,19 +1974,21 @@ pub async fn install_os(
                     q_args.push(format!("if=pflash,format=raw,readonly=on,file={}", fw.display()));
                 }
                 q_args.extend(drive_args.clone());
-                q_args.extend([
-                    "-cdrom".to_string(), iso_path.to_string_lossy().to_string(),
-                ]);
+                if !is_cloud_image {
+                    q_args.extend([
+                        "-cdrom".to_string(), iso_path.to_string_lossy().to_string(),
+                    ]);
+                }
                 if cidata_iso.exists() {
                     q_args.push("-drive".to_string());
                     q_args.push(format!("file={},media=cdrom,readonly=on", cidata_iso.display()));
                 }
                 q_args.extend_from_slice(&[
-                    "-boot".to_string(), "menu=on,order=dc".to_string(),
+                    "-boot".to_string(), if is_cloud_image { "order=c".to_string() } else { "menu=on,order=dc".to_string() },
                     "-nic".to_string(), "user,model=virtio".to_string(),
                     "-device".to_string(), "virtio-tablet-pci".to_string(),
                     "-vga".to_string(), "std".to_string(),
-                    "-name".to_string(), format!("OSwitch Standalone Micro-Engine - {}", display_name),
+                    "-name".to_string(), format!("OSwitch {} - {}", if is_cloud_image { "Zero-Click Cloud OS" } else { "Standalone Micro-Engine" }, display_name),
                 ]);
 
                 std::process::Command::new("cmd")
@@ -1918,19 +2004,21 @@ pub async fn install_os(
                     "-enable-kvm".to_string(),
                 ];
                 q_args.extend(drive_args);
-                q_args.extend([
-                    "-cdrom".to_string(), iso_path.to_string_lossy().to_string(),
-                ]);
+                if !is_cloud_image {
+                    q_args.extend([
+                        "-cdrom".to_string(), iso_path.to_string_lossy().to_string(),
+                    ]);
+                }
                 if cidata_iso.exists() {
                     q_args.push("-drive".to_string());
                     q_args.push(format!("file={},media=cdrom,readonly=on", cidata_iso.display()));
                 }
                 q_args.extend_from_slice(&[
-                    "-boot".to_string(), "menu=on,order=dc".to_string(),
+                    "-boot".to_string(), if is_cloud_image { "order=c".to_string() } else { "menu=on,order=dc".to_string() },
                     "-nic".to_string(), "user,model=virtio".to_string(),
                     "-device".to_string(), "virtio-tablet-pci".to_string(),
                     "-vga".to_string(), "std".to_string(),
-                    "-name".to_string(), format!("OSwitch Standalone Micro-Engine - {}", display_name),
+                    "-name".to_string(), format!("OSwitch {} - {}", if is_cloud_image { "Zero-Click Cloud OS" } else { "Standalone Micro-Engine" }, display_name),
                 ]);
 
                 Command::new("qemu-system-x86_64")
@@ -2004,32 +2092,83 @@ pub async fn install_os(
             };
             let efi_tpm_flags = if is_win_vm { "--firmware efi --tpm-type 2.0 --chipset ich9" } else { "--firmware efi" };
 
+            if is_cloud_image {
+                let qemu_exe = get_qemu_executable();
+                #[cfg(target_os = "windows")]
+                let qemu_exe = if qemu_exe.is_none() {
+                    let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
+                    let winget_path = format!("{}/Microsoft/WindowsApps/winget.exe", local_app_data);
+                    let _ = create_silent_cmd(&winget_path)
+                        .args(["install", "-e", "--id", "SoftwareFreedomConservancy.QEMU", "--accept-package-agreements", "--accept-source-agreements", "--silent", "--source", "winget"])
+                        .output().await;
+                    get_qemu_executable()
+                } else {
+                    qemu_exe
+                };
+                let qimg = get_qemu_img_executable(qemu_exe.as_deref())
+                    .ok_or_else(|| "qemu-img is required to convert Zero-Click cloud images to VirtualBox VDI.".to_string())?;
+                let work_qcow = temp_dir.join(format!("OSwitch_{}_vbox_cloud.qcow2", id));
+                let _ = tokio::fs::copy(&iso_path, &work_qcow).await;
+                let _ = create_silent_cmd(&qimg.to_string_lossy())
+                    .args(["resize", &work_qcow.to_string_lossy(), &format!("{}M", disk_size_mb)])
+                    .output().await;
+                let _ = tokio::fs::remove_file(&vdi_path).await;
+                let conv = create_silent_cmd(&qimg.to_string_lossy())
+                    .args(["convert", "-f", "qcow2", "-O", "vdi", &work_qcow.to_string_lossy(), &vdi_path.to_string_lossy()])
+                    .output().await
+                    .map_err(|e| format!("Failed converting qcow2 to VDI: {}", e))?;
+                let _ = tokio::fs::remove_file(&work_qcow).await;
+                if !conv.status.success() {
+                    return Err(format!("qemu-img qcow2→VDI conversion failed: {}", String::from_utf8_lossy(&conv.stderr).trim()));
+                }
+            }
+
             #[cfg(target_os = "windows")]
             {
-                let ps_script = format!(
-                    "$vbox = 'C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe';\n\
-                    $vm = '{}';\n\
-                    $vdi = '{}';\n\
-                    $iso = '{}';\n\
-                    & $vbox controlvm $vm poweroff 2>$null;\n\
-                    & $vbox unregistervm $vm --delete 2>$null;\n\
-                    & $vbox closemedium disk $vdi --delete 2>$null;\n\
-                    if (Test-Path $vdi) {{ Remove-Item $vdi -Force -ErrorAction SilentlyContinue; }}\n\
-                    & $vbox createvm --name $vm --ostype '{}' --register;\n\
-                    if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}\n\
-                    & $vbox modifyvm $vm --memory 4096 --cpus 2 --vram 128 {};\n\
-                    & $vbox storagectl $vm --name 'SATA' --add sata --controller IntelAhci;\n\
-                    & $vbox createmedium disk --filename $vdi --size {};\n\
-                    & $vbox storageattach $vm --storagectl 'SATA' --port 0 --device 0 --type hdd --medium $vdi;\n\
-                    & $vbox storageattach $vm --storagectl 'SATA' --port 1 --device 0 --type dvddrive --medium $iso;\n\
-                    {}\n\
-                    & $vbox unattended install $vm --iso $iso --user '{}' --password '{}' --full-user-name '{}' --hostname '{}' 2>$null;\n\
-                    & $vbox startvm $vm;\n\
-                    exit $LASTEXITCODE;",
-                    vm_name, vdi_path.display(), iso_path.display(), ostype, efi_tpm_flags, disk_size_mb,
-                    cidata_attach,
-                    unatted_user, unatted_pass, unatted_user, unatted_host
-                );
+                let ps_script = if is_cloud_image {
+                    format!(
+                        "$vbox = 'C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe';\n\
+                        $vm = '{}';\n\
+                        $vdi = '{}';\n\
+                        & $vbox controlvm $vm poweroff 2>$null;\n\
+                        & $vbox unregistervm $vm --delete 2>$null;\n\
+                        & $vbox createvm --name $vm --ostype '{}' --register;\n\
+                        if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}\n\
+                        & $vbox modifyvm $vm --memory 4096 --cpus 2 --vram 128 --boot1 disk --boot2 dvd --boot3 none {};\n\
+                        & $vbox storagectl $vm --name 'SATA' --add sata --controller IntelAhci;\n\
+                        & $vbox storageattach $vm --storagectl 'SATA' --port 0 --device 0 --type hdd --medium $vdi;\n\
+                        {}\n\
+                        & $vbox startvm $vm;\n\
+                        exit $LASTEXITCODE;",
+                        vm_name, vdi_path.display(), ostype, efi_tpm_flags,
+                        cidata_attach.replace("--port 2", "--port 1")
+                    )
+                } else {
+                    format!(
+                        "$vbox = 'C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe';\n\
+                        $vm = '{}';\n\
+                        $vdi = '{}';\n\
+                        $iso = '{}';\n\
+                        & $vbox controlvm $vm poweroff 2>$null;\n\
+                        & $vbox unregistervm $vm --delete 2>$null;\n\
+                        & $vbox closemedium disk $vdi --delete 2>$null;\n\
+                        if (Test-Path $vdi) {{ Remove-Item $vdi -Force -ErrorAction SilentlyContinue; }}\n\
+                        & $vbox createvm --name $vm --ostype '{}' --register;\n\
+                        if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}\n\
+                        & $vbox modifyvm $vm --memory 4096 --cpus 2 --vram 128 {};\n\
+                        & $vbox storagectl $vm --name 'SATA' --add sata --controller IntelAhci;\n\
+                        & $vbox createmedium disk --filename $vdi --size {};\n\
+                        & $vbox storageattach $vm --storagectl 'SATA' --port 0 --device 0 --type hdd --medium $vdi;\n\
+                        & $vbox storageattach $vm --storagectl 'SATA' --port 1 --device 0 --type dvddrive --medium $iso;\n\
+                        {}\n\
+                        & $vbox unattended install $vm --iso $iso --user '{}' --password '{}' --full-user-name '{}' --hostname '{}' 2>$null;\n\
+                        & $vbox startvm $vm;\n\
+                        exit $LASTEXITCODE;",
+                        vm_name, vdi_path.display(), iso_path.display(), ostype, efi_tpm_flags, disk_size_mb,
+                        cidata_attach,
+                        unatted_user, unatted_pass, unatted_user, unatted_host
+                    )
+                };
                 let out = create_silent_powershell()
                     .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_script])
                     .output()
@@ -2142,46 +2281,78 @@ pub async fn install_os(
             // Create virtual hard disk (VMDK) honoring the user's allocated disk size slider
             let vmdk_path = temp_dir.join(format!("OSwitch_{}_disk.vmdk", id));
             let vmdk_flat_path = temp_dir.join(format!("OSwitch_{}_disk-flat.vmdk", id));
-            let total_sectors: u64 = disk_gb * 2_097_152; // 1 GiB = 2,097,152 * 512-byte sectors
-            let cylinders: u64 = total_sectors / (63 * 255);
 
-            if !vmdk_flat_path.exists() {
-                if let Ok(file) = std::fs::File::create(&vmdk_flat_path) {
-                    drop(file);
-                    #[cfg(target_os = "windows")]
-                    {
-                        let _ = create_silent_cmd("fsutil")
-                            .args(["sparse", "setflag", &vmdk_flat_path.to_string_lossy()])
-                            .output()
-                            .await;
-                    }
-                    if let Ok(f2) = std::fs::OpenOptions::new().write(true).open(&vmdk_flat_path) {
-                        let _ = f2.set_len(disk_gb * 1024 * 1024 * 1024);
+            if is_cloud_image {
+                let qemu_exe = get_qemu_executable();
+                #[cfg(target_os = "windows")]
+                let qemu_exe = if qemu_exe.is_none() {
+                    let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
+                    let winget_path = format!("{}/Microsoft/WindowsApps/winget.exe", local_app_data);
+                    let _ = create_silent_cmd(&winget_path)
+                        .args(["install", "-e", "--id", "SoftwareFreedomConservancy.QEMU", "--accept-package-agreements", "--accept-source-agreements", "--silent", "--source", "winget"])
+                        .output().await;
+                    get_qemu_executable()
+                } else {
+                    qemu_exe
+                };
+                let qimg = get_qemu_img_executable(qemu_exe.as_deref())
+                    .ok_or_else(|| "qemu-img is required to convert Zero-Click cloud images to VMware VMDK.".to_string())?;
+                let work_qcow = temp_dir.join(format!("OSwitch_{}_vmw_cloud.qcow2", id));
+                let _ = tokio::fs::copy(&iso_path, &work_qcow).await;
+                let _ = create_silent_cmd(&qimg.to_string_lossy())
+                    .args(["resize", &work_qcow.to_string_lossy(), &format!("{}G", disk_gb)])
+                    .output().await;
+                let _ = tokio::fs::remove_file(&vmdk_path).await;
+                let conv = create_silent_cmd(&qimg.to_string_lossy())
+                    .args(["convert", "-f", "qcow2", "-O", "vmdk", &work_qcow.to_string_lossy(), &vmdk_path.to_string_lossy()])
+                    .output().await
+                    .map_err(|e| format!("Failed converting qcow2 to VMDK: {}", e))?;
+                let _ = tokio::fs::remove_file(&work_qcow).await;
+                if !conv.status.success() {
+                    return Err(format!("qemu-img qcow2→VMDK conversion failed: {}", String::from_utf8_lossy(&conv.stderr).trim()));
+                }
+            } else {
+                let total_sectors: u64 = disk_gb * 2_097_152; // 1 GiB = 2,097,152 * 512-byte sectors
+                let cylinders: u64 = total_sectors / (63 * 255);
+
+                if !vmdk_flat_path.exists() {
+                    if let Ok(file) = std::fs::File::create(&vmdk_flat_path) {
+                        drop(file);
+                        #[cfg(target_os = "windows")]
+                        {
+                            let _ = create_silent_cmd("fsutil")
+                                .args(["sparse", "setflag", &vmdk_flat_path.to_string_lossy()])
+                                .output()
+                                .await;
+                        }
+                        if let Ok(f2) = std::fs::OpenOptions::new().write(true).open(&vmdk_flat_path) {
+                            let _ = f2.set_len(disk_gb * 1024 * 1024 * 1024);
+                        }
                     }
                 }
-            }
 
-            let vmdk_content = format!(
-                "# Disk DescriptorFile\n\
-                version=1\n\
-                CID=fffffffe\n\
-                parentCID=ffffffff\n\
-                createType=\"monolithicFlat\"\n\
-                \n\
-                # Extent description\n\
-                RW {} FLAT \"{}\" 0\n\
-                \n\
-                # The Disk Data Base\n\
-                #DDB\n\
-                ddb.adapterType = \"lsilogic\"\n\
-                ddb.geometry.sectors = \"63\"\n\
-                ddb.geometry.heads = \"255\"\n\
-                ddb.geometry.cylinders = \"{}\"\n",
-                total_sectors,
-                vmdk_flat_path.file_name().and_then(|s| s.to_str()).unwrap_or("OSwitch_disk-flat.vmdk"),
-                cylinders
-            );
-            let _ = tokio::fs::write(&vmdk_path, vmdk_content).await;
+                let vmdk_content = format!(
+                    "# Disk DescriptorFile\n\
+                    version=1\n\
+                    CID=fffffffe\n\
+                    parentCID=ffffffff\n\
+                    createType=\"monolithicFlat\"\n\
+                    \n\
+                    # Extent description\n\
+                    RW {} FLAT \"{}\" 0\n\
+                    \n\
+                    # The Disk Data Base\n\
+                    #DDB\n\
+                    ddb.adapterType = \"lsilogic\"\n\
+                    ddb.geometry.sectors = \"63\"\n\
+                    ddb.geometry.heads = \"255\"\n\
+                    ddb.geometry.cylinders = \"{}\"\n",
+                    total_sectors,
+                    vmdk_flat_path.file_name().and_then(|s| s.to_str()).unwrap_or("OSwitch_disk-flat.vmdk"),
+                    cylinders
+                );
+                let _ = tokio::fs::write(&vmdk_path, vmdk_content).await;
+            }
 
             let vmx_path = temp_dir.join(format!("OSwitch_{}.vmx", id));
             let vmware_guest_os = if id.contains("win") {
@@ -2207,10 +2378,27 @@ pub async fn install_os(
                 String::new()
             };
 
-            let user_data = crate::unattended::generate_cloud_init_user_data(unatted_user, unatted_pass, unatted_host);
+            let user_data = if is_cloud_image {
+                crate::unattended::generate_cloud_image_user_data(unatted_user, unatted_pass, unatted_host)
+            } else {
+                crate::unattended::generate_cloud_init_user_data(unatted_user, unatted_pass, unatted_host)
+            };
             let meta_data = crate::unattended::generate_cloud_init_meta_data(unatted_host);
             let user_data_b64 = base64_encode(user_data.as_bytes());
             let meta_data_b64 = base64_encode(meta_data.as_bytes());
+
+            let installer_cd_vmx = if is_cloud_image {
+                "bios.bootOrder = \"hdd,cdrom\"\n".to_string()
+            } else {
+                format!(
+                    "sata0:0.present = \"TRUE\"\n\
+                    sata0:0.fileName = \"{}\"\n\
+                    sata0:0.deviceType = \"cdrom-image\"\n\
+                    sata0:0.startConnected = \"TRUE\"\n\
+                    sata0:0.autodetect = \"TRUE\"\n",
+                    iso_path.display()
+                )
+            };
 
             let disk_bus_vmx = if id.contains("win") {
                 format!(
@@ -2241,11 +2429,7 @@ pub async fn install_os(
                 numvcpus = \"2\"\n\
                 {}\
                 sata0.present = \"TRUE\"\n\
-                sata0:0.present = \"TRUE\"\n\
-                sata0:0.fileName = \"{}\"\n\
-                sata0:0.deviceType = \"cdrom-image\"\n\
-                sata0:0.startConnected = \"TRUE\"\n\
-                sata0:0.autodetect = \"TRUE\"\n\
+                {}\
                 {}\
                 ethernet0.present = \"TRUE\"\n\
                 ethernet0.connectionType = \"nat\"\n\
@@ -2262,7 +2446,7 @@ pub async fn install_os(
                 guestinfo.metadata.encoding = \"base64\"\n\
                 guestinfo.oswitch.username = \"{}\"\n\
                 guestinfo.oswitch.hostname = \"{}\"\n",
-                id, vmware_guest_os, disk_bus_vmx, iso_path.display(),
+                id, vmware_guest_os, disk_bus_vmx, installer_cd_vmx,
                 cidata_vmx,
                 user_data_b64, meta_data_b64,
                 unatted_user, unatted_host

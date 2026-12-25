@@ -894,7 +894,8 @@ export default function StepInstall({
                   guide={getPreFlightGuide(
                     activeOSDetails,
                     selectedIntents[activeTab || ""] || "micro_vm",
-                    !!localIsoPaths?.[activeTab || ""]
+                    !!localIsoPaths?.[activeTab || ""],
+                    (activeOSDetails.editions?.find((e: any) => e.id === selectedEditions?.[activeTab || ""]) || activeOSDetails.editions?.[0])?.isoUrl
                   )}
                   officialSite={activeOSDetails.officialSite}
                   onPickLocalIso={handlePickLocalIsoForActive}

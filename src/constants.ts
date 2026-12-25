@@ -45,7 +45,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
     editions: [
       { id: "desktop", name: "Desktop (GNOME GUI)", size: "5.8 GB", desc: "Recommended • Full Official Ubuntu Desktop Experience", isoUrl: "https://releases.ubuntu.com/24.04/", recommended: true },
-      { id: "server", name: "Server Edition (CLI)", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso" }
+      { id: "server", name: "Server Edition (CLI)", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "580 MB", desc: "Pre-installed cloud-init qcow2 — auto-resizes & auto-logins with 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   { 
@@ -85,7 +86,8 @@ export const OS_CATALOG: OSConfig[] = [
     editions: [
       { id: "workstation", name: "Workstation 43 (GNOME)", size: "2.3 GB", desc: "Official Flagship Fedora Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Workstation/x86_64/iso/", recommended: true },
       { id: "kde", name: "KDE Plasma Edition 43", size: "2.5 GB", desc: "Modern Wayland Plasma Desktop", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/" },
-      { id: "server", name: "Server Edition 43", size: "2.6 GB", desc: "Enterprise Server Infrastructure", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/" }
+      { id: "server", name: "Server Edition 43", size: "2.6 GB", desc: "Enterprise Server Infrastructure", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "556 MB", desc: "Pre-installed Fedora 43 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2" }
     ]
   },
   { 
@@ -114,7 +116,8 @@ export const OS_CATALOG: OSConfig[] = [
     editions: [
       { id: "netinst", name: "Netinst Minimal (Latest)", size: "630 MB", desc: "Recommended Standard Rock-Solid Installer", isoUrl: "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/", recommended: true },
       { id: "gnome_live", name: "Live GNOME Desktop", size: "3.2 GB", desc: "Full Live Graphical Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/" },
-      { id: "kde_live", name: "Live KDE Plasma", size: "3.4 GB", desc: "Feature-rich Plasma Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/" }
+      { id: "kde_live", name: "Live KDE Plasma", size: "3.4 GB", desc: "Feature-rich Plasma Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "332 MB", desc: "Pre-installed Debian 12 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2" }
     ]
   },
   { 
@@ -128,6 +131,7 @@ export const OS_CATALOG: OSConfig[] = [
     frugalAppend: "archisobasedir=arch img_loop=__ISO_PATH__",
     editions: [
       { id: "standard", name: "Official Standard Live", size: "1.1 GB", desc: "Latest Rolling Release with archinstall automated installer", isoUrl: "https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "543 MB", desc: "Pre-installed official Arch Cloud qcow2 — auto-resizes & auto-creates user with 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2" },
       { id: "bootstrap", name: "Arch Bootstrap Core", size: "250 MB", desc: "Minimal RootFS Container Image", isoUrl: "https://geo.mirror.pkgbuild.com/iso/latest/archlinux-bootstrap-x86_64.tar.gz" }
     ]
   },
@@ -178,7 +182,8 @@ export const OS_CATALOG: OSConfig[] = [
     editions: [
       { id: "dvd", name: "Rocky 9 Latest Full DVD", size: "10.2 GB", desc: "1:1 Bug-for-Bug Compatible Enterprise Server", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso", recommended: true },
       { id: "minimal", name: "Rocky 9 Latest Minimal", size: "1.8 GB", desc: "Clean Headless Server Core", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-minimal.iso" },
-      { id: "boot", name: "Rocky 9 Latest Boot", size: "1.0 GB", desc: "Network Installation Boot", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-boot.iso" }
+      { id: "boot", name: "Rocky 9 Latest Boot", size: "1.0 GB", desc: "Network Installation Boot", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-boot.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "619 MB", desc: "Pre-installed Rocky 9 GenericCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2" }
     ]
   },
   { 
@@ -190,7 +195,8 @@ export const OS_CATALOG: OSConfig[] = [
     editions: [
       { id: "dvd", name: "AlmaLinux 9 Latest Full DVD", size: "10.0 GB", desc: "Community-driven Enterprise Linux Distribution", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-dvd.iso", recommended: true },
       { id: "minimal", name: "AlmaLinux 9 Latest Minimal", size: "1.8 GB", desc: "Fast Minimal Server Base", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-minimal.iso" },
-      { id: "boot", name: "AlmaLinux 9 Latest Boot", size: "1.0 GB", desc: "Network Boot ISO", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-boot.iso" }
+      { id: "boot", name: "AlmaLinux 9 Latest Boot", size: "1.0 GB", desc: "Network Boot ISO", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-boot.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "558 MB", desc: "Pre-installed AlmaLinux 9 GenericCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2" }
     ]
   },
   { 
@@ -295,7 +301,8 @@ export const OS_CATALOG: OSConfig[] = [
     category: "Server", 
     isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso",
     editions: [
-      { id: "live", name: "Ubuntu Server 24.04 LTS Live", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso", recommended: true }
+      { id: "live", name: "Ubuntu Server 24.04 LTS Live", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "580 MB", desc: "Pre-installed Ubuntu 24.04 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   { 
@@ -305,6 +312,7 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-standard-3.19.1-x86_64.iso",
     editions: [
       { id: "standard", name: "Alpine Standard", size: "200 MB", desc: "Minimal General Purpose Linux Core", isoUrl: "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-standard-3.19.1-x86_64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "150 MB", desc: "Pre-installed Alpine 3.21.10 cloud-init qcow2 — verified hands-free boot in QEMU/VBox/VMware", isoUrl: "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/cloud/alpine-3.21.10-x86_64-bios-cloudinit-r0.qcow2" },
       { id: "extended", name: "Alpine Extended", size: "800 MB", desc: "Includes Extra Firmware & Drivers", isoUrl: "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-extended-3.19.1-x86_64.iso" }
     ]
   },

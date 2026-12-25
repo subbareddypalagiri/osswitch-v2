@@ -171,6 +171,59 @@ autoinstall:
     )
 }
 
+/// Generates top-level #cloud-config user-data for REAL pre-installed cloud images (.qcow2 / .img).
+/// Unlike Ubuntu Subiquity's `autoinstall:` wrapper, cloud images natively consume top-level keys.
+pub fn generate_cloud_image_user_data(username: &str, password: &str, hostname: &str) -> String {
+    let user = if username.trim().is_empty() { "oswitch" } else { username.trim() };
+    let pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
+    let host = if hostname.trim().is_empty() { "oswitch-node" } else { hostname.trim() };
+    let safe_pass = sanitize_shell_single(pass);
+
+    format!(
+r#"#cloud-config
+hostname: {host}
+manage_etc_hosts: true
+disable_root: false
+ssh_pwauth: true
+growpart:
+  mode: auto
+  devices: ['/']
+  ignore_growroot_disabled: false
+resize_rootfs: true
+chpasswd:
+  list: |
+    {user}:{pass}
+  expire: false
+users:
+  - name: {user}
+    gecos: OSwitch User
+    groups: [sudo, adm, wheel]
+    shell: /bin/sh
+    lock_passwd: false
+    plain_text_passwd: "{pass}"
+    sudo: ALL=(ALL) NOPASSWD:ALL
+write_files:
+  - path: /etc/motd
+    content: |
+      ====================================================
+       OSWITCH_ZERO_CLICK_READY
+       User: {user} | Host: {host}
+       Provisioned automatically with 0 installer clicks.
+      ====================================================
+runcmd:
+  - echo 'OSWITCH_ZERO_CLICK_READY user={user} host={host}' > /dev/console || true
+  - echo 'OSWITCH_ZERO_CLICK_READY user={user} host={host}' > /dev/ttyS0 || true
+  - echo 'OSWITCH_ZERO_CLICK_READY user={user} host={host}' > /etc/oswitch-ready || true
+  - sh -c 'echo "{user}:{safe_pass}" | chpasswd' || true
+  - sh -c 'mkdir -p /mnt/cidata && mount -L CIDATA /mnt/cidata 2>/dev/null || mount /dev/sr0 /mnt/cidata 2>/dev/null || true; if [ -f /mnt/cidata/oswitch_dev.sh ]; then cp /mnt/cidata/oswitch_dev.sh /home/{user}/oswitch_dev.sh 2>/dev/null && chmod +x /home/{user}/oswitch_dev.sh; fi; umount /mnt/cidata 2>/dev/null || true'
+"#,
+        user = user,
+        pass = pass,
+        safe_pass = safe_pass,
+        host = host
+    )
+}
+
 /// Generates Cloud-Init meta-data
 pub fn generate_cloud_init_meta_data(hostname: &str) -> String {
     let host = if hostname.trim().is_empty() { "oswitch-workstation" } else { hostname.trim() };
@@ -527,4 +580,43 @@ pub fn stage_unattended_media(
     let _ = std::fs::copy(&cidata_iso, out_dir.join("cidata.iso"));
 
     Ok(user_data_path)
+}
+
+/// Stages a real NoCloud CIDATA ISO specifically for pre-installed .qcow2 / .img cloud images
+/// (top-level #cloud-config so Ubuntu, Debian, Arch, Fedora, Alpine, Rocky & Alma auto-configure on boot).
+pub fn stage_cloud_image_cidata(
+    target_dir: &Path,
+    username: &str,
+    password: &str,
+    hostname: &str,
+) -> Result<PathBuf, String> {
+    let out_dir = target_dir.join("unattended_cidata");
+    std::fs::create_dir_all(&out_dir)
+        .map_err(|e| format!("Failed to create cloud-init staging dir: {}", e))?;
+
+    let user_data = generate_cloud_image_user_data(username, password, hostname);
+    let meta_data = generate_cloud_init_meta_data(hostname);
+    let user_data_path = out_dir.join("user-data");
+    let meta_data_path = out_dir.join("meta-data");
+    std::fs::write(&user_data_path, &user_data)
+        .map_err(|e| format!("Failed writing cloud user-data: {}", e))?;
+    std::fs::write(&meta_data_path, &meta_data)
+        .map_err(|e| format!("Failed writing cloud meta-data: {}", e))?;
+    let _ = std::fs::write(out_dir.join("vendor-data"), "");
+
+    let dev_sh = std::fs::read(target_dir.join("OSwitch_setup_dev_env.sh")).unwrap_or_default();
+    let mut iso_files: Vec<(&str, &[u8])> = vec![
+        ("user-data", user_data.as_bytes()),
+        ("meta-data", meta_data.as_bytes()),
+        ("vendor-data", b""),
+    ];
+    if !dev_sh.is_empty() {
+        iso_files.push(("oswitch_dev.sh", &dev_sh));
+    }
+
+    let cidata_iso = target_dir.join("cidata.iso");
+    generate_cidata_iso(&cidata_iso, &iso_files)?;
+    let _ = std::fs::copy(&cidata_iso, out_dir.join("cidata.iso"));
+
+    Ok(cidata_iso)
 }

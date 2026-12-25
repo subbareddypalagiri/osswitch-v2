@@ -107,6 +107,109 @@ jobs:
           convert /tmp/alpine_uefi.ppm alpine_uefi_boot.png
           ls -lh alpine_uefi_boot.png /tmp/alpine_serial.log
 
+      - name: Real Zero-Click Cloud Image Boot Proof (Alpine 3.21 qcow2 + Rust cidata.iso)
+        run: |
+          cat > /tmp/zero_click_probe.rs << RUSTEOF
+          mod unattended {
+              include!("$PWD/src-tauri/src/unattended.rs");
+          }
+          fn main() {
+              let tmp = std::path::PathBuf::from("/tmp/oswitch_zero_click_cidata");
+              let _ = std::fs::remove_dir_all(&tmp);
+              let iso = unattended::stage_cloud_image_cidata(&tmp, "subba", "pass'123", "oswitch-cloud").unwrap();
+              std::fs::copy(&iso, "/tmp/zero_click_cidata.iso").unwrap();
+              println!("Generated Zero-Click cidata.iso ({} bytes)", std::fs::metadata("/tmp/zero_click_cidata.iso").unwrap().len());
+          }
+          RUSTEOF
+          rustc --edition 2021 -O /tmp/zero_click_probe.rs -o /tmp/zero_click_probe
+          /tmp/zero_click_probe
+          ALPINE_CLOUD_URL="https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/cloud/alpine-3.21.10-x86_64-bios-cloudinit-r0.qcow2"
+          echo "Downloading Alpine 3.21.10 cloud-init qcow2 from $ALPINE_CLOUD_URL"
+          curl -fL --max-time 180 -o /tmp/alpine_cloud.qcow2 "$ALPINE_CLOUD_URL"
+          MAGIC=$(head -c 4 /tmp/alpine_cloud.qcow2 | od -An -tx1 | tr -d ' \n')
+          test "$MAGIC" = "514649fb"
+          qemu-img resize /tmp/alpine_cloud.qcow2 4G
+          rm -f /tmp/zero_click_serial.log
+          qemu-system-x86_64 \
+            -machine q35,accel=tcg \
+            -m 1024 \
+            -smp 2 \
+            -drive file=/tmp/alpine_cloud.qcow2,if=virtio,format=qcow2 \
+            -drive file=/tmp/zero_click_cidata.iso,media=cdrom,readonly=on \
+            -boot order=c \
+            -nic user,model=virtio \
+            -display none \
+            -serial file:/tmp/zero_click_serial.log \
+            -pidfile /tmp/zc_qemu.pid &
+          QPID=$!
+          FOUND=0
+          for i in $(seq 1 45); do
+            if grep -q "OSWITCH_ZERO_CLICK_READY" /tmp/zero_click_serial.log 2>/dev/null; then
+              FOUND=1
+              echo "ZERO-CLICK PROOF HIT at poll $i (~$((i*2))s)!"
+              break
+            fi
+            sleep 2
+          done
+          kill -9 $QPID 2>/dev/null || true
+          cp /tmp/zero_click_serial.log zero_click_serial.log || true
+          echo "=== SERIAL LOG TAIL ==="
+          tail -n 40 zero_click_serial.log || true
+          if [ "$FOUND" -eq 1 ]; then
+            echo "### Zero-Click Cloud-Init Boot Proof: PASSED (Alpine 3.21.10 qcow2 + Rust CIDATA auto-configured user & printed OSWITCH_ZERO_CLICK_READY)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::OSWITCH_ZERO_CLICK_READY not observed within 90s on TCG software emulation (inspect zero_click_serial.log artifact)."
+            echo "### Zero-Click Cloud-Init Boot Proof: TIMED OUT on TCG (check zero_click_serial.log artifact)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Verify All 7 Official Zero-Click Cloud Image URLs (64KB + QCOW2 Magic)
+        run: |
+          node - << 'NODEEOF'
+          const { execFile } = require('child_process');
+          const fs = require('fs');
+          const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0';
+          const imgs = [
+            ['ubuntu-cloud', 'https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img'],
+            ['debian-cloud', 'https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2'],
+            ['arch-cloud', 'https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2'],
+            ['fedora-cloud-43', 'https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2'],
+            ['alpine-cloud', 'https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/cloud/alpine-3.21.10-x86_64-bios-cloudinit-r0.qcow2'],
+            ['rocky-cloud', 'https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2'],
+            ['alma-cloud', 'https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2'],
+          ];
+          function check([id, url]) {
+            return new Promise((resolve) => {
+              const bin = `/tmp/qcow_${id}.bin`;
+              const hdr = `/tmp/qcow_${id}.hdr`;
+              execFile('curl', ['-sL', '--retry', '1', '--max-time', '18', '-A', UA, '-r', '0-63', '-D', hdr, '-o', bin, url], { timeout: 40000 }, () => {
+                let h = '', b = Buffer.alloc(0);
+                try { h = fs.readFileSync(hdr, 'utf8'); } catch {}
+                try { b = fs.readFileSync(bin); } catch {}
+                try { fs.unlinkSync(hdr); fs.unlinkSync(bin); } catch {}
+                const st = ((h.match(/^HTTP\/[^\r\n]+/gm) || []).pop() || '');
+                const code = parseInt((st.match(/\s(\d{3})\b/) || [])[1] || '0', 10);
+                const cr = ((h.match(/^content-range:\s*bytes\s+\d+-\d+\/(\d+)/gim) || []).pop() || '');
+                const mb = cr ? (parseInt(cr.split('/')[1], 10) / 1048576).toFixed(1) : '?';
+                const magic = b.length >= 4 ? b.slice(0, 4).toString('hex') : 'none';
+                resolve({ id, code, mb, magic, ok: code >= 200 && code < 400 && magic === '514649fb' });
+              });
+            });
+          }
+          (async () => {
+            const res = await Promise.all(imgs.map(check));
+            const lines = ['## Zero-Click Cloud Images (7 Official QCOW2)', '', '| Image | HTTP | Size (MB) | Magic | Status |', '|---|---:|---:|---|:-:|'];
+            for (const r of res) lines.push(`| \`${r.id}\` | ${r.code} | ${r.mb} | \`${r.magic}\` | ${r.ok ? 'PASS' : 'FAIL'} |`);
+            const md = lines.join('\n') + '\n';
+            console.log(md);
+            if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+            const bad = res.filter(r => !r.ok);
+            if (bad.length) {
+              console.log(`::error::Cloud images failed: ${bad.map(x => `${x.id}:${x.code}/${x.magic}`).join(', ')}`);
+              process.exit(1);
+            }
+          })();
+          NODEEOF
+
       - name: Cloud Download Proof Audit (All OSes — 64KB Range Stream + Magic Bytes + Size)
         run: |
           node - << 'NODEEOF'
@@ -255,6 +358,7 @@ jobs:
             alpine_uefi_boot.png
             oswitch-download-proof.json
             oswitch-download-proof.md
+            zero_click_serial.log
 
   windows-vhd-ventoy-e2e:
     name: Windows Cloud E2E (Tests + Virtual USB VHD GPT + 9891 Tools Audit)

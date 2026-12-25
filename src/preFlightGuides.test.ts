@@ -80,4 +80,17 @@ describe("getPreFlightGuide", () => {
     const fkde = getPreFlightGuide({ id: "fedora-kde", name: "Fedora KDE Plasma 43", locked: false }, "baremetal_grub", false);
     expect(fkde.userSteps.join(" ")).toContain("CDLABEL=Fedora");
   });
+
+  it("reports true 6/6 AUTO • 1-CLICK for Zero-Click Cloud Images in Modes 1, 2, and 3", () => {
+    const archCloudUrl = "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2";
+    for (const mode of ["micro_vm", "vbox_vm", "vmware_vm"] as const) {
+      const guide = getPreFlightGuide({ id: "arch", name: "Arch Linux", locked: false }, mode, false, archCloudUrl);
+      expect(guide.badge).toBe("6/6 AUTO • 1-CLICK");
+      expect(guide.userCount).toBe(0);
+      expect(guide.tone).toBe("emerald");
+    }
+    // Same cloud URL on Bare-Metal must NOT claim 1-click
+    const bm = getPreFlightGuide({ id: "arch", name: "Arch Linux", locked: false }, "baremetal_grub", false, archCloudUrl);
+    expect(bm.userCount).toBeGreaterThan(0);
+  });
 });

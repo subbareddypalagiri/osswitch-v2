@@ -127,4 +127,31 @@ fn test_verify_image_magic_bytes_accepts_iso_archives_and_rejects_html() {
     assert_eq!(engine::verify_image_magic_bytes(b"<!DOCTYPE html><html>err"), Err("html_error_page"));
     assert_eq!(engine::verify_image_magic_bytes(b"  <html><body>404</body>"), Err("html_error_page"));
     assert_eq!(engine::verify_image_magic_bytes(b"12"), Err("file_too_small"));
+    assert_eq!(engine::verify_image_magic_bytes(b"QFI\xfb\x00\x00\x00\x03"), Ok("qcow2"));
+}
+
+#[test]
+fn test_cloud_image_detection_and_zero_click_cidata() {
+    assert!(engine::is_cloud_image_url("https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2"));
+    assert!(engine::is_cloud_image_url("https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"));
+    assert!(!engine::is_cloud_image_url("https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso"));
+
+    let tmp = std::env::temp_dir().join("oswitch_unit_zero_click_cidata");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).unwrap();
+
+    let iso_path = unattended::stage_cloud_image_cidata(&tmp, "subba", "pass'123", "oswitch-cloud")
+        .expect("stage_cloud_image_cidata must succeed");
+    assert!(iso_path.exists());
+
+    let user_data = std::fs::read_to_string(tmp.join("unattended_cidata").join("user-data")).unwrap();
+    assert!(user_data.starts_with("#cloud-config"));
+    assert!(!user_data.contains("autoinstall:"));
+    assert!(user_data.contains("OSWITCH_ZERO_CLICK_READY"));
+    assert!(user_data.contains("resize_rootfs: true"));
+    assert!(user_data.contains("ssh_pwauth: true"));
+
+    let bytes = std::fs::read(&iso_path).unwrap();
+    assert_eq!(&bytes[16 * 2048 + 40..16 * 2048 + 46], b"CIDATA");
+    let _ = std::fs::remove_dir_all(&tmp);
 }

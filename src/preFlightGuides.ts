@@ -142,6 +142,18 @@ function buildGuide(
   };
 }
 
+export function isCloudImageUrl(url?: string): boolean {
+  if (!url) return false;
+  const lower = url.toLowerCase();
+  return (
+    lower.endsWith(".qcow2") ||
+    lower.endsWith(".qcow") ||
+    lower.includes("cloudimg") ||
+    lower.includes("genericcloud") ||
+    lower.includes("cloudinit")
+  );
+}
+
 /**
  * Returns an honest, step-counted breakdown ("OSwitch automates X, you do Y")
  * matching the exact current backend behavior across all OS families and modes.
@@ -149,9 +161,39 @@ function buildGuide(
 export function getPreFlightGuide(
   os: { id: string; name: string; locked?: boolean; officialSite?: string },
   intent: string = "micro_vm",
-  isLocalLinked: boolean = false
+  isLocalLinked: boolean = false,
+  selectedEditionUrl?: string
 ): PreFlightGuide {
   const family = detectOsFamily(os.id);
+  const isZeroClickCloud = !isLocalLinked && isCloudImageUrl(selectedEditionUrl);
+
+  // 0. True 100% Zero-Click Pre-Installed Cloud Image Mode (Modes 1, 2, 3)
+  if (
+    isZeroClickCloud &&
+    (intent === "micro_vm" || intent === "vbox_vm" || intent === "vmware_vm")
+  ) {
+    const engineName =
+      intent === "vbox_vm"
+        ? "Oracle VirtualBox"
+        : intent === "vmware_vm"
+          ? "VMware Workstation Pro"
+          : "QEMU Micro-VM";
+    const diskFmt =
+      intent === "vbox_vm" ? ".vdi" : intent === "vmware_vm" ? ".vmdk" : ".qcow2";
+    return buildGuide(
+      `${os.name} — Zero-Click Ready OS (${engineName})`,
+      [
+        "Downloads the official pre-installed cloud image (.qcow2 — ~150–620 MB).",
+        "Verifies magic bytes (QFI) & checks host free space + Defender exclusion.",
+        `Auto-installs ${engineName} (and qemu-img if converting to ${diskFmt}) via winget.`,
+        `Auto-resizes the ready OS disk to your slider size (20–200 GB ${diskFmt}).`,
+        "Builds real #cloud-config cidata.iso (user, password, sudo, auto-grow root).",
+        `Boots straight into ${os.name} login with ZERO installer or partition screens.`,
+      ],
+      [],
+      "emerald"
+    );
+  }
 
   // 1. Locked / manual-ISO OSes (before user links a local ISO)
   if (os.locked && !isLocalLinked) {
