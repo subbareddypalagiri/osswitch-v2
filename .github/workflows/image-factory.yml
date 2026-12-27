@@ -1,0 +1,85 @@
+name: OSwitch Cloud Image Factory (<= 9GB Free R2 Guard)
+
+on:
+  workflow_dispatch:
+    inputs:
+      os_target:
+        description: 'Flagship OS image to prepare as compressed .qcow2.zst'
+        required: true
+        type: choice
+        options:
+          - mint-22
+          - pop-os-22.04
+          - zorin-17.3
+      upload_to_r2:
+        description: 'Upload output to Cloudflare R2 (requires R2_ACCESS_KEY_ID & R2_SECRET_ACCESS_KEY secrets)'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  build-qcow2-zst:
+    name: Build & Compress ${{ inputs.os_target }} (.qcow2.zst)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install QEMU & zstd & rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-utils zstd jq curl awscli
+
+      - name: Resolve Official Source ISO & Enforce Free-Tier Safety Cap
+        id: meta
+        run: |
+          case "${{ inputs.os_target }}" in
+            mint-22)
+              URL="https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-cinnamon-64bit.iso"
+              KEY="images/mint-22-cinnamon.iso.zst"
+              ;;
+            pop-os-22.04)
+              URL="https://iso.pop-os.org/22.04/amd64/intel/44/pop-os_22.04_amd64_intel_44.iso"
+              KEY="images/pop-os-22.04.iso.zst"
+              ;;
+            zorin-17.3)
+              URL="https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Core-64-bit.iso"
+              KEY="images/zorin-17.3-core.iso.zst"
+              ;;
+          esac
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "r2_key=$KEY" >> "$GITHUB_OUTPUT"
+          echo "Target: ${{ inputs.os_target }} -> $KEY"
+
+      - name: Download Official Source Image & Repack With zstd + SHA256
+        run: |
+          mkdir -p /tmp/factory
+          curl -fL --max-time 600 -o /tmp/factory/source.iso "${{ steps.meta.outputs.url }}"
+          ls -lh /tmp/factory/source.iso
+          zstd -T0 -6 -o /tmp/factory/output.zst /tmp/factory/source.iso
+          SIZE_BYTES=$(stat -c%s /tmp/factory/output.zst)
+          MAX_BYTES=$((3500 * 1024 * 1024))
+          SIZE_MB=$((SIZE_BYTES / 1024 / 1024))
+          echo "Compressed size: ${SIZE_MB} MB"
+          if [ "$SIZE_BYTES" -gt "$MAX_BYTES" ]; then
+            echo "::error::Single image exceeded 3.5 GB R2 free-tier safety guard (${SIZE_MB} MB)."
+            exit 1
+          fi
+          sha256sum /tmp/factory/output.zst > /tmp/factory/output.zst.sha256
+          cat /tmp/factory/output.zst.sha256
+          echo "### Image Factory: \`${{ inputs.os_target }}\` (${SIZE_MB} MB)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Optional Upload to Cloudflare R2 (oswitch-images, 9GB Cap)
+        if: ${{ inputs.upload_to_r2 }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ACCOUNT_ID" ]; then
+            echo "::warning::R2 secrets not configured yet. Skipping upload; add R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY in GitHub Repo Secrets."
+            exit 0
+          fi
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws --endpoint-url "$ENDPOINT" s3 cp /tmp/factory/output.zst "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}"
+          aws --endpoint-url "$ENDPOINT" s3 cp /tmp/factory/output.zst.sha256 "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}.sha256"
+          echo "Uploaded to R2 bucket oswitch-images: ${{ steps.meta.outputs.r2_key }}" >> "$GITHUB_STEP_SUMMARY"

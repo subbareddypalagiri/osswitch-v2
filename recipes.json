@@ -1,0 +1,178 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-28T04:05:00+05:30",
+  "r2_cdn_base": "https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev",
+  "storage_policy": {
+    "provider": "cloudflare-r2",
+    "bucket": "oswitch-images",
+    "storage_class": "Standard",
+    "free_tier_gb": 10.0,
+    "safety_cap_gb": 9.0,
+    "note": "Keep only tiny recipes, Mode 4 flasher initrd (~50 MB), and 2-3 flagship compressed OS images (<= 9 GB total) so monthly cost stays $0."
+  },
+  "mode4_flasher": {
+    "status": "building_ci",
+    "safety_rule": "Never touches Disk 0 or C:. Requires explicit oswitch_target_partguid=<GUID> matching an empty target partition, or oswitch_dry_run=1.",
+    "workflow": ".github/workflows/flasher-initrd.yml"
+  },
+  "zero_click_recipes": {
+    "ubuntu": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img",
+      "size_mb": 580,
+      "mode4_strategy": "flasher_initrd_or_autoinstall"
+    },
+    "ubuntu-server": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img",
+      "size_mb": 580,
+      "mode4_strategy": "flasher_initrd_or_autoinstall"
+    },
+    "debian": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2",
+      "size_mb": 332,
+      "mode4_strategy": "flasher_initrd_or_preseed"
+    },
+    "debian-13": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2",
+      "size_mb": 326,
+      "mode4_strategy": "flasher_initrd_or_preseed"
+    },
+    "arch": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2",
+      "size_mb": 543,
+      "mode4_strategy": "flasher_initrd"
+    },
+    "blackarch": {
+      "source": "official_upstream_plus_strap",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2",
+      "bootstrap": "https://blackarch.org/strap.sh",
+      "size_mb": 543,
+      "mode4_strategy": "flasher_initrd"
+    },
+    "kali": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "tar.xz",
+      "url": "https://kali.download/cloud-images/current/kali-linux-2026.4-cloud-genericcloud-amd64.tar.xz",
+      "size_mb": 241,
+      "mode4_strategy": "flasher_initrd_or_preseed"
+    },
+    "fedora": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2",
+      "size_mb": 556,
+      "mode4_strategy": "flasher_initrd_or_kickstart"
+    },
+    "centos": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2",
+      "size_mb": 1217,
+      "mode4_strategy": "flasher_initrd_or_kickstart"
+    },
+    "rocky": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2",
+      "size_mb": 619,
+      "mode4_strategy": "flasher_initrd_or_kickstart"
+    },
+    "almalinux": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2",
+      "size_mb": 558,
+      "mode4_strategy": "flasher_initrd_or_kickstart"
+    },
+    "oracle": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://yum.oracle.com/templates/OracleLinux/OL9/u5/x86_64/OL9U5_x86_64-kvm-b253.qcow2",
+      "size_mb": 596,
+      "mode4_strategy": "flasher_initrd_or_kickstart"
+    },
+    "opensuse": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://ftp.gwdg.de/pub/opensuse/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2",
+      "size_mb": 304,
+      "mode4_strategy": "flasher_initrd_or_autoyast"
+    },
+    "opensuse-leap": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://ftp.gwdg.de/pub/opensuse/repositories/Cloud:/Images:/Leap_15.6/images/openSUSE-Leap-15.6.x86_64-NoCloud.qcow2",
+      "size_mb": 697,
+      "mode4_strategy": "flasher_initrd_or_autoyast"
+    },
+    "alpine": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/cloud/alpine-3.21.10-x86_64-bios-cloudinit-r0.qcow2",
+      "size_mb": 150,
+      "mode4_strategy": "flasher_initrd"
+    },
+    "freebsd": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2.xz",
+      "url": "https://download.freebsd.org/releases/VM-IMAGES/14.4-RELEASE/amd64/Latest/FreeBSD-14.4-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz",
+      "size_mb": 632,
+      "mode4_strategy": "vm_only"
+    },
+    "flatcar": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "img.bz2",
+      "url": "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_qemu_image.img.bz2",
+      "size_mb": 559,
+      "mode4_strategy": "flasher_initrd"
+    }
+  },
+  "factory_r2_slots": {
+    "mint-22": {
+      "status": "planned_factory",
+      "workflow": ".github/workflows/image-factory.yml",
+      "estimated_gb": 2.5,
+      "r2_key": "images/mint-22-cinnamon.iso.zst",
+      "note": "First flagship zstd-repacked image inside R2 10 GB free tier (switch to Packer pre-installed qcow2.zst next)."
+    },
+    "pop-os-22.04": {
+      "status": "planned_factory",
+      "workflow": ".github/workflows/image-factory.yml",
+      "estimated_gb": 2.8,
+      "r2_key": "images/pop-os-22.04.iso.zst"
+    },
+    "zorin-17.3": {
+      "status": "planned_factory",
+      "workflow": ".github/workflows/image-factory.yml",
+      "estimated_gb": 2.6,
+      "r2_key": "images/zorin-17.3-core.iso.zst"
+    }
+  }
+}

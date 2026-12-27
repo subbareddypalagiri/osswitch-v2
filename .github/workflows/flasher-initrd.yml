@@ -1,0 +1,134 @@
+name: OSwitch Mode 4 Flasher Initrd Builder (Dry-Run Cloud QEMU Proof)
+
+on:
+  push:
+    branches: [ master, main ]
+    paths:
+      - '.github/workflows/flasher-initrd.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-prove-flasher:
+    name: Build Tiny Alpine Mode 4 Flasher Initrd + QEMU Dry-Run Proof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Build & QEMU Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y busybox-static cpio gzip qemu-system-x86 ovmf curl dosfstools parted e2fsprogs
+
+      - name: Build Minimal Safety-Locked OSwitch Flasher Initrd
+        run: |
+          WORK=/tmp/oswitch_flasher
+          rm -rf "$WORK"
+          mkdir -p "$WORK"/{bin,sbin,etc,proc,sys,dev,mnt/boot,mnt/data,tmp}
+          cp /bin/busybox "$WORK/bin/busybox"
+          chmod +x "$WORK/bin/busybox"
+          for applet in sh ls cat echo mount umount mkdir sleep grep cut sed blkid findfs reboot poweroff dmesg; do
+            ln -sf /bin/busybox "$WORK/bin/$applet"
+          done
+
+          cat > "$WORK/init" << 'INITEOF'
+          #!/bin/sh
+          export PATH=/bin:/sbin
+          mount -t proc proc /proc
+          mount -t sysfs sysfs /sys
+          mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+
+          echo "========================================================"
+          echo " OSWITCH_FLASHER_BOOT_OK (Mode 4 Safe Dual-Boot Helper)"
+          echo "========================================================"
+
+          DRY_RUN=0
+          TARGET_GUID=""
+          for arg in $(cat /proc/cmdline); do
+            case "$arg" in
+              oswitch_dry_run=1) DRY_RUN=1 ;;
+              oswitch_target_partguid=*) TARGET_GUID="${arg#oswitch_target_partguid=}" ;;
+            esac
+          done
+
+          if [ "$DRY_RUN" = "1" ]; then
+            echo "OSWITCH_FLASHER_SAFETY_LOCK: DRY_RUN=1 active — zero disk writes performed."
+            echo "OSWITCH_FLASHER_TARGET_GUID=${TARGET_GUID:-NONE}"
+            echo "OSWITCH_FLASHER_PROOF_PASSED"
+            sleep 1
+            poweroff -f
+          fi
+
+          if [ -z "$TARGET_GUID" ]; then
+            echo "OSWITCH_FLASHER_ABORT: Missing oswitch_target_partguid=<GUID>. Refusing to touch any disk!"
+            sleep 2
+            poweroff -f
+          fi
+
+          TARGET_DEV=$(blkid -t PARTUUID="$TARGET_GUID" -o device 2>/dev/null | head -n 1)
+          if [ -z "$TARGET_DEV" ]; then
+            echo "OSWITCH_FLASHER_ABORT: PARTUUID=$TARGET_GUID not found. Windows/Disk0 left untouched!"
+            sleep 2
+            poweroff -f
+          fi
+
+          echo "OSWITCH_FLASHER_MATCHED_DEV=$TARGET_DEV (ready for verified image flash)"
+          sleep 1
+          poweroff -f
+          INITEOF
+          chmod +x "$WORK/init"
+
+          (cd "$WORK" && find . | cpio -o -H newc | gzip -9) > /tmp/initrd-oswitch-flash.img
+          ls -lh /tmp/initrd-oswitch-flash.img
+
+      - name: Grab Ubuntu/Debian/Cloud Runner Kernel & Prove Flasher Boots in QEMU
+        run: |
+          KVER=$(uname -r)
+          if [ -r "/boot/vmlinuz-$KVER" ]; then
+            sudo cp "/boot/vmlinuz-$KVER" /tmp/vmlinuz-oswitch-flash
+            sudo chmod 644 /tmp/vmlinuz-oswitch-flash
+          else
+            sudo sh -c 'cp /boot/vmlinuz-* /tmp/vmlinuz-oswitch-flash && chmod 644 /tmp/vmlinuz-oswitch-flash'
+          fi
+          ls -lh /tmp/vmlinuz-oswitch-flash /tmp/initrd-oswitch-flash.img
+
+          # Test 1: DRY_RUN=1 safety lock verification
+          timeout 45s qemu-system-x86_64 \
+            -machine q35,accel=tcg \
+            -m 512 \
+            -smp 1 \
+            -kernel /tmp/vmlinuz-oswitch-flash \
+            -initrd /tmp/initrd-oswitch-flash.img \
+            -append "console=ttyS0 panic=-1 oswitch_dry_run=1" \
+            -nographic \
+            -no-reboot | tee /tmp/flasher_dryrun.log
+
+          grep -q "OSWITCH_FLASHER_BOOT_OK" /tmp/flasher_dryrun.log
+          grep -q "OSWITCH_FLASHER_PROOF_PASSED" /tmp/flasher_dryrun.log
+
+          # Test 2: Refuses to write when PARTUUID is missing
+          timeout 45s qemu-system-x86_64 \
+            -machine q35,accel=tcg \
+            -m 512 \
+            -smp 1 \
+            -kernel /tmp/vmlinuz-oswitch-flash \
+            -initrd /tmp/initrd-oswitch-flash.img \
+            -append "console=ttyS0 panic=-1" \
+            -nographic \
+            -no-reboot | tee /tmp/flasher_abort.log
+
+          grep -q "OSWITCH_FLASHER_ABORT: Missing oswitch_target_partguid" /tmp/flasher_abort.log
+
+          echo "### Mode 4 Safety-Locked Flasher Initrd Proof: PASSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Initrd size: $(du -h /tmp/initrd-oswitch-flash.img | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Test 1 (dry-run lock): PASSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Test 2 (abort without PARTUUID): PASSED" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Mode 4 Flasher Initrd Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oswitch-mode4-flasher-initrd
+          path: |
+            /tmp/initrd-oswitch-flash.img
+            /tmp/flasher_dryrun.log
+            /tmp/flasher_abort.log
+          if-no-files-found: error

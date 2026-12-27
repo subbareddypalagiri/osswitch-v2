@@ -22,8 +22,9 @@ import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
 import "./App.css";
 
-// 🌐 Cloud Catalog URL
+// 🌐 Cloud Catalog & R2 Zero-Click Recipes CDN URLs
 const CLOUD_CATALOG_URL = "https://raw.githubusercontent.com/subbareddypalagiri/osswitch-v2/master/catalog.json";
+const CLOUD_RECIPES_URL = "https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/recipes.json";
 
 const NAV_SECTIONS = [
   {
@@ -105,6 +106,15 @@ function App() {
   const [isInstalling, setIsInstalling] = useState(false);
 
   useEffect(() => {
+    fetch(CLOUD_RECIPES_URL, { cache: "no-store" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(recipes => {
+        if (recipes && typeof recipes === "object" && recipes.zero_click_recipes) {
+          try { localStorage.setItem("oswitch_recipes_cache", JSON.stringify(recipes)); } catch {}
+        }
+      })
+      .catch(() => { /* optional R2 recipes cache — falls back to bundled catalog */ });
+
     // Silently check edge CDN in the background
     fetch(CLOUD_CATALOG_URL, { cache: "no-store" })
       .then(res => {
