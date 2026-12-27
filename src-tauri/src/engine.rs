@@ -1320,7 +1320,7 @@ pub async fn install_os(
             if let Ok(out) = sb_check {
                 let res = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
                 if res == "true" {
-                    let bios = get_bios_boot_keys();
+                    let bios = get_bios_boot_keys().await.unwrap_or_else(|_| map_vendor_to_bios_keys(""));
                     return Err(format!(
                         "CRITICAL: Secure Boot is ENABLED on {}. Mode 4 cannot boot unsigned/loopback EFI loaders while Secure Boot is ON. Open BIOS ({}) → {} and turn it OFF first.",
                         bios.vendor, bios.bios_setup_key, bios.secure_boot_path
@@ -4129,8 +4129,8 @@ pub struct Mode4PartitionPlan {
 }
 
 /// Computes a safe Mode 4 partition split respecting the 4 GB FAT32 single-file limit:
-/// - `OSWITCH_BOOT`: 1 GB FAT32 (UEFI bootloader + grub.cfg + unattended answer files)
-/// - `OSWITCH_DATA`: exFAT (>= 7 GB or ceil(iso_gb) + 2 GB so ISOs > 4 GB never fail)
+/// - `OSWITCHBOOT`: 1 GB FAT32 (UEFI bootloader + grub.cfg + unattended answer files)
+/// - `OSWITCHDATA`: exFAT (>= 7 GB or ceil(iso_gb) + 2 GB so ISOs > 4 GB never fail)
 /// - Remaining unallocated space (`>= 20 GB`) for the new OS permanent partition.
 pub fn build_mode4_partition_plan(target_space_gb: u32, iso_size_bytes: u64) -> Result<Mode4PartitionPlan, String> {
     const BOOT_GB: u32 = 1;
@@ -4158,8 +4158,8 @@ pub fn build_mode4_partition_plan(target_space_gb: u32, iso_size_bytes: u64) -> 
         data_gb,
         os_free_gb: target_space_gb - BOOT_GB - data_gb,
         needs_data_partition: iso_size_bytes > FAT32_SAFE_LIMIT_BYTES,
-        boot_label: "OSWITCH_BOOT".into(),
-        data_label: "OSWITCH_DATA".into(),
+        boot_label: "OSWITCHBOOT".into(),
+        data_label: "OSWITCHDATA".into(),
         data_fs: "exFAT".into(),
     })
 }
@@ -4184,10 +4184,10 @@ if ($out -match '\{([^}]+)\}') {
 }
 
 /// Generates a strictly label-matched PowerShell cleanup script that removes ONLY
-/// `OSWITCH_BOOT` and `OSWITCH_DATA` temporary staging partitions — never C:, EFI, Recovery,
+/// `OSWITCHBOOT` and `OSWITCHDATA` temporary staging partitions — never C:, EFI, Recovery,
 /// or any user Linux partition.
 pub fn build_mode4_cleanup_script() -> String {
-    r#"$targets = @('OSWITCH_BOOT', 'OSWITCH_DATA');
+    r#"$targets = @('OSWITCHBOOT', 'OSWITCHDATA');
 $removed = @();
 foreach ($lbl in $targets) {
     $vols = Get-Volume -FileSystemLabel $lbl -ErrorAction SilentlyContinue;
@@ -4210,7 +4210,7 @@ if ($removed.Count -eq 0) {
 }
 
 /// Builds a Mode 4 GRUB2 config with real unattended installer flags (default=0) targeting
-/// `OSWITCH_BOOT` (1 GB FAT32) & `OSWITCH_DATA` (exFAT), plus a safe Live fallback entry.
+/// `OSWITCHBOOT` (1 GB FAT32) & `OSWITCHDATA` (exFAT), plus a safe Live fallback entry.
 #[allow(clippy::too_many_arguments)]
 pub fn generate_baremetal_unattended_grub_cfg(
     id: &str,
@@ -4386,7 +4386,7 @@ pub async fn cleanup_mode4_temp_partitions() -> Result<String, String> {
         }
         let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
         if stdout.contains("NO_TEMP_PARTITIONS_FOUND") {
-            Ok("No temporary OSWITCH_BOOT / OSWITCH_DATA partitions found (nothing deleted).".into())
+            Ok("No temporary OSWITCHBOOT / OSWITCHDATA partitions found (nothing deleted).".into())
         } else {
             Ok(format!("Mode 4 cleanup complete — {}", stdout))
         }

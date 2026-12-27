@@ -247,8 +247,10 @@ fn test_mode4_partition_plan_respects_fat32_limit_and_min_size() {
     assert_eq!(small.data_gb, 7);
     assert_eq!(small.os_free_gb, 22);
     assert!(!small.needs_data_partition);
-    assert_eq!(small.boot_label, "OSWITCH_BOOT");
-    assert_eq!(small.data_label, "OSWITCH_DATA");
+    assert_eq!(small.boot_label, "OSWITCHBOOT");
+    assert_eq!(small.data_label, "OSWITCHDATA");
+    assert!(small.boot_label.len() <= 11, "FAT32 volume label max is 11 chars");
+    assert!(small.data_label.len() <= 11, "exFAT/FAT32 volume label max is 11 chars");
 
     let large = engine::build_mode4_partition_plan(100, 5_500_000_000).expect("100 GB big ISO plan must succeed");
     assert_eq!(large.boot_gb, 1);
@@ -264,8 +266,8 @@ fn test_mode4_unattended_grub_bcd_and_cleanup_safety() {
     let fed = engine::generate_baremetal_unattended_grub_cfg(
         "fedora", "Fedora 43", "fedora.iso", 60, "subba", "fed-box", &plan, None, None, None
     ).expect("fedora unattended grub must succeed");
-    assert!(fed.contains("inst.ks=hd:LABEL=OSWITCH_BOOT:/ks.cfg"));
-    assert!(fed.contains("inst.stage2=hd:LABEL=OSWITCH_DATA:/OSwitch/fedora.iso"));
+    assert!(fed.contains("inst.ks=hd:LABEL=OSWITCHBOOT:/ks.cfg"));
+    assert!(fed.contains("inst.stage2=hd:LABEL=OSWITCHDATA:/OSwitch/fedora.iso"));
     assert_eq!(fed.matches("set timeout=10").count(), 1, "must not duplicate GRUB header");
     assert!(fed.contains("menuentry \"OSwitch - Reboot to UEFI Firmware Setup\""));
 
@@ -283,7 +285,7 @@ fn test_mode4_unattended_grub_bcd_and_cleanup_safety() {
     let suse = engine::generate_baremetal_unattended_grub_cfg(
         "opensuse", "openSUSE Tumbleweed", "opensuse.iso", 60, "subba", "suse-box", &plan, None, None, None
     ).unwrap();
-    assert!(suse.contains("autoyast=device://disk/by-label/OSWITCH_BOOT/autoinst.xml"));
+    assert!(suse.contains("autoyast=device://disk/by-label/OSWITCHBOOT/autoinst.xml"));
 
     let arch = engine::generate_baremetal_unattended_grub_cfg(
         "arch", "Arch Linux", "arch.iso", 60, "subba", "arch-box", &plan, None, None, None
@@ -304,8 +306,8 @@ fn test_mode4_unattended_grub_bcd_and_cleanup_safety() {
     assert!(bcd.contains("Subba''s Test"), "must escape single quotes once");
 
     let cleanup = engine::build_mode4_cleanup_script();
-    assert!(cleanup.contains("'OSWITCH_BOOT'"));
-    assert!(cleanup.contains("'OSWITCH_DATA'"));
+    assert!(cleanup.contains("'OSWITCHBOOT'"));
+    assert!(cleanup.contains("'OSWITCHDATA'"));
     assert!(cleanup.contains("DriveLetter -eq 'C'"));
     assert!(cleanup.contains("System"));
     assert!(cleanup.contains("Recovery"));

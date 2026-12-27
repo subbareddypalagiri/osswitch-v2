@@ -864,7 +864,7 @@ export default function StepInstall({
                         }}
                         className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition-colors"
                       >
-                        🧹 Cleanup Temp Partitions (OSWITCH_BOOT / OSWITCH_DATA)
+                        🧹 Cleanup Temp Partitions (OSWITCHBOOT / OSWITCHDATA)
                       </button>
                     </div>
                   )}
@@ -1343,7 +1343,7 @@ export default function StepInstall({
                   Action Required By You{biosKeys ? ` (${biosKeys.vendor})` : ""}
                 </h4>
                 <p className="text-slate-300 text-sm">
-                  Mode 4 checks <strong>Secure Boot</strong> for all OSes, verifies your <strong>BCD backup</strong> &amp; <strong>BitLocker pause</strong>, rejects Windows ISOs safely, and sets a <strong>1-time <code>bootsequence</code></strong> (with unattended flags when <code>OSWITCH_BOOT</code> / <code>OSWITCH_DATA</code> are staged, plus safe Live fallback). Keep Secure Boot <strong>DISABLED</strong> in BIOS (<strong>{biosKeys?.bios_setup_key || "F2 / DEL / F10"}</strong> → {biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}).
+                  Mode 4 checks <strong>Secure Boot</strong> for all OSes, verifies your <strong>BCD backup</strong> &amp; <strong>BitLocker pause</strong>, rejects Windows ISOs safely, and sets a <strong>1-time <code>bootsequence</code></strong> (with unattended flags when <code>OSWITCHBOOT</code> / <code>OSWITCHDATA</code> are staged, plus safe Live fallback). Keep Secure Boot <strong>DISABLED</strong> in BIOS (<strong>{biosKeys?.bios_setup_key || "F2 / DEL / F10"}</strong> → {biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}).
                 </p>
               </div>
             </div>

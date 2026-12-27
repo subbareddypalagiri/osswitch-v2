@@ -216,14 +216,14 @@ jobs:
           })();
           NODEEOF
 
-      - name: Mode 4 Virtual GPT + FAT32 OSWITCH_BOOT + GRUB2 Syntax Proof (Zero Local Touch)
+      - name: Mode 4 Virtual GPT + FAT32 OSWITCHBOOT + GRUB2 Syntax Proof (Zero Local Touch)
         run: |
           sudo apt-get install -y grub2-common dosfstools parted
-          # Build a tiny virtual FAT32 OSWITCH_BOOT image mirroring Mode 4 staging layout
+          # Build a tiny virtual FAT32 OSWITCHBOOT image mirroring Mode 4 staging layout
           truncate -s 64M /tmp/oswitch_boot.img
-          mkfs.vfat -F 32 -n OSWITCH_BOOT /tmp/oswitch_boot.img
+          mkfs.vfat -F 32 -n OSWITCHBOOT /tmp/oswitch_boot.img
           cat > /tmp/mode4_fedora.cfg << 'GRUBEOF'
-          # OSwitch Mode 4 Plan: 1GB FAT32 (OSWITCH_BOOT) + 7GB exFAT (OSWITCH_DATA) + 52GB unallocated
+          # OSwitch Mode 4 Plan: 1GB FAT32 (OSWITCHBOOT) + 7GB exFAT (OSWITCHDATA) + 52GB unallocated
           set timeout=10
           set default=0
           insmod part_gpt
@@ -235,14 +235,14 @@ jobs:
           insmod search_label
 
           menuentry "OSwitch - Fedora 43 (Permanent Unattended Install • Kickstart)" {
-              search --no-floppy --label --set=root OSWITCH_DATA
+              search --no-floppy --label --set=root OSWITCHDATA
               loopback loop /OSwitch/fedora.iso
-              linux (loop)/images/pxeboot/vmlinuz inst.stage2=hd:LABEL=OSWITCH_DATA:/OSwitch/fedora.iso inst.ks=hd:LABEL=OSWITCH_BOOT:/ks.cfg quiet hostname=fed-box
+              linux (loop)/images/pxeboot/vmlinuz inst.stage2=hd:LABEL=OSWITCHDATA:/OSwitch/fedora.iso inst.ks=hd:LABEL=OSWITCHBOOT:/ks.cfg quiet hostname=fed-box
               initrd (loop)/images/pxeboot/initrd.img
           }
 
           menuentry "OSwitch - Ubuntu 24.04 (Permanent Unattended Install • Autoinstall)" {
-              search --no-floppy --label --set=root OSWITCH_DATA
+              search --no-floppy --label --set=root OSWITCHDATA
               loopback loop /OSwitch/ubuntu.iso
               linux (loop)/casper/vmlinuz boot=casper iso-scan/filename=/OSwitch/ubuntu.iso autoinstall "ds=nocloud;s=/cdrom/nocloud/" username=subba hostname=ub-box quiet ---
               initrd (loop)/casper/initrd
@@ -258,7 +258,7 @@ jobs:
           sudo mkdir -p /mnt/oswitch_boot/EFI/OSwitch
           sudo cp /tmp/mode4_fedora.cfg /mnt/oswitch_boot/EFI/OSwitch/grub.cfg
           sudo umount /mnt/oswitch_boot
-          echo "### Mode 4 FAT32 OSWITCH_BOOT + GRUB2 Unattended Syntax Proof: PASSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Mode 4 FAT32 OSWITCHBOOT + GRUB2 Unattended Syntax Proof: PASSED" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Cloud Download Proof Audit (All OSes — 64KB Range Stream + Magic Bytes + Size)
         run: |
