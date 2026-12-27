@@ -193,8 +193,11 @@ pub fn generate_cloud_image_user_data_with_desktop(
         } else if lower_os.contains("alpine") {
             r#"  - sh -c 'setup-desktop xfce && rc-update add lightdm default && rc-service lightdm start' || true
 "#.to_string()
-        } else if lower_os.contains("fedora") || lower_os.contains("rocky") || lower_os.contains("alma") || lower_os.contains("rhel") || lower_os.contains("centos") {
+        } else if lower_os.contains("fedora") || lower_os.contains("rocky") || lower_os.contains("alma") || lower_os.contains("rhel") || lower_os.contains("centos") || lower_os.contains("oracle") {
             r#"  - sh -c 'dnf -y groupinstall "Xfce Desktop" && dnf -y install lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string()
+        } else if lower_os.contains("opensuse") || lower_os.contains("suse") {
+            r#"  - sh -c 'zypper -n install -t pattern xfce && zypper -n install lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
 "#.to_string()
         } else {
             // Ubuntu / Debian cloud images

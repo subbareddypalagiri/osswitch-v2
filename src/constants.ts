@@ -170,7 +170,8 @@ export const OS_CATALOG: OSConfig[] = [
     officialSite: "https://www.centos.org/download/",
     editions: [
       { id: "dvd", name: "Full Binary DVD", size: "9.5 GB", desc: "Complete Enterprise BaseOS & AppStream Packages", isoUrl: "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-dvd1.iso", recommended: true },
-      { id: "boot", name: "Network Boot ISO", size: "980 MB", desc: "Lightweight Minimal Network Installer", isoUrl: "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-boot.iso" }
+      { id: "boot", name: "Network Boot ISO", size: "980 MB", desc: "Lightweight Minimal Network Installer", isoUrl: "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-boot.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "1.2 GB", desc: "Pre-installed CentOS Stream 9 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2" }
     ]
   },
   { 
@@ -206,8 +207,9 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://ftp.gwdg.de/pub/opensuse/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso", 
     officialSite: "https://get.opensuse.org/tumbleweed/",
     editions: [
-      { id: "tumbleweed", name: "Tumbleweed (Rolling)", size: "4.4 GB", desc: "Latest Bleeding-Edge Rolling Release", isoUrl: "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso", recommended: true },
-      { id: "leap", name: "Leap 15.6 (Enterprise LTS)", size: "4.0 GB", desc: "Rock-Solid Long Term Stability", isoUrl: "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso" }
+      { id: "tumbleweed", name: "Tumbleweed (Rolling)", size: "4.4 GB", desc: "Latest Bleeding-Edge Rolling Release", isoUrl: "https://ftp.gwdg.de/pub/opensuse/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso", recommended: true },
+      { id: "leap", name: "Leap 15.6 (Enterprise LTS)", size: "4.0 GB", desc: "Rock-Solid Long Term Stability", isoUrl: "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "304 MB", desc: "Pre-installed openSUSE Tumbleweed Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://ftp.gwdg.de/pub/opensuse/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2" }
     ]
   },
   { 
@@ -228,7 +230,8 @@ export const OS_CATALOG: OSConfig[] = [
     officialSite: "https://www.oracle.com/linux/",
     editions: [
       { id: "dvd", name: "Oracle Linux 9.4 Full DVD", size: "10.5 GB", desc: "Enterprise Linux with Unbreakable Enterprise Kernel (UEK)", isoUrl: "https://yum.oracle.com/ISOS/OracleLinux/OL9/u3/x86_64/OracleLinux-R9-U3-x86_64-dvd.iso", recommended: true },
-      { id: "boot", name: "Oracle Linux 9.4 Boot ISO", size: "1.0 GB", desc: "Minimal Network Installer", isoUrl: "https://yum.oracle.com/ISOS/OracleLinux/OL9/u3/x86_64/OracleLinux-R9-U3-x86_64-boot.iso" }
+      { id: "boot", name: "Oracle Linux 9.4 Boot ISO", size: "1.0 GB", desc: "Minimal Network Installer", isoUrl: "https://yum.oracle.com/ISOS/OracleLinux/OL9/u3/x86_64/OracleLinux-R9-U3-x86_64-boot.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "596 MB", desc: "Pre-installed Oracle Linux 9.5 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://yum.oracle.com/templates/OracleLinux/OL9/u5/x86_64/OL9U5_x86_64-kvm-b253.qcow2" }
     ]
   },
   { 
@@ -936,7 +939,8 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso", 
     officialSite: "https://get.opensuse.org/leap/",
     editions: [
-      { id: "dvd", name: "openSUSE Leap 15.6 Full DVD", size: "4.0 GB", desc: "Enterprise Grade Stable Release built alongside SLE", isoUrl: "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso", recommended: true }
+      { id: "dvd", name: "openSUSE Leap 15.6 Full DVD", size: "4.0 GB", desc: "Enterprise Grade Stable Release built alongside SLE", isoUrl: "https://mirror.fcix.net/opensuse/distribution/leap/15.6/iso/openSUSE-Leap-15.6-DVD-x86_64-Current.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "697 MB", desc: "Pre-installed openSUSE Leap 15.6 NoCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://ftp.gwdg.de/pub/opensuse/repositories/Cloud:/Images:/Leap_15.6/images/openSUSE-Leap-15.6.x86_64-NoCloud.qcow2" }
     ]
   },
   { 

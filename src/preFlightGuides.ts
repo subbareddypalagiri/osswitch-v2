@@ -278,11 +278,11 @@ export function getPreFlightGuide(
     }
 
     const commonApp = [
-      "Checks free space & stages the ISO inside C:\\OSwitch.",
-      "Suspends BitLocker for 1 reboot & disables Windows Fast Startup.",
-      "Backs up Windows BCD to C:\\OSwitch_BCD_Backup.",
-      "Mounts the EFI System Partition & writes GRUB2 live-loopback config.",
-      "Registers an OSwitch boot entry inside Windows Boot Manager (bcdedit).",
+      "Checks Secure Boot ON/OFF (ALL OSes), AC power, & free space on C: (min 28+ GB plan).",
+      "Suspends BitLocker for 1 reboot (verifies success if active) & disables Fast Startup.",
+      "Creates & verifies Windows BCD backup at C:\\OSwitch_BCD_Backup\\bcd_backup.",
+      "Validates ISO copy, stages unattended files, & writes GRUB2 config (unattended + Live fallback).",
+      "Registers UEFI entry with 1-time bootsequence (auto-returns to Windows if aborted; includes Cleanup button).",
     ];
 
     if (family === "arch") {

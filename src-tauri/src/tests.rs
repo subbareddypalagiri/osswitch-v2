@@ -231,6 +231,84 @@ fn test_cloud_image_optional_xfce_desktop_gui_generation() {
 
     let cli = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "cli-box", "ubuntu", false);
     assert!(!cli.contains("xfce4"));
+
+    let oracle = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ora-box", "oracle", true);
+    assert!(oracle.contains("groupinstall"));
+
+    let suse = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "suse-box", "opensuse-leap", true);
+    assert!(suse.contains("zypper -n install -t pattern xfce"));
+}
+
+#[test]
+fn test_mode4_partition_plan_respects_fat32_limit_and_min_size() {
+    assert!(engine::build_mode4_partition_plan(20, 2_500_000_000).is_err(), "20 GB total must be rejected");
+    let small = engine::build_mode4_partition_plan(30, 2_500_000_000).expect("30 GB Linux plan must succeed");
+    assert_eq!(small.boot_gb, 1);
+    assert_eq!(small.data_gb, 7);
+    assert_eq!(small.os_free_gb, 22);
+    assert!(!small.needs_data_partition);
+    assert_eq!(small.boot_label, "OSWITCH_BOOT");
+    assert_eq!(small.data_label, "OSWITCH_DATA");
+
+    let large = engine::build_mode4_partition_plan(100, 5_500_000_000).expect("100 GB big ISO plan must succeed");
+    assert_eq!(large.boot_gb, 1);
+    assert_eq!(large.data_gb, 8);
+    assert_eq!(large.os_free_gb, 91);
+    assert!(large.needs_data_partition, "ISO > 3.8 GB must flag exFAT data partition");
+}
+
+#[test]
+fn test_mode4_unattended_grub_bcd_and_cleanup_safety() {
+    let plan = engine::build_mode4_partition_plan(60, 2_900_000_000).unwrap();
+
+    let fed = engine::generate_baremetal_unattended_grub_cfg(
+        "fedora", "Fedora 43", "fedora.iso", 60, "subba", "fed-box", &plan, None, None, None
+    ).expect("fedora unattended grub must succeed");
+    assert!(fed.contains("inst.ks=hd:LABEL=OSWITCH_BOOT:/ks.cfg"));
+    assert!(fed.contains("inst.stage2=hd:LABEL=OSWITCH_DATA:/OSwitch/fedora.iso"));
+    assert_eq!(fed.matches("set timeout=10").count(), 1, "must not duplicate GRUB header");
+    assert!(fed.contains("menuentry \"OSwitch - Reboot to UEFI Firmware Setup\""));
+
+    let ubu = engine::generate_baremetal_unattended_grub_cfg(
+        "ubuntu", "Ubuntu 24.04", "ubuntu.iso", 60, "subba", "ub-box", &plan, None, None, None
+    ).unwrap();
+    assert!(ubu.contains("autoinstall \"ds=nocloud;s=/cdrom/nocloud/\""));
+    assert_eq!(ubu.matches("set timeout=10").count(), 1);
+
+    let kali = engine::generate_baremetal_unattended_grub_cfg(
+        "kali", "Kali 2026.4", "kali.iso", 60, "subba", "kali-box", &plan, None, None, None
+    ).unwrap();
+    assert!(kali.contains("preseed/file=/cdrom/preseed.cfg"));
+
+    let suse = engine::generate_baremetal_unattended_grub_cfg(
+        "opensuse", "openSUSE Tumbleweed", "opensuse.iso", 60, "subba", "suse-box", &plan, None, None, None
+    ).unwrap();
+    assert!(suse.contains("autoyast=device://disk/by-label/OSWITCH_BOOT/autoinst.xml"));
+
+    let arch = engine::generate_baremetal_unattended_grub_cfg(
+        "arch", "Arch Linux", "arch.iso", 60, "subba", "arch-box", &plan, None, None, None
+    ).unwrap();
+    assert!(arch.contains("OSWITCH_ARCH_STEPS.txt"));
+    assert!(!arch.contains("\"wipe\": true"));
+
+    assert!(
+        engine::generate_baremetal_unattended_grub_cfg(
+            "win11", "Windows 11", "win11.iso", 60, "subba", "win-box", &plan, None, None, None
+        ).is_err(),
+        "Windows ISO must be rejected from Linux GRUB2 unattended loopback"
+    );
+
+    let bcd = engine::build_mode4_bcd_script("OSwitch - Subba's Test");
+    assert!(bcd.contains("bootsequence $guid"));
+    assert!(bcd.contains("displayorder $guid /addlast"));
+    assert!(bcd.contains("Subba''s Test"), "must escape single quotes once");
+
+    let cleanup = engine::build_mode4_cleanup_script();
+    assert!(cleanup.contains("'OSWITCH_BOOT'"));
+    assert!(cleanup.contains("'OSWITCH_DATA'"));
+    assert!(cleanup.contains("DriveLetter -eq 'C'"));
+    assert!(cleanup.contains("System"));
+    assert!(cleanup.contains("Recovery"));
 }
 
 #[test]

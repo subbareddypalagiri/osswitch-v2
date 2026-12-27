@@ -849,7 +849,24 @@ export default function StepInstall({
                     <p><strong>Next Steps (Ventoy USB Dual-Boot Installer):</strong> Ventoy GPT + ISO + <code>ventoy.json</code> auto_install templates (Windows / Fedora / Debian / Kali / Ubuntu) are staged on your USB. Restart your laptop, tap <strong>{biosKeys?.boot_menu_key || "F12 / F9 / F10"}</strong>, pick UEFI USB, select the ISO (and template) in Ventoy, and confirm your target free space.</p>
                   )}
                   {selectedIntents[activeTab || ""] === "baremetal_grub" && (
-                    <p><strong>Next Steps (Bare-Metal Live Loopback):</strong> GRUB2 live-loopback entry has been added to Windows Boot Manager (BCD backup saved to <code>C:\OSwitch_BCD_Backup</code>). Restart into BIOS (F2/DEL) to turn OFF Secure Boot if blocked, then pick the OSwitch entry to boot the Live ISO session.</p>
+                    <div className="space-y-2.5">
+                      <p><strong>Next Steps (Mode 4 Bare-Metal):</strong> BCD backup verified at <code>C:\OSwitch_BCD_Backup</code>, unattended GRUB2 config staged (with Live fallback + 1-time <code>bootsequence</code>). Restart now — if your firmware skips <code>bootsequence</code>, tap <strong>{biosKeys?.boot_menu_key || "F9 / F12 / F10"}</strong> and pick <strong>OSwitch</strong>. Keep Secure Boot <strong>OFF</strong> ({biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}).</p>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!isTauri()) return;
+                          try {
+                            const msg = await invoke<string>("cleanup_mode4_temp_partitions");
+                            alert(msg);
+                          } catch (err: any) {
+                            alert("Mode 4 cleanup error: " + err.toString());
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition-colors"
+                      >
+                        🧹 Cleanup Temp Partitions (OSWITCH_BOOT / OSWITCH_DATA)
+                      </button>
+                    </div>
                   )}
                   {selectedIntents[activeTab || ""] === "micro_vm" && (
                     <p><strong>Next Steps (OSwitch Standalone Micro-Engine):</strong> Your operating system has launched in an isolated high-speed micro-sandbox using Windows native hardware virtualization (Zero external tools required)!</p>
@@ -1326,7 +1343,7 @@ export default function StepInstall({
                   Action Required By You{biosKeys ? ` (${biosKeys.vendor})` : ""}
                 </h4>
                 <p className="text-slate-300 text-sm">
-                  This mode boots a <strong>Live ISO Loopback session</strong> (no automatic permanent partition wipe). After clicking start, restart into BIOS (<strong>{biosKeys?.bios_setup_key || "F2 / DEL / F10"}</strong>) and <strong>DISABLE Secure Boot</strong> ({biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}) if your firmware blocks unsigned EFI loaders.
+                  Mode 4 checks <strong>Secure Boot</strong> for all OSes, verifies your <strong>BCD backup</strong> &amp; <strong>BitLocker pause</strong>, rejects Windows ISOs safely, and sets a <strong>1-time <code>bootsequence</code></strong> (with unattended flags when <code>OSWITCH_BOOT</code> / <code>OSWITCH_DATA</code> are staged, plus safe Live fallback). Keep Secure Boot <strong>DISABLED</strong> in BIOS (<strong>{biosKeys?.bios_setup_key || "F2 / DEL / F10"}</strong> → {biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}).
                 </p>
               </div>
             </div>

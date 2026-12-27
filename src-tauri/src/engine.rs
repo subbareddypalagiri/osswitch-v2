@@ -1099,7 +1099,14 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
         }
         $res['MaxShrinkGb'] = $maxShrinkGb
         
-        # 4. ESP Space
+        // 4. Secure Boot status check (Mode 4 requires Secure Boot OFF for custom GRUB/EFI loaders)
+        $sbOn = $false
+        try {
+            if ((Confirm-SecureBootUEFI -ErrorAction Stop) -eq $true) { $sbOn = $true }
+        } catch { $sbOn = $false }
+        $res['SecureBootOn'] = $sbOn
+
+        # 5. ESP Space
         mountvol S: /S 2>$null
         $espFreeMb = 100
         if (Test-Path 'S:\') {
@@ -1124,6 +1131,7 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
         let mut c_drive_free_gb = 0.0;
         let mut max_shrinkable_gb = 0.0;
         let mut esp_free_mb = 100.0;
+        let mut secure_boot_on = false;
         
         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&stdout) {
             ac_power_ok = v["AcPowerOk"].as_bool().unwrap_or(true);
@@ -1131,9 +1139,14 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
             c_drive_free_gb = v["FreeGb"].as_f64().unwrap_or(0.0);
             max_shrinkable_gb = v["MaxShrinkGb"].as_f64().unwrap_or(0.0);
             esp_free_mb = v["EspFreeMb"].as_f64().unwrap_or(100.0);
+            secure_boot_on = v["SecureBootOn"].as_bool().unwrap_or(false);
         }
         
         let req = os_space_gb as f64;
+        if secure_boot_on {
+            can_proceed = false;
+            messages.push("🔒 Secure Boot is ENABLED. Disable Secure Boot in BIOS before running Mode 4 (Bare-Metal).".into());
+        }
         if !ac_power_ok {
             messages.push("⚠️ Running on low battery. Please connect AC adapter for partition safety.".into());
         }
@@ -1294,12 +1307,25 @@ pub async fn install_os(
         }
     }
     
-    if intent == "baremetal_grub" && id.to_lowercase().contains("arch") {
-        let sb_check = create_silent_powershell().args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Confirm-SecureBootUEFI"]).output().await;
-        if let Ok(out) = sb_check {
-            let res = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
-            if res == "true" {
-                return Err("CRITICAL: Secure Boot is ENABLED. Arch Linux will fail to boot. Disable in BIOS first.".into());
+    if intent == "baremetal_grub" {
+        let lower_id = id.to_lowercase();
+        if lower_id.starts_with("win") || lower_id.contains("commandovm") {
+            return Err("Windows ISOs do not boot via Linux GRUB2 loopback. Please use Mode 5 (Ventoy USB Installer) or Modes 1–3 (VM) for Windows.".into());
+        }
+        if cfg!(target_os = "windows") {
+            let sb_check = create_silent_powershell()
+                .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "try { Confirm-SecureBootUEFI -ErrorAction Stop } catch { 'unknown' }"])
+                .output()
+                .await;
+            if let Ok(out) = sb_check {
+                let res = String::from_utf8_lossy(&out.stdout).trim().to_lowercase();
+                if res == "true" {
+                    let bios = get_bios_boot_keys();
+                    return Err(format!(
+                        "CRITICAL: Secure Boot is ENABLED on {}. Mode 4 cannot boot unsigned/loopback EFI loaders while Secure Boot is ON. Open BIOS ({}) → {} and turn it OFF first.",
+                        bios.vendor, bios.bios_setup_key, bios.secure_boot_path
+                    ));
+                }
             }
         }
     }
@@ -2904,40 +2930,78 @@ pub async fn install_os(
         let _ = tokio::fs::create_dir_all(&work_dir).await;
         let target_iso = work_dir.join(format!("{}.iso", id));
 
-        // Stage universal unattended answers in C:\OSwitch
-        let _ = crate::unattended::stage_unattended_media(&work_dir, &id, &user, &pass, &host);
+        // Stage universal unattended answers in C:\OSwitch (fail fast instead of swallowing errors)
+        crate::unattended::stage_unattended_media(&work_dir, &id, &user, &pass, &host)
+            .map_err(|e| format!("Mode 4 unattended staging failed: {}", e))?;
 
         if iso_path.exists() && (!target_iso.exists() || target_iso != iso_path) {
-            let _ = tokio::fs::copy(&iso_path, &target_iso).await;
+            tokio::fs::copy(&iso_path, &target_iso)
+                .await
+                .map_err(|e| format!("Mode 4 ISO copy to {} failed: {}", target_iso.display(), e))?;
         }
+        let iso_size_bytes = std::fs::metadata(&target_iso).map(|m| m.len()).unwrap_or(0);
+        let mode4_plan = build_mode4_partition_plan(allocated_space, iso_size_bytes)?;
 
         if cfg!(target_os = "windows") {
-            // 🛡️ BitLocker Auto-Pause Guard (Prevents TPM recovery lockout on reboot)
-            let _ = create_silent_powershell().args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "Suspend-BitLocker -MountPoint C: -RebootCount 1 -ErrorAction SilentlyContinue"]).output().await;
+            // BitLocker Auto-Pause Guard: only fail if BitLocker is actively ON and pause fails
+            let bl_script = r#"
+$bl = Get-BitLockerVolume -MountPoint C: -ErrorAction SilentlyContinue
+if ($bl -and $bl.ProtectionStatus -eq 'On') {
+    Suspend-BitLocker -MountPoint C: -RebootCount 1 -ErrorAction Stop | Out-Null
+    Write-Output 'SUSPENDED'
+} else {
+    Write-Output 'NOT_ACTIVE'
+}
+"#;
+            let bl_out = create_silent_powershell()
+                .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", bl_script])
+                .output()
+                .await
+                .map_err(|e| format!("Failed to check BitLocker status: {}", e))?;
+            if !bl_out.status.success() {
+                return Err(format!(
+                    "Mode 4 stopped safely: BitLocker is active on C: and auto-suspend failed: {}",
+                    String::from_utf8_lossy(&bl_out.stderr).trim()
+                ));
+            }
 
-            // Backup Windows BCD before making any changes
-            let _ = create_silent_cmd("cmd").args(["/c", "mkdir", "C:\\OSwitch_BCD_Backup"]).output().await;
-            let _ = create_silent_cmd("bcdedit").args(["/export", "C:\\OSwitch_BCD_Backup\\bcd_backup"]).output().await;
+            // Backup Windows BCD before making any firmware/boot changes and VERIFY the backup file exists
+            let _ = std::fs::create_dir_all("C:\\OSwitch_BCD_Backup");
+            let bcd_backup_path = std::path::Path::new("C:\\OSwitch_BCD_Backup\\bcd_backup");
+            let bcd_bak_out = create_silent_cmd("bcdedit")
+                .args(["/export", "C:\\OSwitch_BCD_Backup\\bcd_backup"])
+                .output()
+                .await
+                .map_err(|e| format!("Failed to execute bcdedit /export: {}", e))?;
+            let backup_len = std::fs::metadata(bcd_backup_path).map(|m| m.len()).unwrap_or(0);
+            if !bcd_bak_out.status.success() || backup_len == 0 {
+                return Err(format!(
+                    "Mode 4 stopped safely: BCD backup could not be verified at C:\\OSwitch_BCD_Backup\\bcd_backup ({}). Run OSwitch as Administrator.",
+                    String::from_utf8_lossy(&bcd_bak_out.stderr).trim()
+                ));
+            }
 
-            // 🛡️ Disable Windows Fast Startup / Hibernation to prevent NTFS disk lock collisions
+            // Disable Windows Fast Startup / Hibernation to prevent NTFS dirty-bit collisions
             let _ = create_silent_cmd("powercfg").args(["/h", "off"]).output().await;
 
             let iso_filename = format!("{}.iso", id);
-            let grub_cfg_raw = generate_baremetal_grub_cfg(
+            let grub_cfg_raw = generate_baremetal_unattended_grub_cfg(
                 &id,
                 display_name,
                 &iso_filename,
                 allocated_space,
                 &user,
                 &host,
+                &mode4_plan,
                 frugal_kernel.as_deref(),
                 frugal_initrd.as_deref(),
                 frugal_append.as_deref(),
-            );
+            )?;
             let safe_id = escape_ps_single(&id);
             let safe_display_name = escape_ps_single(display_name);
             let safe_iso_path = escape_ps_single(&target_iso.display().to_string());
             let safe_grub_cfg_b64 = base64_encode(grub_cfg_raw.as_bytes());
+            let bcd_ps = build_mode4_bcd_script(&format!("OSwitch - {} (Bare-Metal)", display_name));
 
             let ps_script = format!(
                 "$name = '{safe_display_name}';\n\
@@ -2985,22 +3049,12 @@ pub async fn install_os(
                     Write-Error 'Failed to mount EFI System Partition. Ensure OSwitch is running as Administrator.';\n\
                     exit 1;\n\
                 }}\n\
-                $osTitle = \"OSwitch - $name (Bare-Metal)\";\n\
-                # Register real UEFI NVRAM firmware entry by copying {{bootmgr}} rather than Windows bootapp child\n\
-                $out = (bcdedit /copy '{{bootmgr}}' /d \"$osTitle\" 2>&1) -join ' ';\n\
-                if ($out -match '\\{{([^}}]+)\\}}') {{\n\
-                    $guid = \"{{$($matches[1])}}\";\n\
-                    bcdedit /set $guid path \\EFI\\OSwitch\\bootx64.efi | Out-Null;\n\
-                    bcdedit /set '{{fwbootmgr}}' displayorder $guid /addlast | Out-Null;\n\
-                    bcdedit /set '{{fwbootmgr}}' timeout 10 | Out-Null;\n\
-                }} else {{\n\
-                    Write-Error \"bcdedit failed to register UEFI firmware boot entry: $out\";\n\
-                    exit 1;\n\
-                }}",
+                {bcd_ps}",
                 safe_id = safe_id,
                 safe_display_name = safe_display_name,
                 safe_iso_path = safe_iso_path,
-                safe_grub_cfg_b64 = safe_grub_cfg_b64
+                safe_grub_cfg_b64 = safe_grub_cfg_b64,
+                bcd_ps = bcd_ps
             );
 
             let ps_out = create_silent_powershell()
@@ -4060,6 +4114,287 @@ menuentry \"OSwitch - Reboot to UEFI Firmware Setup\" {{\n\
 }}\n",
         primary_entry = primary_entry
     )
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Mode4PartitionPlan {
+    pub total_gb: u32,
+    pub boot_gb: u32,
+    pub data_gb: u32,
+    pub os_free_gb: u32,
+    pub needs_data_partition: bool,
+    pub boot_label: String,
+    pub data_label: String,
+    pub data_fs: String,
+}
+
+/// Computes a safe Mode 4 partition split respecting the 4 GB FAT32 single-file limit:
+/// - `OSWITCH_BOOT`: 1 GB FAT32 (UEFI bootloader + grub.cfg + unattended answer files)
+/// - `OSWITCH_DATA`: exFAT (>= 7 GB or ceil(iso_gb) + 2 GB so ISOs > 4 GB never fail)
+/// - Remaining unallocated space (`>= 20 GB`) for the new OS permanent partition.
+pub fn build_mode4_partition_plan(target_space_gb: u32, iso_size_bytes: u64) -> Result<Mode4PartitionPlan, String> {
+    const BOOT_GB: u32 = 1;
+    const MIN_OS_FREE_GB: u32 = 20;
+    const FAT32_SAFE_LIMIT_BYTES: u64 = 3_800_000_000;
+
+    let iso_ceil_gb = if iso_size_bytes == 0 {
+        4u32
+    } else {
+        ((iso_size_bytes + 1_073_741_823) / 1_073_741_824) as u32
+    };
+    let data_gb = std::cmp::max(7u32, iso_ceil_gb.saturating_add(2));
+    let min_total = BOOT_GB.saturating_add(data_gb).saturating_add(MIN_OS_FREE_GB);
+
+    if target_space_gb < min_total {
+        return Err(format!(
+            "Mode 4 requires at least {} GB free allocation ({} GB FAT32 boot + {} GB exFAT data + {} GB OS space). You selected {} GB.",
+            min_total, BOOT_GB, data_gb, MIN_OS_FREE_GB, target_space_gb
+        ));
+    }
+
+    Ok(Mode4PartitionPlan {
+        total_gb: target_space_gb,
+        boot_gb: BOOT_GB,
+        data_gb,
+        os_free_gb: target_space_gb - BOOT_GB - data_gb,
+        needs_data_partition: iso_size_bytes > FAT32_SAFE_LIMIT_BYTES,
+        boot_label: "OSWITCH_BOOT".into(),
+        data_label: "OSWITCH_DATA".into(),
+        data_fs: "exFAT".into(),
+    })
+}
+
+/// Generates a PowerShell snippet registering a UEFI firmware boot entry with 1-time `bootsequence`.
+/// Keeps `/addlast` in `displayorder` as fallback for OEM firmwares that ignore `bootsequence`.
+pub fn build_mode4_bcd_script(os_title: &str) -> String {
+    let safe_title = escape_ps_single(os_title);
+    let tpl = r#"$osTitle = '__TITLE__';
+$out = (bcdedit /copy '{bootmgr}' /d "$osTitle" 2>&1) -join ' ';
+if ($out -match '\{([^}]+)\}') {
+    $guid = "{$($matches[1])}";
+    bcdedit /set $guid path \EFI\OSwitch\bootx64.efi | Out-Null;
+    bcdedit /set '{fwbootmgr}' displayorder $guid /addlast | Out-Null;
+    bcdedit /set '{fwbootmgr}' bootsequence $guid | Out-Null;
+    bcdedit /set '{fwbootmgr}' timeout 10 | Out-Null;
+} else {
+    Write-Error "bcdedit failed to register UEFI firmware boot entry: $out";
+    exit 1;
+}"#;
+    tpl.replace("__TITLE__", &safe_title)
+}
+
+/// Generates a strictly label-matched PowerShell cleanup script that removes ONLY
+/// `OSWITCH_BOOT` and `OSWITCH_DATA` temporary staging partitions — never C:, EFI, Recovery,
+/// or any user Linux partition.
+pub fn build_mode4_cleanup_script() -> String {
+    r#"$targets = @('OSWITCH_BOOT', 'OSWITCH_DATA');
+$removed = @();
+foreach ($lbl in $targets) {
+    $vols = Get-Volume -FileSystemLabel $lbl -ErrorAction SilentlyContinue;
+    foreach ($v in $vols) {
+        if ($v.DriveLetter -eq 'C') { continue; }
+        $part = Get-Partition -Volume $v -ErrorAction SilentlyContinue;
+        if ($part -and $part.Type -ne 'System' -and $part.Type -ne 'Recovery' -and $part.Type -ne 'Reserved') {
+            $gb = [math]::Round($part.Size / 1GB, 2);
+            Remove-Partition -DiskNumber $part.DiskNumber -PartitionNumber $part.PartitionNumber -Confirm:$false -ErrorAction Stop;
+            $removed += "$lbl (${gb} GB)";
+        }
+    }
+}
+if ($removed.Count -eq 0) {
+    Write-Output 'NO_TEMP_PARTITIONS_FOUND';
+} else {
+    Write-Output ('REMOVED: ' + ($removed -join ', '));
+}"#
+        .to_string()
+}
+
+/// Builds a Mode 4 GRUB2 config with real unattended installer flags (default=0) targeting
+/// `OSWITCH_BOOT` (1 GB FAT32) & `OSWITCH_DATA` (exFAT), plus a safe Live fallback entry.
+#[allow(clippy::too_many_arguments)]
+pub fn generate_baremetal_unattended_grub_cfg(
+    id: &str,
+    display_name: &str,
+    iso_filename: &str,
+    allocated_space: u32,
+    user: &str,
+    host: &str,
+    plan: &Mode4PartitionPlan,
+    frugal_kernel: Option<&str>,
+    frugal_initrd: Option<&str>,
+    frugal_append: Option<&str>,
+) -> Result<String, String> {
+    let lower_id = id.to_lowercase();
+    if lower_id.starts_with("win") || lower_id.contains("commandovm") {
+        return Err("Windows ISOs cannot boot via Linux GRUB2 unattended loopback. Use Mode 5 (Ventoy USB Installer) or Modes 1–3 (VM).".into());
+    }
+
+    let iso_rel = format!("/OSwitch/{}", iso_filename);
+    let boot_lbl = &plan.boot_label;
+    let data_lbl = &plan.data_label;
+
+    let unattended_entry = if lower_id.contains("fedora")
+        || lower_id.contains("centos")
+        || lower_id.contains("rocky")
+        || lower_id.contains("alma")
+        || lower_id.contains("oracle")
+        || lower_id.contains("springdale")
+        || lower_id.contains("bazzite")
+        || lower_id.contains("nobara")
+    {
+        format!(
+            "menuentry \"OSwitch - {name} (Permanent Unattended Install • Kickstart)\" {{\n\
+    search --no-floppy --label --set=root {data_lbl}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop)/images/pxeboot/vmlinuz inst.stage2=hd:LABEL={data_lbl}:{iso_rel} inst.ks=hd:LABEL={boot_lbl}:/ks.cfg quiet hostname={host}\n\
+    initrd (loop)/images/pxeboot/initrd.img\n\
+}}",
+            name = display_name,
+            data_lbl = data_lbl,
+            boot_lbl = boot_lbl,
+            iso_rel = iso_rel,
+            host = host
+        )
+    } else if lower_id.contains("ubuntu") {
+        format!(
+            "menuentry \"OSwitch - {name} (Permanent Unattended Install • Autoinstall)\" {{\n\
+    search --no-floppy --label --set=root {data_lbl}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop)/casper/vmlinuz boot=casper iso-scan/filename={iso_rel} autoinstall \"ds=nocloud;s=/cdrom/nocloud/\" username={user} hostname={host} quiet ---\n\
+    initrd (loop)/casper/initrd\n\
+}}",
+            name = display_name,
+            data_lbl = data_lbl,
+            iso_rel = iso_rel,
+            user = user,
+            host = host
+        )
+    } else if lower_id.contains("debian") || lower_id.contains("kali") || lower_id.contains("devuan") {
+        format!(
+            "menuentry \"OSwitch - {name} (Unattended Preseed Install)\" {{\n\
+    search --no-floppy --label --set=root {data_lbl}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop)/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg hostname={host} username={user} quiet ---\n\
+    initrd (loop)/install.amd/initrd.gz\n\
+}}",
+            name = display_name,
+            data_lbl = data_lbl,
+            iso_rel = iso_rel,
+            host = host,
+            user = user
+        )
+    } else if lower_id.contains("opensuse") || lower_id.contains("suse") {
+        format!(
+            "menuentry \"OSwitch - {name} (Unattended AutoYaST Install)\" {{\n\
+    search --no-floppy --label --set=root {data_lbl}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop)/boot/x86_64/loader/linux install=hd:{iso_rel} autoyast=device://disk/by-label/{boot_lbl}/autoinst.xml hostname={host}\n\
+    initrd (loop)/boot/x86_64/loader/initrd\n\
+}}",
+            name = display_name,
+            data_lbl = data_lbl,
+            boot_lbl = boot_lbl,
+            iso_rel = iso_rel,
+            host = host
+        )
+    } else if lower_id.contains("arch") {
+        format!(
+            "menuentry \"OSwitch - {name} (Safe Live Shell • See OSWITCH_ARCH_STEPS.txt)\" {{\n\
+    search --no-floppy --label --set=root {data_lbl}\n\
+    loopback loop {iso_rel}\n\
+    linux (loop)/arch/boot/x86_64/vmlinuz-linux archisobasedir=arch img_loop={iso_rel} earlymodules=loop cow_spacesize={allocated_space}G hostname={host} username={user}\n\
+    initrd (loop)/arch/boot/x86_64/initramfs-linux.img\n\
+}}",
+            name = display_name,
+            data_lbl = data_lbl,
+            iso_rel = iso_rel,
+            allocated_space = allocated_space,
+            host = host,
+            user = user
+        )
+    } else {
+        // Fallback to standard safe loopback entry for custom/live-only distros
+        return Ok(generate_baremetal_grub_cfg(
+            id,
+            display_name,
+            iso_filename,
+            allocated_space,
+            user,
+            host,
+            frugal_kernel,
+            frugal_initrd,
+            frugal_append,
+        ));
+    };
+
+    // Extract only the menuentry blocks from the fallback loopback config (no duplicate headers)
+    let live_fallback_full = generate_baremetal_grub_cfg(
+        id,
+        display_name,
+        iso_filename,
+        allocated_space,
+        user,
+        host,
+        frugal_kernel,
+        frugal_initrd,
+        frugal_append,
+    );
+    let live_fallback_entries = match live_fallback_full.find("menuentry ") {
+        Some(idx) => &live_fallback_full[idx..],
+        None => live_fallback_full.as_str(),
+    };
+
+    Ok(format!(
+        "# OSwitch Mode 4 Plan: {boot_gb}GB FAT32 ({boot_lbl}) + {data_gb}GB {data_fs} ({data_lbl}) + {os_free_gb}GB unallocated\n\
+set timeout=10\n\
+set default=0\n\
+insmod part_gpt\n\
+insmod fat\n\
+insmod exfat\n\
+insmod ntfs\n\
+insmod iso9660\n\
+insmod loopback\n\
+insmod search_label\n\n\
+{unattended_entry}\n\n\
+{live_fallback_entries}",
+        boot_gb = plan.boot_gb,
+        boot_lbl = boot_lbl,
+        data_gb = plan.data_gb,
+        data_fs = plan.data_fs,
+        data_lbl = data_lbl,
+        os_free_gb = plan.os_free_gb,
+        unattended_entry = unattended_entry,
+        live_fallback_entries = live_fallback_entries
+    ))
+}
+
+#[tauri::command]
+pub async fn cleanup_mode4_temp_partitions() -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let script = build_mode4_cleanup_script();
+        let out = create_silent_powershell()
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script])
+            .output()
+            .await
+            .map_err(|e| format!("Failed to invoke cleanup PowerShell: {}", e))?;
+        if !out.status.success() {
+            return Err(format!(
+                "Mode 4 cleanup failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if stdout.contains("NO_TEMP_PARTITIONS_FOUND") {
+            Ok("No temporary OSWITCH_BOOT / OSWITCH_DATA partitions found (nothing deleted).".into())
+        } else {
+            Ok(format!("Mode 4 cleanup complete — {}", stdout))
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok("Mode 4 temp partition cleanup runs on Windows hosts only.".into())
+    }
 }
 
 #[tauri::command]
