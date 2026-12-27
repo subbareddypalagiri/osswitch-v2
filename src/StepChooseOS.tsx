@@ -47,6 +47,7 @@ export default function StepChooseOS({
   const [discoveredIsos, setDiscoveredIsos] = useState<LocalIsoMeta[]>([]);
   const [isScanningCache, setIsScanningCache] = useState(false);
   const [expandedLockedGuideId, setExpandedLockedGuideId] = useState<string | null>(null);
+  const [clickFilter, setClickFilter] = useState<"all" | "zero_click" | "setup" | "locked">("all");
 
   useEffect(() => {
     invoke<any[]>("get_installed_os_list")
@@ -164,17 +165,52 @@ export default function StepChooseOS({
     return OS_CATALOG;
   }, [catalog]);
 
+  const classifyOsTier = (os: any): "zero_click" | "setup" | "locked" => {
+    const isSf = typeof os?.isoUrl === "string" && os.isoUrl.includes("sourceforge.net");
+    if (os?.locked || isSf) return "locked";
+    const hasZc = Array.isArray(os?.editions) && os.editions.some((e: any) => isCloudImageUrl(e?.isoUrl));
+    return hasZc ? "zero_click" : "setup";
+  };
+
+  const catalogStats = useMemo(() => {
+    let zeroClick = 0;
+    let setup = 0;
+    let lockedVendor = 0;
+    let sfBlocked = 0;
+    for (const os of displayList) {
+      const isSf = typeof os?.isoUrl === "string" && os.isoUrl.includes("sourceforge.net");
+      if (os?.locked) {
+        lockedVendor++;
+      } else if (isSf) {
+        sfBlocked++;
+      } else if (Array.isArray(os?.editions) && os.editions.some((e: any) => isCloudImageUrl(e?.isoUrl))) {
+        zeroClick++;
+      } else {
+        setup++;
+      }
+    }
+    return {
+      total: displayList.length,
+      zeroClick,
+      setup,
+      lockedVendor,
+      sfBlocked,
+      lockedFuture: lockedVendor + sfBlocked,
+    };
+  }, [displayList]);
+
   const filteredOS = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return displayList;
     return displayList.filter(os => {
+      if (clickFilter !== "all" && classifyOsTier(os) !== clickFilter) return false;
+      if (!q) return true;
       const name = (os?.name || "").toLowerCase();
       const sub = (os?.sub || (os as any)?.category || "").toLowerCase();
       const cat = ((os as any)?.category || "").toLowerCase();
       const id = (os?.id || "").toLowerCase();
       return name.includes(q) || sub.includes(q) || cat.includes(q) || id.includes(q);
     });
-  }, [displayList, searchQuery]);
+  }, [displayList, searchQuery, clickFilter]);
 
   const selectedOSSet = useMemo(() => new Set(selectedOS), [selectedOS]);
 
@@ -320,6 +356,72 @@ export default function StepChooseOS({
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="mb-4 p-3.5 rounded-2xl bg-[#fbf8f3] dark:bg-white/[0.03] border border-[#e2d8cc] dark:border-white/10 text-xs space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                  <span>ℹ️</span>
+                  <span>Honest Automation Guide ({catalogStats.total} OSes)</span>
+                </div>
+                <span className="text-[11px] font-mono text-stone-500 dark:text-slate-400">
+                  Modes 4–5 require BIOS Secure Boot OFF / Boot Menu key
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setClickFilter("all")}
+                  className={`px-2.5 py-1 rounded-lg font-semibold border transition-all ${
+                    clickFilter === "all"
+                      ? "bg-stone-900 text-white border-stone-900 dark:bg-white dark:text-slate-900 dark:border-white"
+                      : "bg-white/70 dark:bg-black/30 text-stone-700 dark:text-slate-300 border-[#dcd2c4] dark:border-white/10 hover:border-stone-500"
+                  }`}
+                >
+                  All ({catalogStats.total})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClickFilter("zero_click")}
+                  className={`px-2.5 py-1 rounded-lg font-semibold border transition-all ${
+                    clickFilter === "zero_click"
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
+                  }`}
+                >
+                  ⚡ {catalogStats.zeroClick} 0-Click (VM Modes 1–3)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClickFilter("setup")}
+                  className={`px-2.5 py-1 rounded-lg font-semibold border transition-all ${
+                    clickFilter === "setup"
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : "bg-blue-500/10 text-blue-800 dark:text-blue-300 border-blue-500/30 hover:bg-blue-500/20"
+                  }`}
+                >
+                  🖱️ {catalogStats.setup} Auto-Download (2–3 Clicks / Live)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setClickFilter("locked")}
+                  className={`px-2.5 py-1 rounded-lg font-semibold border transition-all ${
+                    clickFilter === "locked"
+                      ? "bg-amber-600 text-white border-amber-600"
+                      : "bg-amber-500/10 text-amber-900 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
+                  }`}
+                >
+                  🔒 {catalogStats.lockedFuture} Locked / Future Release
+                </button>
+              </div>
+
+              <p className="text-[11px] leading-relaxed text-stone-600 dark:text-slate-400">
+                <strong className="text-emerald-700 dark:text-emerald-400">{catalogStats.zeroClick} OSes</strong> support true <strong>0-Click Ready VM</strong> boot (Modes 1–3).{" "}
+                <strong className="text-blue-700 dark:text-blue-400">{catalogStats.setup} OSes</strong> auto-download &amp; launch directly (Live tools) or take <strong>2–3 setup clicks</strong>.{" "}
+                <strong className="text-amber-800 dark:text-amber-400">{catalogStats.lockedFuture} Locked OSes</strong> ({catalogStats.lockedVendor} vendor/EULA/hardware + {catalogStats.sfBlocked} SourceForge bot-blocked) are <strong>coming in future versions</strong> — today, click <em>Open Official Site</em> &amp; link your downloaded ISO via <em>Select Local ISO</em>.{" "}
+                <span>Mode 4 (No USB) dual-boot is verified on Cloud virtual GPT; physical spare-PC testing is still pending.</span>
+              </p>
             </div>
 
             {discoveredIsos.length > 0 && (
