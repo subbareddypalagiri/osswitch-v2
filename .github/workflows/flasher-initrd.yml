@@ -17,7 +17,7 @@ jobs:
       - name: Install Build & QEMU Tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y busybox-static cpio gzip qemu-system-x86 ovmf curl dosfstools parted e2fsprogs
+          sudo apt-get install -y busybox-static cpio gzip zstd kmod qemu-system-x86 ovmf curl dosfstools parted e2fsprogs
 
       - name: Build Safety-Locked OSwitch Flasher Initrd (Supports Real PARTUUID Write)
         run: |
@@ -26,9 +26,30 @@ jobs:
           mkdir -p "$WORK"/{bin,sbin,etc,proc,sys,dev,mnt/data,tmp}
           cp /bin/busybox "$WORK/bin/busybox"
           chmod +x "$WORK/bin/busybox"
-          for applet in sh ls cat echo mount umount mkdir sleep grep cut sed blkid findfs reboot poweroff dmesg dd sha256sum sync awk head tr basename dirname; do
+          for applet in sh ls cat echo mount umount mkdir sleep grep cut sed blkid findfs reboot poweroff dmesg dd sha256sum sync awk head tr basename dirname insmod; do
             ln -sf /bin/busybox "$WORK/bin/$applet"
           done
+
+          # Bundle decompressed kernel storage/fs modules in exact dependency order (works even on Azure cloud kernels)
+          KVER=$(uname -r)
+          mkdir -p "$WORK/lib/modules"
+          : > "$WORK/lib/modules/load_order.txt"
+          for mod in virtio_pci virtio_blk ahci libahci ext4 vfat fat exfat nls_cp437 nls_iso8859-1; do
+            modprobe -S "$KVER" --show-depends "$mod" 2>/dev/null | awk '/^insmod /{print $2}' | while read -r p; do
+              [ -f "$p" ] || continue
+              base=$(basename "$p" | sed 's/\.zst$//;s/\.gz$//')
+              if [ ! -f "$WORK/lib/modules/$base" ]; then
+                case "$p" in
+                  *.zst) zstd -dq -f "$p" -o "$WORK/lib/modules/$base" ;;
+                  *.gz) gzip -dc "$p" > "$WORK/lib/modules/$base" ;;
+                  *) cp -f "$p" "$WORK/lib/modules/$base" ;;
+                esac
+                echo "/lib/modules/$base" >> "$WORK/lib/modules/load_order.txt"
+              fi
+            done
+          done
+          echo "Bundled kernel modules:"
+          cat "$WORK/lib/modules/load_order.txt"
 
           cat > "$WORK/init" << 'INITEOF'
           #!/bin/sh
@@ -36,6 +57,13 @@ jobs:
           mount -t proc proc /proc
           mount -t sysfs sysfs /sys
           mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+
+          # Load bundled storage & filesystem drivers before scanning GPT partitions
+          if [ -f /lib/modules/load_order.txt ]; then
+            while read -r ko; do
+              [ -f "$ko" ] && insmod "$ko" 2>/dev/null || true
+            done < /lib/modules/load_order.txt
+          fi
 
           echo "========================================================"
           echo " OSWITCH_FLASHER_BOOT_OK (Mode 4 Safe Dual-Boot Helper)"
@@ -212,8 +240,7 @@ jobs:
           # Test 3: Refuses to overwrite protected WINDOWS label even if PARTUUID matches!
           timeout 45s qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 512 -smp 1 \
             -kernel /tmp/vmlinuz-oswitch-flash -initrd /tmp/initrd-oswitch-flash.img \
-            -drive file=/tmp/test_gpt.img,format=raw,if=none,id=oswdrv \
-            -device ide-hd,drive=oswdrv,bus=ide.0 \
+            -drive file=/tmp/test_gpt.img,format=raw,if=virtio \
             -append "console=ttyS0 panic=-1 oswitch_target_partguid=$WIN_PARTUUID oswitch_image=mock_os.bin oswitch_sha256=$MOCK_SHA" \
             -nographic -no-reboot | tee /tmp/flasher_win_guard.log
           grep -q "OSWITCH_FLASHER_ABORT: Refusing to overwrite protected label" /tmp/flasher_win_guard.log
@@ -221,8 +248,7 @@ jobs:
           # Test 4: REAL SHA256-verified write to OSWITCH_TARGET PARTUUID (p3)
           timeout 45s qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 512 -smp 1 \
             -kernel /tmp/vmlinuz-oswitch-flash -initrd /tmp/initrd-oswitch-flash.img \
-            -drive file=/tmp/test_gpt.img,format=raw,if=none,id=oswdrv \
-            -device ide-hd,drive=oswdrv,bus=ide.0 \
+            -drive file=/tmp/test_gpt.img,format=raw,if=virtio \
             -append "console=ttyS0 panic=-1 oswitch_target_partguid=$TGT_PARTUUID oswitch_image=mock_os.bin oswitch_sha256=$MOCK_SHA" \
             -nographic -no-reboot | tee /tmp/flasher_real_write.log
           grep -q "OSWITCH_FLASHER_WRITE_COMPLETE" /tmp/flasher_real_write.log
