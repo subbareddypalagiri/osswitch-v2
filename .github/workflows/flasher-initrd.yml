@@ -26,7 +26,7 @@ jobs:
           mkdir -p "$WORK"/{bin,sbin,etc,proc,sys,dev,mnt/data,tmp}
           cp /bin/busybox "$WORK/bin/busybox"
           chmod +x "$WORK/bin/busybox"
-          for applet in sh ls cat echo mount umount mkdir sleep grep cut sed blkid findfs reboot poweroff dmesg dd sha256sum sync awk head; do
+          for applet in sh ls cat echo mount umount mkdir sleep grep cut sed blkid findfs reboot poweroff dmesg dd sha256sum sync awk head tr basename dirname; do
             ln -sf /bin/busybox "$WORK/bin/$applet"
           done
 
@@ -70,20 +70,49 @@ jobs:
             poweroff -f
           fi
 
-          # Wait briefly for virtual/NVMe block devices to settle
+          # Helper: resolve partition device via pure kernel sysfs uevent (zero busybox blkid quirks)
+          find_dev_by_partuuid() {
+            want=$(echo "$1" | tr 'A-F' 'a-f')
+            for ue in /sys/class/block/*/uevent; do
+              [ -f "$ue" ] || continue
+              pu=$(grep '^PARTUUID=' "$ue" 2>/dev/null | cut -d= -f2 | tr 'A-F' 'a-f')
+              if [ -n "$pu" ] && [ "$pu" = "$want" ]; then
+                echo "/dev/$(basename "$(dirname "$ue")")"
+                return 0
+              fi
+            done
+            return 1
+          }
+          find_dev_by_partname() {
+            want="$1"
+            for ue in /sys/class/block/*/uevent; do
+              [ -f "$ue" ] || continue
+              pn=$(grep '^PARTNAME=' "$ue" 2>/dev/null | cut -d= -f2)
+              if [ "$pn" = "$want" ]; then
+                echo "/dev/$(basename "$(dirname "$ue")")"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          # Wait briefly for SATA / NVMe / VirtIO block devices to settle
           sleep 2
-          TARGET_DEV=$(blkid -t PARTUUID="$TARGET_GUID" -o device 2>/dev/null | head -n 1)
+          echo "VISIBLE_PARTITIONS:"
+          cat /proc/partitions
+          TARGET_DEV=$(find_dev_by_partuuid "$TARGET_GUID")
           if [ -z "$TARGET_DEV" ]; then
             echo "OSWITCH_FLASHER_ABORT: PARTUUID=$TARGET_GUID not found. Windows/Disk0 left untouched!"
             sleep 1
             poweroff -f
           fi
 
-          # Safety check: never allow writing to any partition labeled WINDOWS / ESP / C:
-          TGT_LABEL=$(blkid -s LABEL -o value "$TARGET_DEV" 2>/dev/null)
-          case "$TGT_LABEL" in
+          # Safety check: never allow writing to any partition named/labeled WINDOWS / EFI / ESP / Recovery / OSWITCH*
+          TGT_UE="/sys/class/block/$(basename "$TARGET_DEV")/uevent"
+          TGT_NAME=$(grep '^PARTNAME=' "$TGT_UE" 2>/dev/null | cut -d= -f2)
+          case "$TGT_NAME" in
             Windows*|WINDOWS*|EFI*|ESP*|RECOVERY*|Recovery*|OSWITCHDATA|OSWITCHBOOT)
-              echo "OSWITCH_FLASHER_ABORT: Refusing to overwrite protected label '$TGT_LABEL' on $TARGET_DEV!"
+              echo "OSWITCH_FLASHER_ABORT: Refusing to overwrite protected label '$TGT_NAME' on $TARGET_DEV!"
               sleep 1
               poweroff -f
               ;;
@@ -91,9 +120,9 @@ jobs:
 
           echo "OSWITCH_FLASHER_MATCHED_DEV=$TARGET_DEV"
           if [ -n "$SRC_FILE" ]; then
-            DATA_DEV=$(blkid -L "$DATA_LABEL" 2>/dev/null | head -n 1)
+            DATA_DEV=$(find_dev_by_partname "$DATA_LABEL")
             if [ -z "$DATA_DEV" ]; then
-              echo "OSWITCH_FLASHER_ABORT: Staging partition LABEL=$DATA_LABEL not found!"
+              echo "OSWITCH_FLASHER_ABORT: Staging partition PARTNAME=$DATA_LABEL not found!"
               sleep 1
               poweroff -f
             fi
@@ -183,7 +212,8 @@ jobs:
           # Test 3: Refuses to overwrite protected WINDOWS label even if PARTUUID matches!
           timeout 45s qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 512 -smp 1 \
             -kernel /tmp/vmlinuz-oswitch-flash -initrd /tmp/initrd-oswitch-flash.img \
-            -drive file=/tmp/test_gpt.img,format=raw,if=ide \
+            -drive file=/tmp/test_gpt.img,format=raw,if=none,id=oswdrv \
+            -device ide-hd,drive=oswdrv,bus=ide.0 \
             -append "console=ttyS0 panic=-1 oswitch_target_partguid=$WIN_PARTUUID oswitch_image=mock_os.bin oswitch_sha256=$MOCK_SHA" \
             -nographic -no-reboot | tee /tmp/flasher_win_guard.log
           grep -q "OSWITCH_FLASHER_ABORT: Refusing to overwrite protected label" /tmp/flasher_win_guard.log
@@ -191,7 +221,8 @@ jobs:
           # Test 4: REAL SHA256-verified write to OSWITCH_TARGET PARTUUID (p3)
           timeout 45s qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 512 -smp 1 \
             -kernel /tmp/vmlinuz-oswitch-flash -initrd /tmp/initrd-oswitch-flash.img \
-            -drive file=/tmp/test_gpt.img,format=raw,if=ide \
+            -drive file=/tmp/test_gpt.img,format=raw,if=none,id=oswdrv \
+            -device ide-hd,drive=oswdrv,bus=ide.0 \
             -append "console=ttyS0 panic=-1 oswitch_target_partguid=$TGT_PARTUUID oswitch_image=mock_os.bin oswitch_sha256=$MOCK_SHA" \
             -nographic -no-reboot | tee /tmp/flasher_real_write.log
           grep -q "OSWITCH_FLASHER_WRITE_COMPLETE" /tmp/flasher_real_write.log
