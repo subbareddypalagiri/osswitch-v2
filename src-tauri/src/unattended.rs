@@ -249,6 +249,16 @@ pub fn generate_cloud_image_user_data_with_desktop(
                 (cmd, "BlackArch Repo Strap (CLI)")
             }
         }
+        "garuda" => (
+            r#"  - sh -c 'pacman-key --init && pacman-key --populate archlinux && pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com && pacman-key --lsign-key 3056513887B78AEB && pacman -U --noconfirm https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst && printf "\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n" >> /etc/pacman.conf && pacman -Sy --noconfirm --needed xorg-server plasma-desktop konsole sddm && systemctl enable --now sddm' || true
+"#.to_string(),
+            "Arch + Chaotic-AUR + KDE (Garuda-Style Auto-GUI)",
+        ),
+        "garuda-dragonfly" => (
+            r#"  - sh -c 'pacman-key --init && pacman-key --populate archlinux && pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com && pacman-key --lsign-key 3056513887B78AEB && pacman -U --noconfirm https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst && printf "\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n" >> /etc/pacman.conf && pacman -Sy --noconfirm --needed sway waybar foot lightdm lightdm-gtk-greeter && systemctl enable --now lightdm' || true
+"#.to_string(),
+            "Arch + Chaotic-AUR + Sway (Garuda-Style Auto-GUI)",
+        ),
         _ if install_desktop => {
             let cmd = if lower_os.contains("arch") {
                 r#"  - sh -c 'pacman -Sy --noconfirm --needed xorg-server xfce4 xfce4-goodies lightdm lightdm-gtk-greeter && systemctl enable --now lightdm' || true

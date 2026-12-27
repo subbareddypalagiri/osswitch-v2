@@ -374,7 +374,8 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/dr460nized/latest.iso",
     editions: [
       { id: "dr460nized", name: "Garuda Dr460nized", size: "3.2 GB", desc: "Ultimate Neon Gaming & Performance UI", isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/dr460nized/latest.iso", recommended: true },
-      { id: "mokka", name: "Garuda Mokka KDE", size: "2.8 GB", desc: "Clean Modern Performance Arch Desktop", isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/mokka/latest.iso" }
+      { id: "mokka", name: "Garuda Mokka KDE", size: "2.8 GB", desc: "Clean Modern Performance Arch Desktop", isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/mokka/latest.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Arch + Chaotic-AUR + KDE)", size: "543 MB", desc: "Official Arch Cloud qcow2 + auto-adds Chaotic-AUR repo & KDE Plasma on first boot (0 installer clicks)", isoUrl: "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2" }
     ]
   },
   { 
@@ -920,7 +921,8 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/sway/latest.iso", 
     officialSite: "https://garudalinux.org/",
     editions: [
-      { id: "sway", name: "Garuda Sway Wayland", size: "2.5 GB", desc: "Ultra-Clean Wayland Tiling Compositor", isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/sway/latest.iso", recommended: true }
+      { id: "sway", name: "Garuda Sway Wayland", size: "2.5 GB", desc: "Ultra-Clean Wayland Tiling Compositor", isoUrl: "https://iso.builds.garudalinux.org/iso/latest/garuda/sway/latest.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Arch + Chaotic-AUR + Sway)", size: "543 MB", desc: "Official Arch Cloud qcow2 + auto-adds Chaotic-AUR repo & Sway Wayland on first boot (0 installer clicks)", isoUrl: "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2" }
     ]
   },
   { 

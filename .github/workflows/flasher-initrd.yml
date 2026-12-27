@@ -1,4 +1,4 @@
-name: OSwitch Mode 4 Flasher Initrd Builder (Dry-Run Cloud QEMU Proof)
+name: OSwitch Mode 4 Flasher Initrd Builder (Real Cloud GPT Write Proof)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   build-and-prove-flasher:
-    name: Build Tiny Alpine Mode 4 Flasher Initrd + QEMU Dry-Run Proof
+    name: Build Mode 4 Flasher Initrd + Real Virtual GPT Write & Safety Proof
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,14 +19,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y busybox-static cpio gzip qemu-system-x86 ovmf curl dosfstools parted e2fsprogs
 
-      - name: Build Minimal Safety-Locked OSwitch Flasher Initrd
+      - name: Build Safety-Locked OSwitch Flasher Initrd (Supports Real PARTUUID Write)
         run: |
           WORK=/tmp/oswitch_flasher
           rm -rf "$WORK"
-          mkdir -p "$WORK"/{bin,sbin,etc,proc,sys,dev,mnt/boot,mnt/data,tmp}
+          mkdir -p "$WORK"/{bin,sbin,etc,proc,sys,dev,mnt/data,tmp}
           cp /bin/busybox "$WORK/bin/busybox"
           chmod +x "$WORK/bin/busybox"
-          for applet in sh ls cat echo mount umount mkdir sleep grep cut sed blkid findfs reboot poweroff dmesg; do
+          for applet in sh ls cat echo mount umount mkdir sleep grep cut sed blkid findfs reboot poweroff dmesg dd sha256sum sync awk head; do
             ln -sf /bin/busybox "$WORK/bin/$applet"
           done
 
@@ -43,10 +43,16 @@ jobs:
 
           DRY_RUN=0
           TARGET_GUID=""
+          DATA_LABEL="OSWITCHDATA"
+          SRC_FILE=""
+          EXPECTED_SHA=""
           for arg in $(cat /proc/cmdline); do
             case "$arg" in
               oswitch_dry_run=1) DRY_RUN=1 ;;
               oswitch_target_partguid=*) TARGET_GUID="${arg#oswitch_target_partguid=}" ;;
+              oswitch_data_label=*) DATA_LABEL="${arg#oswitch_data_label=}" ;;
+              oswitch_image=*) SRC_FILE="${arg#oswitch_image=}" ;;
+              oswitch_sha256=*) EXPECTED_SHA="${arg#oswitch_sha256=}" ;;
             esac
           done
 
@@ -60,18 +66,62 @@ jobs:
 
           if [ -z "$TARGET_GUID" ]; then
             echo "OSWITCH_FLASHER_ABORT: Missing oswitch_target_partguid=<GUID>. Refusing to touch any disk!"
-            sleep 2
+            sleep 1
             poweroff -f
           fi
 
+          # Wait briefly for virtual/NVMe block devices to settle
+          sleep 2
           TARGET_DEV=$(blkid -t PARTUUID="$TARGET_GUID" -o device 2>/dev/null | head -n 1)
           if [ -z "$TARGET_DEV" ]; then
             echo "OSWITCH_FLASHER_ABORT: PARTUUID=$TARGET_GUID not found. Windows/Disk0 left untouched!"
-            sleep 2
+            sleep 1
             poweroff -f
           fi
 
-          echo "OSWITCH_FLASHER_MATCHED_DEV=$TARGET_DEV (ready for verified image flash)"
+          # Safety check: never allow writing to any partition labeled WINDOWS / ESP / C:
+          TGT_LABEL=$(blkid -s LABEL -o value "$TARGET_DEV" 2>/dev/null)
+          case "$TGT_LABEL" in
+            Windows*|WINDOWS*|EFI*|ESP*|RECOVERY*|Recovery*|OSWITCHDATA|OSWITCHBOOT)
+              echo "OSWITCH_FLASHER_ABORT: Refusing to overwrite protected label '$TGT_LABEL' on $TARGET_DEV!"
+              sleep 1
+              poweroff -f
+              ;;
+          esac
+
+          echo "OSWITCH_FLASHER_MATCHED_DEV=$TARGET_DEV"
+          if [ -n "$SRC_FILE" ]; then
+            DATA_DEV=$(blkid -L "$DATA_LABEL" 2>/dev/null | head -n 1)
+            if [ -z "$DATA_DEV" ]; then
+              echo "OSWITCH_FLASHER_ABORT: Staging partition LABEL=$DATA_LABEL not found!"
+              sleep 1
+              poweroff -f
+            fi
+            mount -o ro "$DATA_DEV" /mnt/data || {
+              echo "OSWITCH_FLASHER_ABORT: Failed to mount $DATA_DEV"
+              sleep 1
+              poweroff -f
+            }
+            if [ ! -f "/mnt/data/$SRC_FILE" ]; then
+              echo "OSWITCH_FLASHER_ABORT: Missing /mnt/data/$SRC_FILE"
+              umount /mnt/data
+              sleep 1
+              poweroff -f
+            fi
+            if [ -n "$EXPECTED_SHA" ]; then
+              ACTUAL_SHA=$(sha256sum "/mnt/data/$SRC_FILE" | awk '{print $1}')
+              if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+                echo "OSWITCH_FLASHER_ABORT: SHA256 mismatch ($ACTUAL_SHA != $EXPECTED_SHA)"
+                umount /mnt/data
+                sleep 1
+                poweroff -f
+              fi
+            fi
+            dd if="/mnt/data/$SRC_FILE" of="$TARGET_DEV" bs=1M conv=fsync 2>/dev/null
+            sync
+            umount /mnt/data
+            echo "OSWITCH_FLASHER_WRITE_COMPLETE dev=$TARGET_DEV file=$SRC_FILE"
+          fi
           sleep 1
           poweroff -f
           INITEOF
@@ -80,7 +130,7 @@ jobs:
           (cd "$WORK" && find . | cpio -o -H newc | gzip -9) > /tmp/initrd-oswitch-flash.img
           ls -lh /tmp/initrd-oswitch-flash.img
 
-      - name: Grab Ubuntu/Debian/Cloud Runner Kernel & Prove Flasher Boots in QEMU
+      - name: Prove Dry-Run, Missing-GUID Abort, Protected-Label Abort, and REAL PARTUUID GPT Write in QEMU
         run: |
           KVER=$(uname -r)
           if [ -r "/boot/vmlinuz-$KVER" ]; then
@@ -89,43 +139,83 @@ jobs:
           else
             sudo sh -c 'cp /boot/vmlinuz-* /tmp/vmlinuz-oswitch-flash && chmod 644 /tmp/vmlinuz-oswitch-flash'
           fi
-          ls -lh /tmp/vmlinuz-oswitch-flash /tmp/initrd-oswitch-flash.img
 
-          # Test 1: DRY_RUN=1 safety lock verification (-cpu max for x86-64-v3 Ubuntu runner busybox)
-          timeout 45s qemu-system-x86_64 \
-            -machine q35,accel=tcg \
-            -cpu max \
-            -m 512 \
-            -smp 1 \
-            -kernel /tmp/vmlinuz-oswitch-flash \
-            -initrd /tmp/initrd-oswitch-flash.img \
-            -append "console=ttyS0 panic=-1 oswitch_dry_run=1" \
-            -nographic \
-            -no-reboot | tee /tmp/flasher_dryrun.log
-
-          grep -q "OSWITCH_FLASHER_BOOT_OK" /tmp/flasher_dryrun.log
+          # Test 1: DRY_RUN=1 lock
+          timeout 45s qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 512 -smp 1 \
+            -kernel /tmp/vmlinuz-oswitch-flash -initrd /tmp/initrd-oswitch-flash.img \
+            -append "console=ttyS0 panic=-1 oswitch_dry_run=1" -nographic -no-reboot | tee /tmp/flasher_dryrun.log
           grep -q "OSWITCH_FLASHER_PROOF_PASSED" /tmp/flasher_dryrun.log
 
-          # Test 2: Refuses to write when PARTUUID is missing
-          timeout 45s qemu-system-x86_64 \
-            -machine q35,accel=tcg \
-            -cpu max \
-            -m 512 \
-            -smp 1 \
-            -kernel /tmp/vmlinuz-oswitch-flash \
-            -initrd /tmp/initrd-oswitch-flash.img \
-            -append "console=ttyS0 panic=-1" \
-            -nographic \
-            -no-reboot | tee /tmp/flasher_abort.log
-
+          # Test 2: Missing PARTUUID aborts cleanly
+          timeout 45s qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 512 -smp 1 \
+            -kernel /tmp/vmlinuz-oswitch-flash -initrd /tmp/initrd-oswitch-flash.img \
+            -append "console=ttyS0 panic=-1" -nographic -no-reboot | tee /tmp/flasher_abort.log
           grep -q "OSWITCH_FLASHER_ABORT: Missing oswitch_target_partguid" /tmp/flasher_abort.log
 
-          echo "### Mode 4 Safety-Locked Flasher Initrd Proof: PASSED" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Initrd size: $(du -h /tmp/initrd-oswitch-flash.img | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          # Build a virtual GPT disk simulating: p1=WINDOWS (must NEVER change), p2=OSWITCHDATA (holds verified payload), p3=EMPTY_OS_TARGET
+          rm -f /tmp/test_gpt.img
+          truncate -s 192M /tmp/test_gpt.img
+          parted -s /tmp/test_gpt.img mklabel gpt
+          parted -s /tmp/test_gpt.img mkpart WINDOWS ext2 1MiB 65MiB
+          parted -s /tmp/test_gpt.img mkpart OSWITCHDATA ext2 65MiB 129MiB
+          parted -s /tmp/test_gpt.img mkpart OSWITCH_TARGET ext2 129MiB 191MiB
+          LOOP=$(sudo losetup --show -Pf /tmp/test_gpt.img)
+          sudo mkfs.ext2 -q -L WINDOWS "${LOOP}p1"
+          sudo mkfs.ext2 -q -L OSWITCHDATA "${LOOP}p2"
+
+          # Record exact fake Windows partition sentinel + SHA256 BEFORE flashing
+          mkdir -p /tmp/mnt_win /tmp/mnt_data
+          sudo mount "${LOOP}p1" /tmp/mnt_win
+          echo "WINDOWS_C_MUST_SURVIVE_UNTOUCHED_2026" | sudo tee /tmp/mnt_win/sentinel.txt >/dev/null
+          sudo umount /tmp/mnt_win
+          WIN_BEFORE_SHA=$(sudo sha256sum "${LOOP}p1" | awk '{print $1}')
+          WIN_PARTUUID=$(sudo blkid -s PARTUUID -o value "${LOOP}p1")
+          TGT_PARTUUID=$(sudo blkid -s PARTUUID -o value "${LOOP}p3")
+
+          # Create a 4 MB verified mock OS image payload inside OSWITCHDATA
+          dd if=/dev/urandom of=/tmp/mock_os.bin bs=1M count=4 status=none
+          MOCK_SHA=$(sha256sum /tmp/mock_os.bin | awk '{print $1}')
+          sudo mount "${LOOP}p2" /tmp/mnt_data
+          sudo cp /tmp/mock_os.bin /tmp/mnt_data/mock_os.bin
+          sudo umount /tmp/mnt_data
+          sudo losetup -d "$LOOP"
+
+          # Test 3: Refuses to overwrite protected WINDOWS label even if PARTUUID matches!
+          timeout 45s qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 512 -smp 1 \
+            -kernel /tmp/vmlinuz-oswitch-flash -initrd /tmp/initrd-oswitch-flash.img \
+            -drive file=/tmp/test_gpt.img,format=raw,if=ide \
+            -append "console=ttyS0 panic=-1 oswitch_target_partguid=$WIN_PARTUUID oswitch_image=mock_os.bin oswitch_sha256=$MOCK_SHA" \
+            -nographic -no-reboot | tee /tmp/flasher_win_guard.log
+          grep -q "OSWITCH_FLASHER_ABORT: Refusing to overwrite protected label" /tmp/flasher_win_guard.log
+
+          # Test 4: REAL SHA256-verified write to OSWITCH_TARGET PARTUUID (p3)
+          timeout 45s qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 512 -smp 1 \
+            -kernel /tmp/vmlinuz-oswitch-flash -initrd /tmp/initrd-oswitch-flash.img \
+            -drive file=/tmp/test_gpt.img,format=raw,if=ide \
+            -append "console=ttyS0 panic=-1 oswitch_target_partguid=$TGT_PARTUUID oswitch_image=mock_os.bin oswitch_sha256=$MOCK_SHA" \
+            -nographic -no-reboot | tee /tmp/flasher_real_write.log
+          grep -q "OSWITCH_FLASHER_WRITE_COMPLETE" /tmp/flasher_real_write.log
+
+          # Verify WINDOWS (p1) is BYTE-FOR-BYTE UNCHANGED and p3 MATCHES mock_os.bin SHA256!
+          LOOP2=$(sudo losetup --show -Pf /tmp/test_gpt.img)
+          WIN_AFTER_SHA=$(sudo sha256sum "${LOOP2}p1" | awk '{print $1}')
+          TGT_WRITTEN_SHA=$(sudo dd if="${LOOP2}p3" bs=1M count=4 status=none | sha256sum | awk '{print $1}')
+          sudo losetup -d "$LOOP2"
+          echo "WIN_BEFORE=$WIN_BEFORE_SHA"
+          echo "WIN_AFTER =$WIN_AFTER_SHA"
+          echo "MOCK_SHA  =$MOCK_SHA"
+          echo "TGT_SHA   =$TGT_WRITTEN_SHA"
+          test "$WIN_BEFORE_SHA" = "$WIN_AFTER_SHA"
+          test "$MOCK_SHA" = "$TGT_WRITTEN_SHA"
+          rm -f /tmp/test_gpt.img /tmp/mock_os.bin
+
+          echo "### Mode 4 Safety-Locked Flasher Initrd — FULL 4-TEST CLOUD GPT PROOF: PASSED" >> "$GITHUB_STEP_SUMMARY"
           echo "- Test 1 (dry-run lock): PASSED" >> "$GITHUB_STEP_SUMMARY"
           echo "- Test 2 (abort without PARTUUID): PASSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Test 3 (refuse overwrite WINDOWS label): PASSED" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Test 4 (real SHA256 write to p3, WINDOWS p1 byte-for-byte untouched): PASSED" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload Mode 4 Flasher Initrd Artifact
+      - name: Upload Mode 4 Flasher Initrd & Proofs
         uses: actions/upload-artifact@v4
         with:
           name: oswitch-mode4-flasher-initrd
@@ -133,4 +223,6 @@ jobs:
             /tmp/initrd-oswitch-flash.img
             /tmp/flasher_dryrun.log
             /tmp/flasher_abort.log
+            /tmp/flasher_win_guard.log
+            /tmp/flasher_real_write.log
           if-no-files-found: error

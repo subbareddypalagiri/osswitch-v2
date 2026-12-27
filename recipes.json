@@ -65,6 +65,24 @@
       "size_mb": 543,
       "mode4_strategy": "flasher_initrd"
     },
+    "garuda": {
+      "source": "official_upstream_plus_chaotic_aur",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2",
+      "bootstrap": "https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst",
+      "size_mb": 543,
+      "mode4_strategy": "flasher_initrd"
+    },
+    "garuda-dragonfly": {
+      "source": "official_upstream_plus_chaotic_aur",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2",
+      "bootstrap": "https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst",
+      "size_mb": 543,
+      "mode4_strategy": "flasher_initrd"
+    },
     "kali": {
       "source": "official_upstream",
       "r2_gb": 0,

@@ -273,6 +273,14 @@ fn test_blackarch_strap_and_new_unattended_generators() {
     assert!(ba_gui.contains("blackarch.org/strap.sh"));
     assert!(ba_gui.contains("xfce4"));
 
+    let ga_kde = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ga-kde", "garuda", false);
+    assert!(ga_kde.contains("chaotic-aur"));
+    assert!(ga_kde.contains("plasma-desktop"));
+
+    let ga_sway = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ga-sway", "garuda-dragonfly", false);
+    assert!(ga_sway.contains("cdn-mirror.chaotic.cx"));
+    assert!(ga_sway.contains("sway"));
+
     let preseed = unattended::generate_preseed_cfg("subba", "pass123", "kali-box");
     assert!(preseed.contains("d-i passwd/username string subba"));
     assert!(preseed.contains("partman/confirm boolean false"), "preseed must not blindly wipe Disk 0");

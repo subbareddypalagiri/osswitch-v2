@@ -213,7 +213,7 @@ jobs:
           }
           (async () => {
             const res = await Promise.all(imgs.map(check));
-            const lines = ['## Zero-Click Cloud Images (18 Official URLs / 28 OS Cards)', '', '| Image | HTTP | Size (MB) | Magic | Status |', '|---|---:|---:|---|:-:|'];
+            const lines = ['## Zero-Click Cloud Images (18 Official URLs / 30 OS Cards)', '', '| Image | HTTP | Size (MB) | Magic | Status |', '|---|---:|---:|---|:-:|'];
             for (const r of res) lines.push(`| \`${r.id}\` | ${r.code} | ${r.mb} | \`${r.magic}\` | ${r.ok ? 'PASS' : 'FAIL'} |`);
             const md = lines.join('\n') + '\n';
             console.log(md);
