@@ -279,7 +279,8 @@ export const OS_CATALOG: OSConfig[] = [
     editions: [
       { id: "slim", name: "Slim Edition (XFCE GUI)", size: "5.5 GB", desc: "Recommended • Fast Download & Top Pentesting Tools", isoUrl: "https://mirrors.dotsrc.org/blackarch/iso/blackarch-linux-slim-2023.05.01-x86_64.iso", recommended: true },
       { id: "full", name: "Full ISO (Complete Suite)", size: "22.0 GB", desc: "All 2,800+ Offensive Tools Offline Pre-installed", isoUrl: "https://mirrors.dotsrc.org/blackarch/iso/blackarch-linux-full-2023.04.01-x86_64.iso" },
-      { id: "netinst", name: "Netinstaller (Minimal)", size: "815 MB", desc: "Lightweight Base Network Installer", isoUrl: "https://mirrors.dotsrc.org/blackarch/iso/blackarch-linux-netinst-2023.04.01-x86_64.iso" }
+      { id: "netinst", name: "Netinstaller (Minimal)", size: "815 MB", desc: "Lightweight Base Network Installer", isoUrl: "https://mirrors.dotsrc.org/blackarch/iso/blackarch-linux-netinst-2023.04.01-x86_64.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Arch + BlackArch Strap)", size: "543 MB", desc: "Official Arch Cloud qcow2 + auto-runs BlackArch official strap.sh repo setup on first boot (0 installer clicks)", isoUrl: "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2" }
     ]
   },
   { 

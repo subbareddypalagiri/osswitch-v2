@@ -4549,6 +4549,105 @@ insmod search_label\n\n\
     ))
 }
 
+/// Generates a safe, explicit opt-in PowerShell script that shrinks C: (after checking
+/// `Get-PartitionSupportedSize`), pauses BitLocker for 1 reboot if active, creates
+/// `1 GB FAT32 (OSWITCHBOOT)` + `exFAT (OSWITCHDATA)`, leaves the remaining `os_free_gb`
+/// unallocated for permanent OS install, and copies staging files.
+/// Never wipes Disk 0 or modifies System / Recovery / C: user files.
+pub fn build_mode4_stage_partitions_script(
+    plan: &Mode4PartitionPlan,
+    iso_path: &str,
+    boot_staging_dir: &str,
+) -> String {
+    let safe_iso = escape_ps_single(iso_path);
+    let safe_boot_dir = escape_ps_single(boot_staging_dir);
+    let total_bytes: u64 = (plan.total_gb as u64) * 1_073_741_824;
+    let boot_mb: u64 = (plan.boot_gb as u64) * 1024;
+    let data_mb: u64 = (plan.data_gb as u64) * 1024;
+    format!(
+r#"$ErrorActionPreference = 'Stop';
+$isoSrc = '{safe_iso}';
+$bootSrc = '{safe_boot_dir}';
+$totalBytes = [uint64]{total_bytes};
+$bootBytes = [uint64]{boot_mb} * 1MB;
+$dataBytes = [uint64]{data_mb} * 1MB;
+
+$cPart = Get-Partition -DriveLetter C -ErrorAction Stop;
+$sup = Get-PartitionSupportedSize -DiskNumber $cPart.DiskNumber -PartitionNumber $cPart.PartitionNumber -ErrorAction Stop;
+$maxShrink = $cPart.Size - $sup.SizeMin;
+if ($maxShrink -lt $totalBytes) {{
+    $maxGb = [math]::Floor($maxShrink / 1GB);
+    Write-Error "Cannot safely shrink C: by {total_gb} GB. Maximum safe shrinkable space is $maxGb GB.";
+    exit 1;
+}}
+
+$bl = Get-BitLockerVolume -MountPoint C: -ErrorAction SilentlyContinue;
+if ($bl -and $bl.ProtectionStatus -eq 'On') {{
+    Suspend-BitLocker -MountPoint C: -RebootCount 1 -ErrorAction Stop | Out-Null;
+}}
+
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power" /v HiberbootEnabled /t REG_DWORD /d 0 /f 2>$null | Out-Null;
+
+# Shrink C: cleanly — leaves unallocated space immediately after C:
+$newCSize = $cPart.Size - $totalBytes;
+Resize-Partition -DriveLetter C -Size $newCSize -ErrorAction Stop;
+
+# Create 1 GB FAT32 OSWITCHBOOT + exFAT OSWITCHDATA; remaining {os_free_gb} GB stays unallocated
+$bootPart = New-Partition -DiskNumber $cPart.DiskNumber -Size $bootBytes -AssignDriveLetter -ErrorAction Stop;
+$bootVol = Format-Volume -Partition $bootPart -FileSystem FAT32 -NewFileSystemLabel 'OSWITCHBOOT' -Confirm:$false -ErrorAction Stop;
+
+$dataPart = New-Partition -DiskNumber $cPart.DiskNumber -Size $dataBytes -AssignDriveLetter -ErrorAction Stop;
+$dataVol = Format-Volume -Partition $dataPart -FileSystem exFAT -NewFileSystemLabel 'OSWITCHDATA' -Confirm:$false -ErrorAction Stop;
+
+if (Test-Path $bootSrc) {{
+    Copy-Item -Path "$bootSrc\*" -Destination "$($bootVol.DriveLetter):\" -Recurse -Force -ErrorAction Stop;
+}}
+if (Test-Path $isoSrc) {{
+    $isoDestDir = "$($dataVol.DriveLetter):\OSwitch";
+    New-Item -ItemType Directory -Force -Path $isoDestDir | Out-Null;
+    Copy-Item -Path $isoSrc -Destination $isoDestDir -Force -ErrorAction Stop;
+}}
+Write-Output "STAGED_MODE4: OSWITCHBOOT=$($bootVol.DriveLetter): OSWITCHDATA=$($dataVol.DriveLetter): FREE={os_free_gb}GB";"#,
+        safe_iso = safe_iso,
+        safe_boot_dir = safe_boot_dir,
+        total_bytes = total_bytes,
+        boot_mb = boot_mb,
+        data_mb = data_mb,
+        total_gb = plan.total_gb,
+        os_free_gb = plan.os_free_gb
+    )
+}
+
+#[tauri::command]
+pub async fn stage_mode4_partitions(target_space_gb: u32, iso_path: String) -> Result<String, String> {
+    let iso_size = std::fs::metadata(&iso_path).map(|m| m.len()).unwrap_or(0);
+    let plan = build_mode4_partition_plan(target_space_gb, iso_size)?;
+    #[cfg(target_os = "windows")]
+    {
+        let boot_dir = get_oswitch_dir().join("unattended_cidata");
+        let script = build_mode4_stage_partitions_script(&plan, &iso_path, &boot_dir.to_string_lossy());
+        let out = create_silent_powershell()
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script])
+            .output()
+            .await
+            .map_err(|e| format!("Failed to run Mode 4 partition stager: {}", e))?;
+        if !out.status.success() {
+            return Err(format!(
+                "Mode 4 partition staging failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(format!(
+            "Mode 4 partition plan ready (Windows host required to apply): {} GB FAT32 {} + {} GB {} {} + {} GB free.",
+            plan.boot_gb, plan.boot_label, plan.data_gb, plan.data_fs, plan.data_label, plan.os_free_gb
+        ))
+    }
+}
+
 #[tauri::command]
 pub async fn cleanup_mode4_temp_partitions() -> Result<String, String> {
     #[cfg(target_os = "windows")]

@@ -238,6 +238,17 @@ pub fn generate_cloud_image_user_data_with_desktop(
 "#.to_string(),
             "Fedora Xfce Spin (Auto-GUI)",
         ),
+        "blackarch" => {
+            let mut cmd = r#"  - sh -c 'curl -fsSL https://blackarch.org/strap.sh -o /tmp/strap.sh && chmod +x /tmp/strap.sh && sh /tmp/strap.sh && rm -f /tmp/strap.sh' || true
+"#.to_string();
+            if install_desktop {
+                cmd.push_str(r#"  - sh -c 'pacman -Sy --noconfirm --needed xorg-server xfce4 xfce4-goodies lightdm lightdm-gtk-greeter && systemctl enable --now lightdm' || true
+"#);
+                (cmd, "BlackArch Strap + XFCE (Auto-GUI)")
+            } else {
+                (cmd, "BlackArch Repo Strap (CLI)")
+            }
+        }
         _ if install_desktop => {
             let cmd = if lower_os.contains("arch") {
                 r#"  - sh -c 'pacman -Sy --noconfirm --needed xorg-server xfce4 xfce4-goodies lightdm lightdm-gtk-greeter && systemctl enable --now lightdm' || true
@@ -397,6 +408,99 @@ fn sanitize_iso9660_level1(name: &str) -> String {
     } else {
         format!("{}.{};1", clean_stem, clean_ext)
     }
+}
+
+/// Generates a safe Debian / Kali / Devuan / Parrot d-i preseed configuration.
+/// Does NOT force automatic whole-disk overwrite so dual-boot users confirm target free space safely.
+pub fn generate_preseed_cfg(username: &str, password: &str, hostname: &str) -> String {
+    let user = if username.trim().is_empty() { "oswitch" } else { username.trim() };
+    let pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
+    let host = if hostname.trim().is_empty() { "oswitch-node" } else { hostname.trim() };
+    format!(
+r#"# OSwitch Universal Debian/Kali/Devuan Preseed (Safe Dual-Boot)
+d-i debian-installer/locale string en_US.UTF-8
+d-i keyboard-configuration/xkb-keymap select us
+d-i netcfg/choose_interface select auto
+d-i netcfg/get_hostname string {host}
+d-i netcfg/get_domain string local
+d-i passwd/root-login boolean false
+d-i passwd/user-fullname string {user}
+d-i passwd/username string {user}
+d-i passwd/user-password password {pass}
+d-i passwd/user-password-again password {pass}
+d-i clock-setup/utc boolean true
+d-i time/zone string UTC
+# Safety: let user confirm target free space rather than wiping Disk 0
+d-i partman-auto/method string regular
+d-i partman/confirm boolean false
+d-i grub-installer/only_debian boolean true
+d-i finish-install/reboot_in_progress note
+"#,
+        user = user,
+        pass = pass,
+        host = host
+    )
+}
+
+/// Generates an openSUSE Tumbleweed / Leap AutoYaST profile (staged as `autoinst.xml`).
+pub fn generate_autoyast_xml(username: &str, password: &str, hostname: &str) -> String {
+    let user = if username.trim().is_empty() { "oswitch" } else { username.trim() };
+    let pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
+    let host = if hostname.trim().is_empty() { "oswitch-suse" } else { hostname.trim() };
+    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    format!(
+r#"<?xml version="1.0"?>
+<!DOCTYPE profile>
+<profile xmlns="http://www.suse.com/1.0/yast2ns" xmlns:config="http://www.suse.com/1.0/configns">
+  <general>
+    <mode><confirm config:type="boolean">true</confirm></mode>
+  </general>
+  <language><language>en_US</language></language>
+  <timezone><hwclock>UTC</hwclock><timezone>UTC</timezone></timezone>
+  <networking>
+    <dns><hostname>{host}</hostname></dns>
+  </networking>
+  <users config:type="list">
+    <user>
+      <username>{user}</username>
+      <user_password>{pass}</user_password>
+      <encrypted config:type="boolean">false</encrypted>
+      <shell>/bin/bash</shell>
+    </user>
+  </users>
+</profile>
+"#,
+        user = esc(user),
+        pass = esc(pass),
+        host = esc(host)
+    )
+}
+
+/// Generates a Proxmox VE / PBS automated installer `answer.toml` template.
+pub fn generate_proxmox_answer_toml(password: &str, hostname: &str) -> String {
+    let pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
+    let host = if hostname.trim().is_empty() { "oswitch-pve" } else { hostname.trim() };
+    let safe_pass = pass.replace('\\', "\\\\").replace('"', "\\\"");
+    format!(
+r#"[global]
+keyboard = "en-us"
+country = "us"
+fqdn = "{host}.local"
+mailto = "admin@oswitch.local"
+timezone = "UTC"
+root_password = "{pass}"
+
+[network]
+source = "from-dhcp"
+
+[disk-setup]
+filesystem = "ext4"
+# Safety: select target disk explicitly before unattended Proxmox bare-metal installs
+disk_list = []
+"#,
+        host = host,
+        pass = safe_pass
+    )
 }
 
 /// Generates an ECMA-119 + Joliet compliant ISO-9660 volume labeled CIDATA containing cloud-init & unattended answer files.
@@ -630,6 +734,21 @@ pub fn stage_unattended_media(
     std::fs::write(&ks_path, &ks).map_err(|e| format!("Failed writing ks.cfg: {}", e))?;
     let _ = std::fs::copy(&ks_path, target_dir.join("ks.cfg"));
 
+    let preseed = generate_preseed_cfg(username, password, hostname);
+    let preseed_path = out_dir.join("preseed.cfg");
+    std::fs::write(&preseed_path, &preseed).map_err(|e| format!("Failed writing preseed.cfg: {}", e))?;
+    let _ = std::fs::copy(&preseed_path, target_dir.join("preseed.cfg"));
+
+    let autoyast = generate_autoyast_xml(username, password, hostname);
+    let autoyast_path = out_dir.join("autoinst.xml");
+    std::fs::write(&autoyast_path, &autoyast).map_err(|e| format!("Failed writing autoinst.xml: {}", e))?;
+    let _ = std::fs::copy(&autoyast_path, target_dir.join("autoinst.xml"));
+
+    let proxmox_toml = generate_proxmox_answer_toml(password, hostname);
+    let proxmox_path = out_dir.join("answer.toml");
+    std::fs::write(&proxmox_path, &proxmox_toml).map_err(|e| format!("Failed writing answer.toml: {}", e))?;
+    let _ = std::fs::copy(&proxmox_path, target_dir.join("answer.toml"));
+
     let user_data = generate_cloud_init_user_data(username, password, hostname);
     let meta_data = generate_cloud_init_meta_data(hostname);
 
@@ -656,6 +775,9 @@ pub fn stage_unattended_media(
         ("vendor-data", b""),
         ("autounattend.xml", xml.as_bytes()),
         ("ks.cfg", ks.as_bytes()),
+        ("preseed.cfg", preseed.as_bytes()),
+        ("autoinst.xml", autoyast.as_bytes()),
+        ("answer.toml", proxmox_toml.as_bytes()),
     ];
     if !dev_bat.is_empty() {
         iso_files.push(("oswitch_dev.bat", &dev_bat));

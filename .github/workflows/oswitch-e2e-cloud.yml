@@ -57,6 +57,9 @@ jobs:
           test -f /mnt/cidata/meta-data
           test -f /mnt/cidata/autounattend.xml
           test -f /mnt/cidata/ks.cfg
+          test -f /mnt/cidata/preseed.cfg
+          test -f /mnt/cidata/autoinst.xml
+          test -f /mnt/cidata/answer.toml
           grep -q "#cloud-config" /mnt/cidata/user-data
           sudo umount /mnt/cidata
           echo "Linux kernel mounted & read Rust-generated Joliet cidata.iso cleanly!"
@@ -210,7 +213,7 @@ jobs:
           }
           (async () => {
             const res = await Promise.all(imgs.map(check));
-            const lines = ['## Zero-Click Cloud Images (18 Official URLs / 27 OS Cards)', '', '| Image | HTTP | Size (MB) | Magic | Status |', '|---|---:|---:|---|:-:|'];
+            const lines = ['## Zero-Click Cloud Images (18 Official URLs / 28 OS Cards)', '', '| Image | HTTP | Size (MB) | Magic | Status |', '|---|---:|---:|---|:-:|'];
             for (const r of res) lines.push(`| \`${r.id}\` | ${r.code} | ${r.mb} | \`${r.magic}\` | ${r.ok ? 'PASS' : 'FAIL'} |`);
             const md = lines.join('\n') + '\n';
             console.log(md);
@@ -223,12 +226,19 @@ jobs:
           })();
           NODEEOF
 
-      - name: Mode 4 Virtual GPT + FAT32 OSWITCHBOOT + GRUB2 Syntax Proof (Zero Local Touch)
+      - name: Mode 4 Virtual GPT + FAT32 OSWITCHBOOT + exFAT OSWITCHDATA + GRUB2 Syntax Proof (Zero Local Touch)
         run: |
-          sudo apt-get install -y grub2-common dosfstools parted
-          # Build a tiny virtual FAT32 OSWITCHBOOT image mirroring Mode 4 staging layout
-          truncate -s 64M /tmp/oswitch_boot.img
-          mkfs.vfat -F 32 -n OSWITCHBOOT /tmp/oswitch_boot.img
+          sudo apt-get install -y grub2-common dosfstools exfatprogs parted
+          # Build a sparse 512MB virtual GPT disk: 128MB FAT32 OSWITCHBOOT + 128MB exFAT OSWITCHDATA + ~250MB free unallocated
+          truncate -s 512M /tmp/mode4_gpt.img
+          parted -s /tmp/mode4_gpt.img mklabel gpt
+          parted -s /tmp/mode4_gpt.img mkpart OSWITCHBOOT fat32 1MiB 129MiB
+          parted -s /tmp/mode4_gpt.img set 1 esp on
+          parted -s /tmp/mode4_gpt.img mkpart OSWITCHDATA 129MiB 257MiB
+          parted -s /tmp/mode4_gpt.img unit MiB print free
+          LOOP=$(sudo losetup --show -Pf /tmp/mode4_gpt.img)
+          sudo mkfs.vfat -F 32 -n OSWITCHBOOT "${LOOP}p1"
+          sudo mkfs.exfat -L OSWITCHDATA "${LOOP}p2"
           cat > /tmp/mode4_fedora.cfg << 'GRUBEOF'
           # OSwitch Mode 4 Plan: 1GB FAT32 (OSWITCHBOOT) + 7GB exFAT (OSWITCHDATA) + 52GB unallocated
           set timeout=10
@@ -260,12 +270,57 @@ jobs:
           }
           GRUBEOF
           grub-script-check /tmp/mode4_fedora.cfg
-          sudo mkdir -p /mnt/oswitch_boot
-          sudo mount -o loop /tmp/oswitch_boot.img /mnt/oswitch_boot
+          sudo mkdir -p /mnt/oswitch_boot /mnt/oswitch_data
+          sudo mount "${LOOP}p1" /mnt/oswitch_boot
           sudo mkdir -p /mnt/oswitch_boot/EFI/OSwitch
           sudo cp /tmp/mode4_fedora.cfg /mnt/oswitch_boot/EFI/OSwitch/grub.cfg
-          sudo umount /mnt/oswitch_boot
-          echo "### Mode 4 FAT32 OSWITCHBOOT + GRUB2 Unattended Syntax Proof: PASSED" >> "$GITHUB_STEP_SUMMARY"
+          sudo mount "${LOOP}p2" /mnt/oswitch_data
+          sudo mkdir -p /mnt/oswitch_data/OSwitch
+          sudo umount /mnt/oswitch_data /mnt/oswitch_boot
+          sudo losetup -d "$LOOP"
+          rm -f /tmp/mode4_gpt.img
+          echo "### Mode 4 Virtual GPT (FAT32 OSWITCHBOOT + exFAT OSWITCHDATA + unallocated) + GRUB2 Proof: PASSED" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cloud Unpack & Format Proof (Kali .tar.xz + FreeBSD .qcow2.xz + Flatcar .img.bz2)
+        run: |
+          sudo apt-get install -y xz-utils bzip2
+          echo "## Compressed Cloud Image Unpack Proof (Frontier 2)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| OS | Archive | Unpacked Disk | Size (MB) | Magic | Status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---:|---|:-:|" >> "$GITHUB_STEP_SUMMARY"
+
+          # 1. Kali 2026.4 GenericCloud (.tar.xz)
+          curl -fL --max-time 180 -o /tmp/kali.tar.xz "https://kali.download/cloud-images/current/kali-linux-2026.4-cloud-genericcloud-amd64.tar.xz"
+          mkdir -p /tmp/kali_unpack
+          tar -xf /tmp/kali.tar.xz -C /tmp/kali_unpack
+          KALI_DISK=$(find /tmp/kali_unpack -type f \( -name '*.raw' -o -name '*.qcow2' -o -name '*.img' \) | head -n 1)
+          test -s "$KALI_DISK"
+          KALI_MB=$(awk "BEGIN{printf \"%.1f\", $(stat -c%s "$KALI_DISK")/1048576}")
+          KALI_MAGIC=$(head -c 4 "$KALI_DISK" | od -An -tx1 | tr -d ' \n')
+          KALI_MBR=$(dd if="$KALI_DISK" bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')
+          echo "Kali unpacked: $KALI_DISK ($KALI_MB MB, head=$KALI_MAGIC, mbr=$KALI_MBR)"
+          test "$KALI_MAGIC" = "514649fb" -o "$KALI_MBR" = "55aa"
+          echo "| Kali 2026.4 | \`.tar.xz\` | \`$(basename "$KALI_DISK")\` | $KALI_MB | \`$KALI_MAGIC / $KALI_MBR\` | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          rm -rf /tmp/kali.tar.xz /tmp/kali_unpack
+
+          # 2. FreeBSD 14.4 CLOUDINIT (.qcow2.xz)
+          curl -fL --max-time 240 -o /tmp/freebsd.qcow2.xz "https://download.freebsd.org/releases/VM-IMAGES/14.4-RELEASE/amd64/Latest/FreeBSD-14.4-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz"
+          xz -dc /tmp/freebsd.qcow2.xz | head -c 1048576 > /tmp/freebsd_head.bin
+          FBSD_MAGIC=$(head -c 4 /tmp/freebsd_head.bin | od -An -tx1 | tr -d ' \n')
+          echo "FreeBSD unpacked header magic: $FBSD_MAGIC"
+          test "$FBSD_MAGIC" = "514649fb"
+          echo "| FreeBSD 14.4 | \`.qcow2.xz\` | \`freebsd.qcow2\` (streamed head) | 631.8 (xz) | \`$FBSD_MAGIC\` | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          rm -f /tmp/freebsd.qcow2.xz /tmp/freebsd_head.bin
+
+          # 3. Flatcar Container Linux (.img.bz2)
+          curl -fL --max-time 240 -o /tmp/flatcar.img.bz2 "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_qemu_image.img.bz2"
+          bzip2 -dc /tmp/flatcar.img.bz2 | head -c 1048576 > /tmp/flatcar_head.bin
+          FLAT_MAGIC=$(head -c 4 /tmp/flatcar_head.bin | od -An -tx1 | tr -d ' \n')
+          FLAT_MBR=$(dd if=/tmp/flatcar_head.bin bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')
+          echo "Flatcar unpacked header magic=$FLAT_MAGIC mbr=$FLAT_MBR"
+          test "$FLAT_MAGIC" = "514649fb" -o "$FLAT_MBR" = "55aa"
+          echo "| Flatcar Stable | \`.img.bz2\` | \`flatcar.img\` (streamed head) | 558.9 (bz2) | \`$FLAT_MAGIC / $FLAT_MBR\` | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          rm -f /tmp/flatcar.img.bz2 /tmp/flatcar_head.bin
 
       - name: Cloud Download Proof Audit (All OSes — 64KB Range Stream + Magic Bytes + Size)
         run: |

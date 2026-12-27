@@ -264,6 +264,39 @@ fn test_cloud_archive_classification_and_extended_urls() {
 }
 
 #[test]
+fn test_blackarch_strap_and_new_unattended_generators() {
+    let ba_cli = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ba-box", "blackarch", false);
+    assert!(ba_cli.contains("blackarch.org/strap.sh"));
+    assert!(!ba_cli.contains("xfce4"));
+
+    let ba_gui = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ba-gui", "blackarch", true);
+    assert!(ba_gui.contains("blackarch.org/strap.sh"));
+    assert!(ba_gui.contains("xfce4"));
+
+    let preseed = unattended::generate_preseed_cfg("subba", "pass123", "kali-box");
+    assert!(preseed.contains("d-i passwd/username string subba"));
+    assert!(preseed.contains("partman/confirm boolean false"), "preseed must not blindly wipe Disk 0");
+
+    let autoyast = unattended::generate_autoyast_xml("subba", "pass&123", "suse-box");
+    assert!(autoyast.contains("<username>subba</username>"));
+    assert!(autoyast.contains("pass&amp;123"));
+
+    let pve = unattended::generate_proxmox_answer_toml("pass\"123", "pve-node");
+    assert!(pve.contains("fqdn = \"pve-node.local\""));
+    assert!(pve.contains("disk_list = []"), "Proxmox template must not force Disk 0 wipe");
+
+    let plan = engine::build_mode4_partition_plan(80, 3_000_000_000).unwrap();
+    let stage = engine::build_mode4_stage_partitions_script(&plan, "C:\\OSwitch\\fedora.iso", "C:\\OSwitch\\unattended_cidata");
+    assert!(stage.contains("Get-PartitionSupportedSize"));
+    assert!(stage.contains("OSWITCHBOOT"));
+    assert!(stage.contains("OSWITCHDATA"));
+    assert!(stage.contains("FAT32"));
+    assert!(stage.contains("exFAT"));
+    assert!(stage.contains("Suspend-BitLocker"));
+    assert!(!stage.contains("Clear-Disk"));
+}
+
+#[test]
 fn test_mode4_partition_plan_respects_fat32_limit_and_min_size() {
     assert!(engine::build_mode4_partition_plan(20, 2_500_000_000).is_err(), "20 GB total must be rejected");
     let small = engine::build_mode4_partition_plan(30, 2_500_000_000).expect("30 GB Linux plan must succeed");

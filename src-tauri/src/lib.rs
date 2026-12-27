@@ -49,6 +49,7 @@ pub fn run() {
             engine::run_preflight_safety_check,
             engine::safe_carve_unallocated_space,
             engine::cleanup_mode4_temp_partitions,
+            engine::stage_mode4_partitions,
             engine::pick_local_iso,
             engine::scan_local_iso_cache,
             boot_switcher::get_boot_menu,
