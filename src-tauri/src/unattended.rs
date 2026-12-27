@@ -186,26 +186,79 @@ pub fn generate_cloud_image_user_data_with_desktop(
     let safe_pass = sanitize_shell_single(pass);
     let lower_os = os_id.to_ascii_lowercase();
 
-    let desktop_cmds = if install_desktop {
-        if lower_os.contains("arch") {
-            r#"  - sh -c 'pacman -Sy --noconfirm --needed xorg-server xfce4 xfce4-goodies lightdm lightdm-gtk-greeter && systemctl enable --now lightdm' || true
-"#.to_string()
-        } else if lower_os.contains("alpine") {
-            r#"  - sh -c 'setup-desktop xfce && rc-update add lightdm default && rc-service lightdm start' || true
-"#.to_string()
-        } else if lower_os.contains("fedora") || lower_os.contains("rocky") || lower_os.contains("alma") || lower_os.contains("rhel") || lower_os.contains("centos") || lower_os.contains("oracle") {
+    // Official desktop flavors & Fedora spins automatically install their native desktop on first boot
+    let (desktop_cmds, desktop_label) = match lower_os.as_str() {
+        "kubuntu" => (
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends kubuntu-desktop sddm && systemctl set-default graphical.target && systemctl enable --now sddm' || true
+"#.to_string(),
+            "Kubuntu KDE Plasma (Auto-GUI)",
+        ),
+        "xubuntu" => (
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends xubuntu-desktop lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string(),
+            "Xubuntu XFCE (Auto-GUI)",
+        ),
+        "lubuntu" => (
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends lubuntu-desktop sddm && systemctl set-default graphical.target && systemctl enable --now sddm' || true
+"#.to_string(),
+            "Lubuntu LXQt (Auto-GUI)",
+        ),
+        "ubuntu-mate" => (
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends ubuntu-mate-desktop lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string(),
+            "Ubuntu MATE (Auto-GUI)",
+        ),
+        "ubuntu-budgie" => (
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends ubuntu-budgie-desktop lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string(),
+            "Ubuntu Budgie (Auto-GUI)",
+        ),
+        "ubuntu-studio" => (
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends ubuntustudio-desktop sddm && systemctl set-default graphical.target && systemctl enable --now sddm' || true
+"#.to_string(),
+            "Ubuntu Studio (Auto-GUI)",
+        ),
+        "ubuntu-cinnamon" => (
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends ubuntucinnamon-desktop lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string(),
+            "Ubuntu Cinnamon (Auto-GUI)",
+        ),
+        "ubuntu-unity" => (
+            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends ubuntu-unity-desktop lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string(),
+            "Ubuntu Unity (Auto-GUI)",
+        ),
+        "fedora-kde" => (
+            r#"  - sh -c 'dnf -y groupinstall "KDE Plasma Workspaces" && dnf -y install sddm && systemctl set-default graphical.target && systemctl enable --now sddm' || true
+"#.to_string(),
+            "Fedora KDE Plasma (Auto-GUI)",
+        ),
+        "fedora-xfce" => (
             r#"  - sh -c 'dnf -y groupinstall "Xfce Desktop" && dnf -y install lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string(),
+            "Fedora Xfce Spin (Auto-GUI)",
+        ),
+        _ if install_desktop => {
+            let cmd = if lower_os.contains("arch") {
+                r#"  - sh -c 'pacman -Sy --noconfirm --needed xorg-server xfce4 xfce4-goodies lightdm lightdm-gtk-greeter && systemctl enable --now lightdm' || true
 "#.to_string()
-        } else if lower_os.contains("opensuse") || lower_os.contains("suse") {
-            r#"  - sh -c 'zypper -n install -t pattern xfce && zypper -n install lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+            } else if lower_os.contains("alpine") {
+                r#"  - sh -c 'setup-desktop xfce && rc-update add lightdm default && rc-service lightdm start' || true
 "#.to_string()
-        } else {
-            // Ubuntu / Debian cloud images
-            r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends xfce4 xfce4-terminal lightdm dbus-x11 xserver-xorg && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+            } else if lower_os.contains("fedora") || lower_os.contains("rocky") || lower_os.contains("alma") || lower_os.contains("rhel") || lower_os.contains("centos") || lower_os.contains("oracle") {
+                r#"  - sh -c 'dnf -y groupinstall "Xfce Desktop" && dnf -y install lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
 "#.to_string()
+            } else if lower_os.contains("opensuse") || lower_os.contains("suse") {
+                r#"  - sh -c 'zypper -n install -t pattern xfce && zypper -n install lightdm && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string()
+            } else {
+                // Ubuntu / Debian cloud images
+                r#"  - sh -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends xfce4 xfce4-terminal lightdm dbus-x11 xserver-xorg && systemctl set-default graphical.target && systemctl enable --now lightdm' || true
+"#.to_string()
+            };
+            (cmd, "XFCE Auto-GUI")
         }
-    } else {
-        String::new()
+        _ => (String::new(), "Fast CLI"),
     };
 
     format!(
@@ -250,7 +303,7 @@ runcmd:
         pass = pass,
         safe_pass = safe_pass,
         host = host,
-        desktop_label = if install_desktop { "XFCE Auto-GUI" } else { "Fast CLI" },
+        desktop_label = desktop_label,
         desktop_cmds = desktop_cmds
     )
 }

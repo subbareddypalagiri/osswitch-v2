@@ -237,6 +237,18 @@ fn test_cloud_image_optional_xfce_desktop_gui_generation() {
 
     let suse = unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "suse-box", "opensuse-leap", true);
     assert!(suse.contains("zypper -n install -t pattern xfce"));
+
+    // Official Ubuntu flavors & Fedora spins auto-install their native desktop even with install_desktop=false
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ku-box", "kubuntu", false).contains("kubuntu-desktop"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "xu-box", "xubuntu", false).contains("xubuntu-desktop"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "lu-box", "lubuntu", false).contains("lubuntu-desktop"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ma-box", "ubuntu-mate", false).contains("ubuntu-mate-desktop"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "bu-box", "ubuntu-budgie", false).contains("ubuntu-budgie-desktop"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "st-box", "ubuntu-studio", false).contains("ubuntustudio-desktop"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "ci-box", "ubuntu-cinnamon", false).contains("ubuntucinnamon-desktop"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "un-box", "ubuntu-unity", false).contains("ubuntu-unity-desktop"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "fk-box", "fedora-kde", false).contains("KDE Plasma Workspaces"));
+    assert!(unattended::generate_cloud_image_user_data_with_desktop("subba", "pass123", "fx-box", "fedora-xfce", false).contains("Xfce Desktop"));
 }
 
 #[test]

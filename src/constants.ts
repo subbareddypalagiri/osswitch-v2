@@ -117,7 +117,8 @@ export const OS_CATALOG: OSConfig[] = [
       { id: "netinst", name: "Netinst Minimal (Latest)", size: "630 MB", desc: "Recommended Standard Rock-Solid Installer", isoUrl: "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/", recommended: true },
       { id: "gnome_live", name: "Live GNOME Desktop", size: "3.2 GB", desc: "Full Live Graphical Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/" },
       { id: "kde_live", name: "Live KDE Plasma", size: "3.4 GB", desc: "Feature-rich Plasma Desktop", isoUrl: "https://cdimage.debian.org/debian-cd/current-live/amd64/iso-hybrid/" },
-      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "332 MB", desc: "Pre-installed Debian 12 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2" }
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "332 MB", desc: "Pre-installed Debian 12 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2" },
+      { id: "cloud13", name: "⚡ 0-Click Ready OS (Debian 13 Trixie • CLI)", size: "326 MB", desc: "Pre-installed Debian 13 Trixie Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2" }
     ]
   },
   { 
@@ -171,7 +172,8 @@ export const OS_CATALOG: OSConfig[] = [
     editions: [
       { id: "dvd", name: "Full Binary DVD", size: "9.5 GB", desc: "Complete Enterprise BaseOS & AppStream Packages", isoUrl: "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-dvd1.iso", recommended: true },
       { id: "boot", name: "Network Boot ISO", size: "980 MB", desc: "Lightweight Minimal Network Installer", isoUrl: "https://mirror.stream.centos.org/9-stream/BaseOS/x86_64/iso/CentOS-Stream-9-latest-x86_64-boot.iso" },
-      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "1.2 GB", desc: "Pre-installed CentOS Stream 9 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2" }
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "1.2 GB", desc: "Pre-installed CentOS Stream 9 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2" },
+      { id: "cloud10", name: "⚡ 0-Click Ready OS (CentOS Stream 10 • CLI)", size: "1.0 GB", desc: "Pre-installed CentOS Stream 10 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud.centos.org/centos/10-stream/x86_64/images/CentOS-Stream-GenericCloud-10-latest.x86_64.qcow2" }
     ]
   },
   { 
@@ -184,7 +186,8 @@ export const OS_CATALOG: OSConfig[] = [
       { id: "dvd", name: "Rocky 9 Latest Full DVD", size: "10.2 GB", desc: "1:1 Bug-for-Bug Compatible Enterprise Server", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-dvd.iso", recommended: true },
       { id: "minimal", name: "Rocky 9 Latest Minimal", size: "1.8 GB", desc: "Clean Headless Server Core", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-minimal.iso" },
       { id: "boot", name: "Rocky 9 Latest Boot", size: "1.0 GB", desc: "Network Installation Boot", isoUrl: "https://download.rockylinux.org/pub/rocky/9/isos/x86_64/Rocky-9-latest-x86_64-boot.iso" },
-      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "619 MB", desc: "Pre-installed Rocky 9 GenericCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2" }
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "619 MB", desc: "Pre-installed Rocky 9 GenericCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-GenericCloud-Base.latest.x86_64.qcow2" },
+      { id: "cloud10", name: "⚡ 0-Click Ready OS (Rocky 10 • CLI)", size: "542 MB", desc: "Pre-installed Rocky 10 GenericCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2" }
     ]
   },
   { 
@@ -197,7 +200,8 @@ export const OS_CATALOG: OSConfig[] = [
       { id: "dvd", name: "AlmaLinux 9 Latest Full DVD", size: "10.0 GB", desc: "Community-driven Enterprise Linux Distribution", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-dvd.iso", recommended: true },
       { id: "minimal", name: "AlmaLinux 9 Latest Minimal", size: "1.8 GB", desc: "Fast Minimal Server Base", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-minimal.iso" },
       { id: "boot", name: "AlmaLinux 9 Latest Boot", size: "1.0 GB", desc: "Network Boot ISO", isoUrl: "https://repo.almalinux.org/almalinux/9/isos/x86_64/AlmaLinux-9-latest-x86_64-boot.iso" },
-      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "558 MB", desc: "Pre-installed AlmaLinux 9 GenericCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2" }
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "558 MB", desc: "Pre-installed AlmaLinux 9 GenericCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://repo.almalinux.org/almalinux/9/cloud/x86_64/images/AlmaLinux-9-GenericCloud-latest.x86_64.qcow2" },
+      { id: "cloud10", name: "⚡ 0-Click Ready OS (AlmaLinux 10 • CLI)", size: "497 MB", desc: "Pre-installed AlmaLinux 10 GenericCloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://repo.almalinux.org/almalinux/10/cloud/x86_64/images/AlmaLinux-10-GenericCloud-latest.x86_64.qcow2" }
     ]
   },
   { 
@@ -417,7 +421,8 @@ export const OS_CATALOG: OSConfig[] = [
     category: "Linux", 
     isoUrl: "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04.5-desktop-amd64.iso",
     editions: [
-      { id: "kde", name: "Kubuntu 24.04 Desktop (KDE)", size: "4.2 GB", desc: "Ubuntu with KDE Plasma Desktop Experience", isoUrl: "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04.5-desktop-amd64.iso", recommended: true }
+      { id: "kde", name: "Kubuntu 24.04 Desktop (KDE)", size: "4.2 GB", desc: "Ubuntu with KDE Plasma Desktop Experience", isoUrl: "https://cdimage.ubuntu.com/kubuntu/releases/24.04/release/kubuntu-24.04.5-desktop-amd64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto KDE Plasma VM)", size: "580 MB", desc: "Ubuntu 24.04 Cloud qcow2 + auto-installs kubuntu-desktop (KDE) on first boot — 0 installer clicks", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   { 
@@ -427,7 +432,8 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04.5-desktop-amd64.iso",
     editions: [
       { id: "xfce", name: "Xubuntu 24.04 Desktop (XFCE)", size: "3.1 GB", desc: "Lightweight and Stable Ubuntu Flavor", isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/xubuntu-24.04.5-desktop-amd64.iso", recommended: true },
-      { id: "minimal", name: "Xubuntu Minimal", size: "1.8 GB", desc: "Lean Base with Essential Apps Only", isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/" }
+      { id: "minimal", name: "Xubuntu Minimal", size: "1.8 GB", desc: "Lean Base with Essential Apps Only", isoUrl: "https://cdimage.ubuntu.com/xubuntu/releases/24.04/release/" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto XFCE VM)", size: "580 MB", desc: "Ubuntu 24.04 Cloud qcow2 + auto-installs xubuntu-desktop (XFCE) on first boot — 0 installer clicks", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   { 
@@ -436,7 +442,8 @@ export const OS_CATALOG: OSConfig[] = [
     category: "Linux", 
     isoUrl: "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04.5-desktop-amd64.iso",
     editions: [
-      { id: "lxqt", name: "Lubuntu 24.04 Desktop (LXQt)", size: "3.0 GB", desc: "Fast & Energy Efficient LXQt Environment", isoUrl: "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04.5-desktop-amd64.iso", recommended: true }
+      { id: "lxqt", name: "Lubuntu 24.04 Desktop (LXQt)", size: "3.0 GB", desc: "Fast & Energy Efficient LXQt Environment", isoUrl: "https://cdimage.ubuntu.com/lubuntu/releases/24.04/release/lubuntu-24.04.5-desktop-amd64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto LXQt VM)", size: "580 MB", desc: "Ubuntu 24.04 Cloud qcow2 + auto-installs lubuntu-desktop (LXQt) on first boot — 0 installer clicks", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   { 
@@ -780,7 +787,8 @@ export const OS_CATALOG: OSConfig[] = [
     category: "Server", 
     isoUrl: "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-extended-3.19.1-x86_64.iso",
     editions: [
-      { id: "extended", name: "Alpine Extended Drivers", size: "800 MB", desc: "Includes Extra Firmware and Networking Packages", isoUrl: "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-extended-3.19.1-x86_64.iso", recommended: true }
+      { id: "extended", name: "Alpine Extended Drivers", size: "800 MB", desc: "Includes Extra Firmware and Networking Packages", isoUrl: "https://dl-cdn.alpinelinux.org/alpine/v3.19/releases/x86_64/alpine-extended-3.19.1-x86_64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "150 MB", desc: "Pre-installed Alpine 3.21.10 cloud-init qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/cloud/alpine-3.21.10-x86_64-bios-cloudinit-r0.qcow2" }
     ]
   },
   { 
@@ -1124,7 +1132,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalInitrd: "/casper/initrd",
     frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
     editions: [
-      { id: "desktop", name: "Ubuntu MATE 24.04.5 LTS", size: "4.8 GB", desc: "Classic Fast MATE Desktop on Ubuntu LTS Base", isoUrl: "https://cdimage.ubuntu.com/ubuntu-mate/releases/24.04/release/ubuntu-mate-24.04.5-desktop-amd64.iso", recommended: true }
+      { id: "desktop", name: "Ubuntu MATE 24.04.5 LTS", size: "4.8 GB", desc: "Classic Fast MATE Desktop on Ubuntu LTS Base", isoUrl: "https://cdimage.ubuntu.com/ubuntu-mate/releases/24.04/release/ubuntu-mate-24.04.5-desktop-amd64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto MATE VM)", size: "580 MB", desc: "Ubuntu 24.04 Cloud qcow2 + auto-installs ubuntu-mate-desktop on first boot — 0 installer clicks", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   {
@@ -1137,7 +1146,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalInitrd: "/casper/initrd",
     frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
     editions: [
-      { id: "desktop", name: "Ubuntu Budgie 24.04.5 LTS", size: "4.8 GB", desc: "Modern Polished Budgie Desktop on Ubuntu LTS Base", isoUrl: "https://cdimage.ubuntu.com/ubuntu-budgie/releases/24.04/release/ubuntu-budgie-24.04.5-desktop-amd64.iso", recommended: true }
+      { id: "desktop", name: "Ubuntu Budgie 24.04.5 LTS", size: "4.8 GB", desc: "Modern Polished Budgie Desktop on Ubuntu LTS Base", isoUrl: "https://cdimage.ubuntu.com/ubuntu-budgie/releases/24.04/release/ubuntu-budgie-24.04.5-desktop-amd64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto Budgie VM)", size: "580 MB", desc: "Ubuntu 24.04 Cloud qcow2 + auto-installs ubuntu-budgie-desktop on first boot — 0 installer clicks", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   {
@@ -1150,7 +1160,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalInitrd: "/casper/initrd",
     frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
     editions: [
-      { id: "dvd", name: "Ubuntu Studio 24.04.5 DVD", size: "8.0 GB", desc: "Audio, Video, Graphics & Creator Production Workstation", isoUrl: "https://cdimage.ubuntu.com/ubuntustudio/releases/24.04/release/ubuntustudio-24.04.5-dvd-amd64.iso", recommended: true }
+      { id: "dvd", name: "Ubuntu Studio 24.04.5 DVD", size: "8.0 GB", desc: "Audio, Video, Graphics & Creator Production Workstation", isoUrl: "https://cdimage.ubuntu.com/ubuntustudio/releases/24.04/release/ubuntustudio-24.04.5-dvd-amd64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto Studio VM)", size: "580 MB", desc: "Ubuntu 24.04 Cloud qcow2 + auto-installs ubuntustudio-desktop on first boot — 0 installer clicks", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   {
@@ -1163,7 +1174,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalInitrd: "/casper/initrd",
     frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
     editions: [
-      { id: "desktop", name: "Ubuntu Cinnamon 24.04.5 LTS", size: "6.5 GB", desc: "Official Ubuntu Flavor with Cinnamon Desktop", isoUrl: "https://cdimage.ubuntu.com/ubuntucinnamon/releases/24.04/release/ubuntucinnamon-24.04.5-desktop-amd64.iso", recommended: true }
+      { id: "desktop", name: "Ubuntu Cinnamon 24.04.5 LTS", size: "6.5 GB", desc: "Official Ubuntu Flavor with Cinnamon Desktop", isoUrl: "https://cdimage.ubuntu.com/ubuntucinnamon/releases/24.04/release/ubuntucinnamon-24.04.5-desktop-amd64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto Cinnamon VM)", size: "580 MB", desc: "Ubuntu 24.04 Cloud qcow2 + auto-installs ubuntucinnamon-desktop on first boot — 0 installer clicks", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   {
@@ -1176,7 +1188,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalInitrd: "/casper/initrd",
     frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
     editions: [
-      { id: "desktop", name: "Ubuntu Unity 24.04.5 LTS", size: "4.0 GB", desc: "Classic Unity 7 Desktop Reborn on Ubuntu LTS", isoUrl: "https://cdimage.ubuntu.com/ubuntu-unity/releases/24.04/release/ubuntu-unity-24.04.5-desktop-amd64.iso", recommended: true }
+      { id: "desktop", name: "Ubuntu Unity 24.04.5 LTS", size: "4.0 GB", desc: "Classic Unity 7 Desktop Reborn on Ubuntu LTS", isoUrl: "https://cdimage.ubuntu.com/ubuntu-unity/releases/24.04/release/ubuntu-unity-24.04.5-desktop-amd64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto Unity VM)", size: "580 MB", desc: "Ubuntu 24.04 Cloud qcow2 + auto-installs ubuntu-unity-desktop on first boot — 0 installer clicks", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
     ]
   },
   {
@@ -1199,7 +1212,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalInitrd: "/images/pxeboot/initrd.img",
     frugalAppend: "root=live:CDLABEL=Fedora iso-scan/filename=__ISO_PATH__",
     editions: [
-      { id: "live", name: "Fedora KDE Desktop Live 43", size: "3.0 GB", desc: "Cutting-Edge Wayland KDE Plasma Flagship Spin", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-43-1.6.x86_64.iso", recommended: true }
+      { id: "live", name: "Fedora KDE Desktop Live 43", size: "3.0 GB", desc: "Cutting-Edge Wayland KDE Plasma Flagship Spin", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/KDE/x86_64/iso/Fedora-KDE-Desktop-Live-43-1.6.x86_64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto KDE Plasma VM)", size: "556 MB", desc: "Fedora 43 Cloud qcow2 + auto-installs KDE Plasma Workspaces on first boot — 0 installer clicks", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2" }
     ]
   },
   {
@@ -1212,7 +1226,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalInitrd: "/images/pxeboot/initrd.img",
     frugalAppend: "root=live:CDLABEL=Fedora iso-scan/filename=__ISO_PATH__",
     editions: [
-      { id: "live", name: "Fedora Xfce Live 43", size: "2.6 GB", desc: "Fast Lightweight Fedora Desktop for Any PC", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Spins/x86_64/iso/Fedora-Xfce-Live-43-1.6.x86_64.iso", recommended: true }
+      { id: "live", name: "Fedora Xfce Live 43", size: "2.6 GB", desc: "Fast Lightweight Fedora Desktop for Any PC", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Spins/x86_64/iso/Fedora-Xfce-Live-43-1.6.x86_64.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Auto Xfce VM)", size: "556 MB", desc: "Fedora 43 Cloud qcow2 + auto-installs Xfce Desktop on first boot — 0 installer clicks", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2" }
     ]
   },
   {
@@ -1222,7 +1237,8 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/Fedora-Server-dvd-x86_64-43-1.6.iso",
     officialSite: "https://fedoraproject.org/server/",
     editions: [
-      { id: "dvd", name: "Fedora Server 43 DVD", size: "3.2 GB", desc: "Modern Enterprise Linux Server with Cockpit Web UI", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/Fedora-Server-dvd-x86_64-43-1.6.iso", recommended: true }
+      { id: "dvd", name: "Fedora Server 43 DVD", size: "3.2 GB", desc: "Modern Enterprise Linux Server with Cockpit Web UI", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Server/x86_64/iso/Fedora-Server-dvd-x86_64-43-1.6.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "556 MB", desc: "Pre-installed Fedora 43 Cloud qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2" }
     ]
   },
   {
