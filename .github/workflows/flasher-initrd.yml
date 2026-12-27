@@ -91,9 +91,10 @@ jobs:
           fi
           ls -lh /tmp/vmlinuz-oswitch-flash /tmp/initrd-oswitch-flash.img
 
-          # Test 1: DRY_RUN=1 safety lock verification
+          # Test 1: DRY_RUN=1 safety lock verification (-cpu max for x86-64-v3 Ubuntu runner busybox)
           timeout 45s qemu-system-x86_64 \
             -machine q35,accel=tcg \
+            -cpu max \
             -m 512 \
             -smp 1 \
             -kernel /tmp/vmlinuz-oswitch-flash \
@@ -108,6 +109,7 @@ jobs:
           # Test 2: Refuses to write when PARTUUID is missing
           timeout 45s qemu-system-x86_64 \
             -machine q35,accel=tcg \
+            -cpu max \
             -m 512 \
             -smp 1 \
             -kernel /tmp/vmlinuz-oswitch-flash \
