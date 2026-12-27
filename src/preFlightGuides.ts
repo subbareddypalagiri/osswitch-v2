@@ -148,9 +148,13 @@ export function isCloudImageUrl(url?: string): boolean {
   return (
     lower.endsWith(".qcow2") ||
     lower.endsWith(".qcow") ||
+    lower.endsWith(".qcow2.xz") ||
+    lower.endsWith(".img.bz2") ||
+    lower.endsWith(".raw.xz") ||
     lower.includes("cloudimg") ||
     lower.includes("genericcloud") ||
-    lower.includes("cloudinit")
+    lower.includes("cloudinit") ||
+    lower.includes("qemu_image")
   );
 }
 

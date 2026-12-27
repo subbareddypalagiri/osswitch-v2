@@ -60,7 +60,8 @@ export const OS_CATALOG: OSConfig[] = [
     frugalAppend: "iso-scan/filename=__ISO_PATH__",
     editions: [
       { id: "installer", name: "Installer XFCE (2026.4)", size: "4.6 GB", desc: "Recommended • Standard Penetration Testing Environment", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.4-installer-amd64.iso", recommended: true },
-      { id: "netinst", name: "Netinstaller (2026.4)", size: "550 MB", desc: "Minimal Network Boot Installer", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.4-installer-netinst-amd64.iso" }
+      { id: "netinst", name: "Netinstaller (2026.4)", size: "550 MB", desc: "Minimal Network Boot Installer", isoUrl: "https://cdimage.kali.org/current/kali-linux-2026.4-installer-netinst-amd64.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "241 MB", desc: "Pre-installed Kali 2026.4 GenericCloud (.tar.xz auto-unpacked) — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://kali.download/cloud-images/current/kali-linux-2026.4-cloud-genericcloud-amd64.tar.xz" }
     ]
   },
   { 
@@ -534,7 +535,8 @@ export const OS_CATALOG: OSConfig[] = [
     category: "Server", 
     isoUrl: "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.4/",
     editions: [
-      { id: "disc1", name: "FreeBSD 14.4 DVD / Disc1", size: "4.5 GB", desc: "Complete Offline Packages & System Tools", isoUrl: "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.4/", recommended: true }
+      { id: "disc1", name: "FreeBSD 14.4 DVD / Disc1", size: "4.5 GB", desc: "Complete Offline Packages & System Tools", isoUrl: "https://download.freebsd.org/releases/amd64/amd64/ISO-IMAGES/14.4/", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • ZFS)", size: "632 MB", desc: "Pre-installed FreeBSD 14.4 BASIC-CLOUDINIT (.qcow2.xz auto-unpacked) — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://download.freebsd.org/releases/VM-IMAGES/14.4-RELEASE/amd64/Latest/FreeBSD-14.4-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz" }
     ]
   },
   { 
@@ -1289,7 +1291,8 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_iso_image.iso",
     officialSite: "https://www.flatcar.org/",
     editions: [
-      { id: "stable", name: "Flatcar Stable Live ISO", size: "475 MB", desc: "Immutable Minimal Container & Cloud Host OS", isoUrl: "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_iso_image.iso", recommended: true }
+      { id: "stable", name: "Flatcar Stable Live ISO", size: "475 MB", desc: "Immutable Minimal Container & Cloud Host OS", isoUrl: "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_iso_image.iso", recommended: true },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (QEMU Image • CLI)", size: "559 MB", desc: "Pre-installed Flatcar Stable QEMU image (.img.bz2 auto-unpacked) — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_qemu_image.img.bz2" }
     ]
   },
   {

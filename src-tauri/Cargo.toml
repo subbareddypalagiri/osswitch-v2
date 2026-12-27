@@ -1,6 +1,6 @@
 [package]
 name = "oswitch-v2"
-version = "1.0.2"
+version = "1.0.3"
 description = "OSwitch Universal OS & Toolchain Provisioning Engine"
 authors = ["you"]
 edition = "2021"

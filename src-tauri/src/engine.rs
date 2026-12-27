@@ -491,9 +491,179 @@ pub fn is_cloud_image_url(url: &str) -> bool {
     let lower = url.to_ascii_lowercase();
     lower.ends_with(".qcow2")
         || lower.ends_with(".qcow")
+        || lower.ends_with(".qcow2.xz")
+        || lower.ends_with(".img.bz2")
+        || lower.ends_with(".raw.xz")
         || lower.contains("cloudimg")
         || lower.contains("genericcloud")
         || lower.contains("cloudinit")
+        || lower.contains("qemu_image")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CloudArchiveKind {
+    None,
+    TarXz,
+    TarBz2,
+    TarGz,
+    XzSingle,
+    Bz2Single,
+}
+
+pub fn classify_cloud_archive(file_name: &str) -> CloudArchiveKind {
+    let lower = file_name.to_ascii_lowercase();
+    if lower.ends_with(".tar.xz") || lower.ends_with(".txz") {
+        CloudArchiveKind::TarXz
+    } else if lower.ends_with(".tar.bz2") || lower.ends_with(".tbz2") {
+        CloudArchiveKind::TarBz2
+    } else if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") {
+        CloudArchiveKind::TarGz
+    } else if lower.ends_with(".xz") {
+        CloudArchiveKind::XzSingle
+    } else if lower.ends_with(".bz2") {
+        CloudArchiveKind::Bz2Single
+    } else {
+        CloudArchiveKind::None
+    }
+}
+
+fn find_extracted_disk_image(dir: &Path) -> Option<PathBuf> {
+    let mut best: Option<(u64, PathBuf)> = None;
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(curr) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&curr) else { continue };
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_dir() {
+                stack.push(p);
+                continue;
+            }
+            let lower = p.file_name().and_then(|n| n.to_str()).unwrap_or("").to_ascii_lowercase();
+            if lower.ends_with(".qcow2") || lower.ends_with(".qcow") || lower.ends_with(".raw") || lower.ends_with(".img") {
+                let sz = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                if best.as_ref().map(|(b, _)| sz > *b).unwrap_or(true) {
+                    best = Some((sz, p));
+                }
+            }
+        }
+    }
+    best.map(|(_, p)| p)
+}
+
+#[cfg(target_os = "windows")]
+async fn ensure_7zip_on_windows() -> Option<String> {
+    let candidates = [
+        "C:\\Program Files\\7-Zip\\7z.exe",
+        "C:\\Program Files (x86)\\7-Zip\\7z.exe",
+    ];
+    for c in candidates {
+        if std::path::Path::new(c).exists() {
+            return Some(c.to_string());
+        }
+    }
+    let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    let winget_path = format!("{}/Microsoft/WindowsApps/winget.exe", local_app_data);
+    let _ = create_silent_cmd(&winget_path)
+        .args(["install", "-e", "--id", "7zip.7zip", "--accept-package-agreements", "--accept-source-agreements", "--silent", "--source", "winget"])
+        .output()
+        .await;
+    for c in candidates {
+        if std::path::Path::new(c).exists() {
+            return Some(c.to_string());
+        }
+    }
+    None
+}
+
+/// Automatically extracts `.tar.xz`, `.tar.bz2`, `.tar.gz`, `.qcow2.xz`, and `.img.bz2`
+/// official cloud images into an uncompressed disk path for QEMU / VirtualBox / VMware.
+pub async fn unpack_cloud_image_archive_if_needed(
+    archive_path: &Path,
+    work_dir: &Path,
+    os_id: &str,
+) -> Result<PathBuf, String> {
+    let fname = archive_path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    let kind = classify_cloud_archive(fname);
+    if kind == CloudArchiveKind::None {
+        return Ok(archive_path.to_path_buf());
+    }
+
+    let extract_dir = work_dir.join(format!("unpacked_{}", os_id));
+    if let Some(existing) = find_extracted_disk_image(&extract_dir) {
+        if existing.metadata().map(|m| m.len()).unwrap_or(0) > 1024 * 1024 {
+            return Ok(existing);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&extract_dir);
+    std::fs::create_dir_all(&extract_dir)
+        .map_err(|e| format!("Failed to create cloud unpack directory: {}", e))?;
+
+    match kind {
+        CloudArchiveKind::TarXz | CloudArchiveKind::TarBz2 | CloudArchiveKind::TarGz => {
+            let out = create_silent_cmd("tar")
+                .args(["-xf", &archive_path.to_string_lossy(), "-C", &extract_dir.to_string_lossy()])
+                .output()
+                .await
+                .map_err(|e| format!("Failed to execute tar to unpack {}: {}", fname, e))?;
+            if !out.status.success() {
+                return Err(format!(
+                    "Failed to unpack cloud archive {}: {}",
+                    fname,
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ));
+            }
+            find_extracted_disk_image(&extract_dir)
+                .ok_or_else(|| format!("Unpacked {} but no .qcow2/.raw/.img disk image was found inside.", fname))
+        }
+        CloudArchiveKind::XzSingle | CloudArchiveKind::Bz2Single => {
+            let stripped = fname
+                .trim_end_matches(".xz")
+                .trim_end_matches(".XZ")
+                .trim_end_matches(".bz2")
+                .trim_end_matches(".BZ2");
+            let out_file = extract_dir.join(stripped);
+
+            // 1. Try native xz / bzip2 CLI if present (Linux/macOS/MSYS)
+            let native_tool = if kind == CloudArchiveKind::XzSingle { "xz" } else { "bzip2" };
+            let native_res = create_silent_cmd(native_tool)
+                .args(["-dc", &archive_path.to_string_lossy()])
+                .output()
+                .await;
+            if let Ok(o) = native_res {
+                if o.status.success() && !o.stdout.is_empty() {
+                    tokio::fs::write(&out_file, &o.stdout)
+                        .await
+                        .map_err(|e| format!("Failed writing unpacked disk {}: {}", out_file.display(), e))?;
+                    return Ok(out_file);
+                }
+            }
+
+            // 2. Try 7-Zip (auto-install via winget on Windows if missing)
+            #[cfg(target_os = "windows")]
+            let seven_zip = ensure_7zip_on_windows().await;
+            #[cfg(not(target_os = "windows"))]
+            let seven_zip: Option<String> = Some("7z".into());
+
+            if let Some(sz_exe) = seven_zip {
+                let sz_out = create_silent_cmd(&sz_exe)
+                    .args(["e", "-y", &format!("-o{}", extract_dir.display()), &archive_path.to_string_lossy()])
+                    .output()
+                    .await
+                    .map_err(|e| format!("Failed executing 7z to unpack {}: {}", fname, e))?;
+                if sz_out.status.success() {
+                    if let Some(found) = find_extracted_disk_image(&extract_dir) {
+                        return Ok(found);
+                    }
+                }
+            }
+
+            Err(format!(
+                "Could not decompress {} automatically. Please install 7-Zip (winget install 7zip.7zip) or xz/bzip2 and retry.",
+                fname
+            ))
+        }
+        CloudArchiveKind::None => Ok(archive_path.to_path_buf()),
+    }
 }
 
 fn get_qemu_img_executable(qemu_exe: Option<&Path>) -> Option<PathBuf> {
@@ -1364,7 +1534,7 @@ pub async fn install_os(
         .split('?')
         .next()
         .and_then(|u| u.split('/').last())
-        .filter(|f| f.ends_with(".iso") || f.ends_with(".qcow2") || f.ends_with(".qcow") || f.ends_with(".img") || f.ends_with(".zip") || f.ends_with(".gz") || f.ends_with(".bz2"))
+        .filter(|f| f.ends_with(".iso") || f.ends_with(".qcow2") || f.ends_with(".qcow") || f.ends_with(".img") || f.ends_with(".zip") || f.ends_with(".gz") || f.ends_with(".bz2") || f.ends_with(".xz"))
     {
         fname.to_string()
     } else if is_cloud_image {
@@ -1981,6 +2151,17 @@ pub async fn install_os(
             "netboot" => "netboot.xyz Universal Cloud OS",
             _ => id.as_str(),
         };
+
+        // Automatically extract compressed official cloud images (.tar.xz / .qcow2.xz / .img.bz2) once for all VM engines
+        if is_cloud_image && (intent == "micro_vm" || intent == "vbox_vm" || intent == "vmware_vm") {
+            let unpacked = unpack_cloud_image_archive_if_needed(&iso_path, &temp_dir, &id).await?;
+            if unpacked != iso_path {
+                let _ = app.emit("command-output", Payload {
+                    message: format!("📦 Unpacked compressed cloud disk → {}\n", unpacked.display()),
+                });
+                iso_path = unpacked;
+            }
+        }
 
         if intent == "micro_vm" {
             let _ = app.emit("download-telemetry", DownloadTelemetry {
