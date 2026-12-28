@@ -46,7 +46,8 @@ export const OS_CATALOG: OSConfig[] = [
     editions: [
       { id: "desktop", name: "Desktop (GNOME GUI)", size: "5.8 GB", desc: "Recommended • Full Official Ubuntu Desktop Experience", isoUrl: "https://releases.ubuntu.com/24.04/", recommended: true },
       { id: "server", name: "Server Edition (CLI)", size: "2.6 GB", desc: "Headless High-Performance Server OS", isoUrl: "https://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso" },
-      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "580 MB", desc: "Pre-installed cloud-init qcow2 — auto-resizes & auto-logins with 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud VM • CLI)", size: "580 MB", desc: "Pre-installed cloud-init qcow2 — auto-resizes & auto-logins with 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" },
+      { id: "cloud_min", name: "⚡ 0-Click Ready OS (Ultra-Light Minimal • 233 MB)", size: "233 MB", desc: "Tiny official Ubuntu 24.04 Minimal cloudimg — fastest 0-Click boot in QEMU/VBox/VMware", isoUrl: "https://cloud-images.ubuntu.com/minimal/releases/noble/release/ubuntu-24.04-minimal-cloudimg-amd64.img" }
     ]
   },
   { 
@@ -270,7 +271,9 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://mirrors.ocf.berkeley.edu/parrot/iso/7.5/Parrot-security-7.5_amd64.iso",
     officialSite: "https://www.parrotsec.org/download/",
     editions: [
-      { id: "security", name: "Security Edition 7.5 (Pentest)", size: "7.2 GB", desc: "Full Pentest & Vulnerability Assessment Suite", isoUrl: "https://mirrors.ocf.berkeley.edu/parrot/iso/7.5/Parrot-security-7.5_amd64.iso", recommended: true }
+      { id: "security", name: "Security Edition 7.5 (Pentest)", size: "7.2 GB", desc: "Full Pentest & Vulnerability Assessment Suite", isoUrl: "https://mirrors.ocf.berkeley.edu/parrot/iso/7.5/Parrot-security-7.5_amd64.iso", recommended: true },
+      { id: "cloud_home", name: "⚡ 0-Click Ready OS (Parrot Home 7.5 • VM Disk)", size: "3.3 GB", desc: "Official Parrot Home 7.5 pre-built qcow2.xz (auto-unpacks, skips installer; uses cloud-init if enabled)", isoUrl: "https://deb.parrot.sh/parrot/iso/7.5/Parrot-home-7.5_amd64.qcow2.xz" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Parrot Security 7.5 • VM Disk)", size: "8.9 GB", desc: "Official Parrot Security 7.5 pre-built qcow2.xz (full pentest suite, auto-unpacks, skips installer)", isoUrl: "https://deb.parrot.sh/parrot/iso/7.5/Parrot-security-7.5_amd64.qcow2.xz" }
     ]
   },
   { 
@@ -610,7 +613,8 @@ export const OS_CATALOG: OSConfig[] = [
     isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-install-amd64-minimal/",
     editions: [
       { id: "minimal", name: "Gentoo Minimal CD (Latest)", size: "500 MB", desc: "Source-based meta-distribution minimal installer", isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-install-amd64-minimal/", recommended: true },
-      { id: "livegui", name: "Gentoo LiveGUI", size: "4.8 GB", desc: "Full Graphical Live Environment for Gentoo", isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-livegui-amd64/livegui-amd64-20240407T170428Z.iso" }
+      { id: "livegui", name: "Gentoo LiveGUI", size: "4.8 GB", desc: "Full Graphical Live Environment for Gentoo", isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-livegui-amd64/livegui-amd64-20240407T170428Z.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Cloud-Init VM • CLI)", size: "1.1 GB", desc: "Official Gentoo Catalyst cloud-init qcow2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-di-amd64-cloudinit/di-amd64-cloudinit-20261220T170102Z.qcow2" }
     ]
   },
   { 

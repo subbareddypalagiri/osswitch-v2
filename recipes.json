@@ -170,6 +170,23 @@
       "url": "https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_qemu_image.img.bz2",
       "size_mb": 559,
       "mode4_strategy": "flasher_initrd"
+    },
+    "parrot": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2.xz",
+      "url": "https://deb.parrot.sh/parrot/iso/7.5/Parrot-home-7.5_amd64.qcow2.xz",
+      "security_url": "https://deb.parrot.sh/parrot/iso/7.5/Parrot-security-7.5_amd64.qcow2.xz",
+      "size_mb": 3330,
+      "mode4_strategy": "vm_only"
+    },
+    "gentoo": {
+      "source": "official_upstream",
+      "r2_gb": 0,
+      "format": "qcow2",
+      "url": "https://distfiles.gentoo.org/releases/amd64/autobuilds/current-di-amd64-cloudinit/di-amd64-cloudinit-20261220T170102Z.qcow2",
+      "size_mb": 1152,
+      "mode4_strategy": "flasher_initrd"
     }
   },
   "factory_r2_slots": {
