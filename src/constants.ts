@@ -936,10 +936,10 @@ export const OS_CATALOG: OSConfig[] = [
     id: "fedora-kinoite", 
     name: "Fedora Kinoite 43", 
     category: "Linux", 
-    isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso", 
+    isoUrl: "https://dl.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso", 
     officialSite: "https://fedoraproject.org/kinoite/",
     editions: [
-      { id: "kinoite", name: "Fedora Kinoite 43 (KDE Immutable)", size: "3.0 GB", desc: "Atomic Desktop with KDE Plasma & Flatpak", isoUrl: "https://download.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso", recommended: true }
+      { id: "kinoite", name: "Fedora Kinoite 43 (KDE Immutable)", size: "3.6 GB", desc: "Atomic Desktop with KDE Plasma & Flatpak", isoUrl: "https://dl.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso", recommended: true }
     ]
   },
   { 
