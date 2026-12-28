@@ -276,7 +276,7 @@
   "netbsd": {
     "name": "NetBSD 10.2",
     "category": "Server",
-    "isoUrl": "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/images/NetBSD-10.2-amd64.iso",
+    "isoUrl": "https://ftp.fau.de/netbsd/NetBSD-10.2/images/NetBSD-10.2-amd64.iso",
     "officialSite": "https://www.netbsd.org/releases/"
   },
   "macos": {

@@ -577,10 +577,10 @@ export const OS_CATALOG: OSConfig[] = [
     id: "netbsd", 
     name: "NetBSD 10.2", 
     category: "Server", 
-    isoUrl: "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/images/NetBSD-10.2-amd64.iso",
+    isoUrl: "https://ftp.fau.de/netbsd/NetBSD-10.2/images/NetBSD-10.2-amd64.iso",
     officialSite: "https://www.netbsd.org/releases/",
     editions: [
-      { id: "install", name: "NetBSD 10.2 Full ISO", size: "640 MB", desc: "Highly Portable Clean Architecture Unix", isoUrl: "https://cdn.netbsd.org/pub/NetBSD/NetBSD-10.2/images/NetBSD-10.2-amd64.iso", recommended: true }
+      { id: "install", name: "NetBSD 10.2 Full ISO", size: "640 MB", desc: "Highly Portable Clean Architecture Unix", isoUrl: "https://ftp.fau.de/netbsd/NetBSD-10.2/images/NetBSD-10.2-amd64.iso", recommended: true }
     ]
   },
   { 
