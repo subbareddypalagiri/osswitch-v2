@@ -101,8 +101,9 @@ export const OS_CATALOG: OSConfig[] = [
     frugalInitrd: "/casper/initrd.gz", 
     frugalAppend: "boot=casper iso-scan/filename=__ISO_PATH__ noprompt noeject",
     editions: [
-      { id: "standard", name: "Intel / AMD Edition", size: "3.2 GB", desc: "For systems with Intel or AMD Graphics", isoUrl: "https://iso.pop-os.org/22.04/amd64/intel/36/pop-os_22.04_amd64_intel_36.iso", recommended: true },
-      { id: "nvidia", name: "NVIDIA Dedicated Edition", size: "3.5 GB", desc: "Pre-packaged with Proprietary NVIDIA Drivers", isoUrl: "https://iso.pop-os.org/22.04/amd64/nvidia/36/pop-os_22.04_amd64_nvidia_36.iso" }
+      { id: "standard", name: "Intel / AMD Edition", size: "3.2 GB", desc: "For systems with Intel or AMD Graphics", isoUrl: "https://iso.pop-os.org/22.04/amd64/intel/58/pop-os_22.04_amd64_intel_58.iso", recommended: true },
+      { id: "nvidia", name: "NVIDIA Dedicated Edition", size: "3.5 GB", desc: "Pre-packaged with Proprietary NVIDIA Drivers", isoUrl: "https://iso.pop-os.org/22.04/amd64/nvidia/36/pop-os_22.04_amd64_nvidia_36.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Pre-Installed Desktop • R2)", size: "2.4 GB", desc: "Pre-installed Pop!_OS 22.04 Desktop (.qcow2.tar.zst) hosted on OSwitch R2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/images/pop-os-22.04.qcow2.tar.zst" }
     ]
   },
   { 
@@ -149,7 +150,8 @@ export const OS_CATALOG: OSConfig[] = [
     editions: [
       { id: "cinnamon", name: "Cinnamon Edition", size: "2.9 GB", desc: "Flagship Modern Desktop (Recommended)", isoUrl: "https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-cinnamon-64bit.iso", recommended: true },
       { id: "mate", name: "MATE Edition", size: "2.8 GB", desc: "Classic Traditional Lightweight Desktop", isoUrl: "https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-mate-64bit.iso" },
-      { id: "xfce", name: "XFCE Edition", size: "2.7 GB", desc: "Ultra-Lightweight Resource Saver", isoUrl: "https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-xfce-64bit.iso" }
+      { id: "xfce", name: "XFCE Edition", size: "2.7 GB", desc: "Ultra-Lightweight Resource Saver", isoUrl: "https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-xfce-64bit.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Pre-Installed Cinnamon • R2)", size: "2.4 GB", desc: "Pre-installed Linux Mint 22 Cinnamon (.qcow2.tar.zst) hosted on OSwitch R2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/images/mint-22-cinnamon.qcow2.tar.zst" }
     ]
   },
   { 
@@ -355,7 +357,8 @@ export const OS_CATALOG: OSConfig[] = [
     officialSite: "https://zorin.com/os/download/",
     editions: [
       { id: "core", name: "Zorin OS 17.3 Core", size: "3.5 GB", desc: "Full Windows-like Desktop", isoUrl: "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Core-64-bit-r2.iso", recommended: true },
-      { id: "lite", name: "Zorin OS 17.3 Lite", size: "2.8 GB", desc: "For Lower Spec / Older Hardware", isoUrl: "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Lite-64-bit-r2.iso" }
+      { id: "lite", name: "Zorin OS 17.3 Lite", size: "2.8 GB", desc: "For Lower Spec / Older Hardware", isoUrl: "https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Lite-64-bit-r2.iso" },
+      { id: "cloud", name: "⚡ 0-Click Ready OS (Pre-Installed Desktop • R2)", size: "2.5 GB", desc: "Pre-installed Zorin OS 17.3 Core (.qcow2.tar.zst) hosted on OSwitch R2 — 0 installer clicks in QEMU/VBox/VMware", isoUrl: "https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/images/zorin-17.3-core.qcow2.tar.zst" }
     ]
   },
   { 

@@ -174,23 +174,31 @@
   },
   "factory_r2_slots": {
     "mint-22": {
-      "status": "building_qcow2_factory",
+      "status": "live_r2_verified",
       "workflow": ".github/workflows/image-factory.yml",
-      "estimated_gb": 2.6,
+      "size_mb": 2469.6,
       "r2_key": "images/mint-22-cinnamon.qcow2.tar.zst",
-      "note": "Pre-installed 0-Click .qcow2 built from official Linux Mint 22 ISO squashfs, dual UEFI+BIOS GRUB, cloud-init, real QEMU boot-proof, native bsdtar/zstd unpack."
+      "url": "https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/images/mint-22-cinnamon.qcow2.tar.zst",
+      "boot_proof": "OSWITCH_FACTORY_BOOT_OK",
+      "note": "Pre-installed 0-Click Linux Mint 22 Cinnamon (.qcow2.tar.zst), dual UEFI+BIOS GRUB, cloud-init verified in QEMU."
     },
     "pop-os-22.04": {
-      "status": "planned_factory",
+      "status": "live_r2_verified",
       "workflow": ".github/workflows/image-factory.yml",
-      "estimated_gb": 2.6,
-      "r2_key": "images/pop-os-22.04.qcow2.tar.zst"
+      "size_mb": 2494.2,
+      "r2_key": "images/pop-os-22.04.qcow2.tar.zst",
+      "url": "https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/images/pop-os-22.04.qcow2.tar.zst",
+      "boot_proof": "OSWITCH_FACTORY_BOOT_OK",
+      "note": "Pre-installed 0-Click Pop!_OS 22.04 Desktop (.qcow2.tar.zst), GRUB 2.06 compatible ext4, cloud-init verified in QEMU."
     },
     "zorin-17.3": {
-      "status": "planned_factory",
+      "status": "live_r2_verified",
       "workflow": ".github/workflows/image-factory.yml",
-      "estimated_gb": 3.3,
-      "r2_key": "images/zorin-17.3-core.qcow2.tar.zst"
+      "size_mb": 2514.1,
+      "r2_key": "images/zorin-17.3-core.qcow2.tar.zst",
+      "url": "https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/images/zorin-17.3-core.qcow2.tar.zst",
+      "boot_proof": "OSWITCH_FACTORY_BOOT_OK",
+      "note": "Pre-installed 0-Click Zorin OS 17.3 Core (.qcow2.tar.zst), GRUB 2.06 compatible ext4, cloud-init verified in QEMU."
     }
   }
 }
