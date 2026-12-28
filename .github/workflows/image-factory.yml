@@ -323,6 +323,8 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: "true"
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
         run: |
           set -euo pipefail
@@ -331,7 +333,7 @@ jobs:
             exit 0
           fi
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          EXISTING_BYTES=$(aws --endpoint-url "$ENDPOINT" s3 ls --recursive s3://oswitch-images/ | awk '{s+=$3} END {print s+0}')
+          EXISTING_BYTES=$(aws --region auto --endpoint-url "$ENDPOINT" s3 ls --recursive s3://oswitch-images/ | awk '{s+=$3} END {print s+0}')
           NEW_BYTES="${{ steps.pack.outputs.size_bytes }}"
           CAP_BYTES=$((9 * 1024 * 1024 * 1024))
           TOTAL_BYTES=$((EXISTING_BYTES + NEW_BYTES))
@@ -341,7 +343,7 @@ jobs:
             exit 1
           fi
           KEY_FILE="${{ steps.meta.outputs.key_file }}"
-          aws --endpoint-url "$ENDPOINT" s3 cp "/tmp/factory/${KEY_FILE}" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}"
-          aws --endpoint-url "$ENDPOINT" s3 cp "/tmp/factory/${KEY_FILE}.sha256" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}.sha256"
-          aws --endpoint-url "$ENDPOINT" s3 cp "/tmp/factory/manifest.json" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}.manifest.json"
+          aws --region auto --endpoint-url "$ENDPOINT" s3 cp --no-progress "/tmp/factory/${KEY_FILE}" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}"
+          aws --region auto --endpoint-url "$ENDPOINT" s3 cp --no-progress "/tmp/factory/${KEY_FILE}.sha256" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}.sha256"
+          aws --region auto --endpoint-url "$ENDPOINT" s3 cp --no-progress "/tmp/factory/manifest.json" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}.manifest.json"
           echo "Uploaded to R2 bucket oswitch-images: ${{ steps.meta.outputs.r2_key }}" >> "$GITHUB_STEP_SUMMARY"
