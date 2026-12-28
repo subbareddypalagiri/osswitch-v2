@@ -350,6 +350,7 @@ fn test_mode4_unattended_grub_bcd_and_cleanup_safety() {
         "kali", "Kali 2026.4", "kali.iso", 60, "subba", "kali-box", &plan, None, None, None
     ).unwrap();
     assert!(kali.contains("preseed/file=/cdrom/preseed.cfg"));
+    assert!(kali.contains("search --no-floppy --file --set=root /OSwitch/kali.iso"), "Finding #9: must fall back to file search when OSWITCHDATA isn't staged");
 
     let suse = engine::generate_baremetal_unattended_grub_cfg(
         "opensuse", "openSUSE Tumbleweed", "opensuse.iso", 60, "subba", "suse-box", &plan, None, None, None
@@ -392,4 +393,46 @@ fn test_arch_config_is_valid_json_and_never_forces_disk_wipe() {
     assert!(!cfg_str.contains("\"wipe\": true"));
     assert!(checklist.contains("iwctl"));
     assert!(checklist.contains("120 GB"));
+}
+
+#[test]
+fn test_mode4_netboot_specs_grub_and_wifi_vendor_classifier() {
+    let kali = engine::resolve_mode4_netboot_spec("kali").expect("kali netboot spec required");
+    assert!(kali.efi_url.contains("kali.download"));
+    assert!(kali.linux_url.contains("netboot/debian-installer/amd64/linux"));
+    assert!(kali.initrd_url.contains("netboot/debian-installer/amd64/initrd.gz"));
+    assert!(engine::resolve_mode4_netboot_spec("debian").is_some());
+    assert!(engine::resolve_mode4_netboot_spec("debian-13").is_some());
+    assert!(engine::resolve_mode4_netboot_spec("win11").is_none());
+
+    let cfg = engine::generate_baremetal_netboot_grub_cfg("Kali Linux 2026.4", true);
+    assert!(cfg.contains("search --no-floppy --file --set=root /EFI/OSwitch/initrd.gz"));
+    assert!(cfg.contains("preseed/file=/oswitch-preseed.cfg"));
+    assert!(cfg.contains("Safe Manual Netboot Fallback"));
+    assert!(cfg.contains("fwsetup"));
+
+    assert_eq!(engine::classify_wifi_vendor("Realtek RTL8822CE 802.11ac PCIe Adapter"), "Realtek");
+    assert_eq!(engine::classify_wifi_vendor("Intel(R) Wi-Fi 6 AX201"), "Intel");
+    assert_eq!(engine::classify_wifi_vendor("MediaTek Wi-Fi 6 MT7921"), "MediaTek");
+    assert_eq!(engine::classify_wifi_vendor(""), "Unknown");
+}
+
+#[test]
+fn test_kali_preseed_real_hw_hardening_and_newc_cpio() {
+    let pre = unattended::generate_preseed_cfg_for_os("kali", "raja", "secret123", "kali-hp");
+    assert!(pre.contains("mirror/http/hostname string kali.download"));
+    assert!(pre.contains("netcfg/link_wait_timeout string 10"));
+    assert!(pre.contains("firmware-realtek"));
+    assert!(pre.contains("firmware-iwlwifi"));
+    assert!(pre.contains("partman/confirm boolean false"), "must never silently wipe Windows C:");
+    assert!(pre.contains("passwd/username string raja"));
+    assert!(pre.contains("rfkill unblock all"));
+
+    let cpio = unattended::build_newc_cpio_archive("oswitch-preseed.cfg", pre.as_bytes());
+    assert!(cpio.starts_with(b"070701"));
+    assert_eq!(cpio.len() % 512, 0);
+    let as_str = String::from_utf8_lossy(&cpio);
+    assert!(as_str.contains("oswitch-preseed.cfg"));
+    assert!(as_str.contains("TRAILER!!!"));
+    assert!(as_str.contains("firmware-realtek"));
 }

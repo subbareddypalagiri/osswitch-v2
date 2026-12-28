@@ -420,7 +420,7 @@ export default function StepChooseOS({
                 <strong className="text-emerald-700 dark:text-emerald-400">{catalogStats.zeroClick} OSes</strong> support true <strong>0-Click Ready VM</strong> boot (Modes 1–3).{" "}
                 <strong className="text-blue-700 dark:text-blue-400">{catalogStats.setup} OSes</strong> auto-download &amp; launch directly (Live tools) or take <strong>2–3 setup clicks</strong>.{" "}
                 <strong className="text-amber-800 dark:text-amber-400">{catalogStats.lockedFuture} Locked OSes</strong> ({catalogStats.lockedVendor} vendor/EULA/hardware + {catalogStats.sfBlocked} SourceForge bot-blocked) are <strong>coming in future versions</strong> — today, click <em>Open Official Site</em> &amp; link your downloaded ISO via <em>Select Local ISO</em>.{" "}
-                <span>Mode 4 (No USB) dual-boot is verified on Cloud virtual GPT; physical spare-PC testing is still pending.</span>
+                <span>Mode 4 (No USB) <strong>~48–60 MB Netboot</strong> is real-hardware verified on HP Laptop 15-dy5xxx (Kali 2026.4 + Windows 11 dual-boot; Secure Boot OFF &amp; Manual partition confirmation required).</span>
               </p>
             </div>
 
@@ -585,25 +585,25 @@ export default function StepChooseOS({
                       )}
 
                       {isSelected && canSelect && (
-                        <div className="mt-3 pt-3 border-t border-[#ebe3d5] dark:border-white/10 flex flex-col gap-2.5" onClick={(e) => e.stopPropagation()}>
-                          <div>
+                        <div className="mt-3 pt-3 border-t border-[#ebe3d5] dark:border-white/10 flex flex-col gap-2.5 min-w-0 max-w-full" onClick={(e) => e.stopPropagation()}>
+                          <div className="min-w-0 max-w-full overflow-hidden">
                             <label className="text-[11px] text-stone-600 dark:text-slate-400 block mb-1 font-medium">Execution Method:</label>
                             <select 
-                              className="bg-[#fbf8f3] dark:bg-[#090b10] border border-[#dcd2c4] dark:border-white/15 rounded-lg px-3 py-1.5 text-stone-900 dark:text-white w-full text-xs font-medium focus:outline-none focus:border-amber-700 dark:focus:border-blue-500 transition-colors"
+                              className="bg-[#fbf8f3] dark:bg-[#090b10] border border-[#dcd2c4] dark:border-white/15 rounded-lg px-2.5 py-1.5 text-stone-900 dark:text-white w-full max-w-full truncate text-xs font-medium focus:outline-none focus:border-amber-700 dark:focus:border-blue-500 transition-colors"
                               value={intent}
                               onChange={(e) => handleIntentChange(os.id, e.target.value)}
                             >
-                              <option value="micro_vm">⭐ 1. OSwitch Micro-VM (QEMU Sandbox • Auto-installs QEMU if missing)</option>
-                              <option value="vbox_vm">2. Oracle VirtualBox VM (Traditional Hypervisor)</option>
-                              <option value="vmware_vm">3. VMware Workstation Pro VM (Traditional Hypervisor)</option>
-                              <option value="baremetal_grub">4. Native Bare-Metal (Live ISO Loopback Dual-Boot • No USB)</option>
-                              <option value="usb_live">5. Live USB Portable (Raw DD Flash • Guided Boot)</option>
-                              <option value="usb_installer">6. USB Dual-Boot Installer (Ventoy + Staged Auto-Answers)</option>
+                              <option value="micro_vm">⭐ 1. Micro-VM (QEMU Sandbox)</option>
+                              <option value="vbox_vm">2. VirtualBox VM</option>
+                              <option value="vmware_vm">3. VMware Workstation VM</option>
+                              <option value="baremetal_grub">4. Bare-Metal Dual-Boot (No USB)</option>
+                              <option value="usb_live">5. Live USB (Raw DD Flash)</option>
+                              <option value="usb_installer">6. USB Dual-Boot (Ventoy)</option>
                             </select>
                           </div>
 
                           {editions && editions.length > 1 && (
-                            <div>
+                            <div className="min-w-0 max-w-full overflow-hidden">
                               <div className="flex justify-between items-center mb-1">
                                 <label className="text-[11px] text-stone-600 dark:text-slate-400 font-medium">Edition / Flavor:</label>
                                 {activeEdition && (

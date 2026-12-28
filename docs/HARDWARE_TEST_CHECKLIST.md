@@ -5,7 +5,7 @@
 ## Prerequisites
 - Spare x86_64 UEFI laptop (with Intel VT-x / AMD-V enabled in BIOS)
 - Empty 16+ GB USB 3.x flash drive (will be erased in Mode 5)
-- Latest GitHub Release installer: `OSwitch_1.0.7_x64-setup.exe` (or `.msi`) from the `v1.0.7` Release workflow (`Artifacts → oswitch-windows-installers`)
+- Latest GitHub Release installer: `OSwitch_1.0.8_x64-setup.exe` (or `.msi`) from the `v1.0.8` Release workflow (`Artifacts → oswitch-windows-installers`) — **tip:** if Windows Smart App Control blocks `.exe`, try `.msi` first.
 - Charger plugged in (AC power connected)
 
 ## 1. Mode 1 — QEMU Micro-VM (Zero-Click `.qcow2`)

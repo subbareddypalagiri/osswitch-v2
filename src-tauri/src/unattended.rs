@@ -422,34 +422,94 @@ fn sanitize_iso9660_level1(name: &str) -> String {
 
 /// Generates a safe Debian / Kali / Devuan / Parrot d-i preseed configuration.
 /// Does NOT force automatic whole-disk overwrite so dual-boot users confirm target free space safely.
-pub fn generate_preseed_cfg(username: &str, password: &str, hostname: &str) -> String {
+/// Includes real-hardware fixes discovered on HP 15-dy5xxx:
+/// - Fast CDN mirror (`kali.download`) for Kali
+/// - 10s DHCP link timeout (helps USB tethering / mobile hotspots)
+/// - Non-free Wi-Fi firmware (`firmware-realtek`, `firmware-iwlwifi`) + `rfkill unblock all`
+pub fn generate_preseed_cfg_for_os(os_id: &str, username: &str, password: &str, hostname: &str) -> String {
     let user = if username.trim().is_empty() { "oswitch" } else { username.trim() };
     let pass = if password.trim().is_empty() { "oswitch123" } else { password.trim() };
     let host = if hostname.trim().is_empty() { "oswitch-node" } else { hostname.trim() };
+    let lower_os = os_id.to_ascii_lowercase();
+    let mirror_block = if lower_os.contains("kali") {
+        "d-i mirror/country string manual\n\
+d-i mirror/http/hostname string kali.download\n\
+d-i mirror/http/directory string /kali\n\
+d-i mirror/http/proxy string\n"
+    } else if lower_os.contains("debian") {
+        "d-i mirror/country string manual\n\
+d-i mirror/http/hostname string deb.debian.org\n\
+d-i mirror/http/directory string /debian\n\
+d-i mirror/http/proxy string\n"
+    } else {
+        ""
+    };
     format!(
-r#"# OSwitch Universal Debian/Kali/Devuan Preseed (Safe Dual-Boot)
+r#"# OSwitch Universal Debian/Kali/Devuan Preseed (Safe Dual-Boot • Real-HW Hardened)
 d-i debian-installer/locale string en_US.UTF-8
 d-i keyboard-configuration/xkb-keymap select us
 d-i netcfg/choose_interface select auto
+d-i netcfg/link_wait_timeout string 10
 d-i netcfg/get_hostname string {host}
-d-i netcfg/get_domain string local
-d-i passwd/root-login boolean false
+d-i netcfg/get_domain string
+{mirror_block}d-i passwd/root-login boolean false
 d-i passwd/user-fullname string {user}
 d-i passwd/username string {user}
 d-i passwd/user-password password {pass}
 d-i passwd/user-password-again password {pass}
 d-i clock-setup/utc boolean true
 d-i time/zone string UTC
-# Safety: let user confirm target free space rather than wiping Disk 0
+# Auto-install common laptop Wi-Fi firmware so wireless works on 1st boot
+d-i pkgsel/include string firmware-linux-nonfree firmware-realtek firmware-iwlwifi network-manager
+# Safety: let user confirm target free space rather than silently wiping Windows C:
 d-i partman-auto/method string regular
 d-i partman/confirm boolean false
 d-i grub-installer/only_debian boolean true
+d-i preseed/late_command string in-target systemctl enable NetworkManager || true; in-target rfkill unblock all || true
 d-i finish-install/reboot_in_progress note
 "#,
         user = user,
         pass = pass,
-        host = host
+        host = host,
+        mirror_block = mirror_block
     )
+}
+
+pub fn generate_preseed_cfg(username: &str, password: &str, hostname: &str) -> String {
+    generate_preseed_cfg_for_os("debian", username, password, hostname)
+}
+
+/// Builds a pure-Rust SVR4 `newc` (`070701`) CPIO archive containing a single file at root level.
+/// Used to inject `oswitch-preseed.cfg` directly into `netboot` `initrd.gz` without external tools.
+pub fn build_newc_cpio_archive(filename: &str, data: &[u8]) -> Vec<u8> {
+    let clean_name = filename.trim_start_matches('/').trim_start_matches("./");
+    let mut out = Vec::with_capacity(256 + data.len());
+
+    let push_entry = |buf: &mut Vec<u8>, name: &str, content: &[u8], ino: u32, mode: u32| {
+        let namesize = name.len() + 1;
+        let header = format!(
+            "070701{:08x}{:08x}00000000000000000000000100000000{:08x}00000000000000000000000000000000{:08x}00000000",
+            ino, mode, content.len(), namesize
+        );
+        debug_assert_eq!(header.len(), 110);
+        buf.extend_from_slice(header.as_bytes());
+        buf.extend_from_slice(name.as_bytes());
+        buf.push(0);
+        while buf.len() % 4 != 0 {
+            buf.push(0);
+        }
+        buf.extend_from_slice(content);
+        while buf.len() % 4 != 0 {
+            buf.push(0);
+        }
+    };
+
+    push_entry(&mut out, clean_name, data, 1, 0o100644);
+    push_entry(&mut out, "TRAILER!!!", &[], 0, 0);
+    while out.len() % 512 != 0 {
+        out.push(0);
+    }
+    out
 }
 
 /// Generates an openSUSE Tumbleweed / Leap AutoYaST profile (staged as `autoinst.xml`).
@@ -744,7 +804,7 @@ pub fn stage_unattended_media(
     std::fs::write(&ks_path, &ks).map_err(|e| format!("Failed writing ks.cfg: {}", e))?;
     let _ = std::fs::copy(&ks_path, target_dir.join("ks.cfg"));
 
-    let preseed = generate_preseed_cfg(username, password, hostname);
+    let preseed = generate_preseed_cfg_for_os(os_id, username, password, hostname);
     let preseed_path = out_dir.join("preseed.cfg");
     std::fs::write(&preseed_path, &preseed).map_err(|e| format!("Failed writing preseed.cfg: {}", e))?;
     let _ = std::fs::copy(&preseed_path, target_dir.join("preseed.cfg"));

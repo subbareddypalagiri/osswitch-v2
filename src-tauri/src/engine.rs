@@ -204,6 +204,10 @@ pub struct PreflightSafetyResult {
     pub max_shrinkable_gb: f64,
     pub requested_space_gb: f64,
     pub esp_free_mb: f64,
+    pub wifi_adapter: String,
+    pub wifi_vendor: String,
+    pub largest_free_drive: String,
+    pub largest_free_gb: f64,
     pub messages: Vec<String>,
 }
 
@@ -1329,25 +1333,40 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
         }
         $res['MaxShrinkGb'] = $maxShrinkGb
         
-        // 4. Secure Boot status check (Mode 4 requires Secure Boot OFF for custom GRUB/EFI loaders)
+        # 4. Secure Boot status check (Mode 4 requires Secure Boot OFF for custom GRUB/EFI loaders)
         $sbOn = $false
         try {
             if ((Confirm-SecureBootUEFI -ErrorAction Stop) -eq $true) { $sbOn = $true }
         } catch { $sbOn = $false }
         $res['SecureBootOn'] = $sbOn
 
-        # 5. ESP Space
-        mountvol S: /S 2>$null
+        # 5. ESP Space (use first free letter so S: collisions never happen)
+        $espLetter = $null
+        foreach ($cand in @('Z','Y','X','W','V','U','T','S','R','Q')) {
+            if (-not (Test-Path "$($cand):\")) { $espLetter = $cand; break }
+        }
         $espFreeMb = 100
-        if (Test-Path 'S:\') {
-            $espVol = Get-PSDrive S -ErrorAction SilentlyContinue
-            if ($espVol) {
-                $espFreeMb = [math]::Round($espVol.Free / 1MB, 2)
+        if ($espLetter) {
+            mountvol "$($espLetter):" /S 2>$null
+            if (Test-Path "$($espLetter):\") {
+                $espVol = Get-PSDrive $espLetter -ErrorAction SilentlyContinue
+                if ($espVol) {
+                    $espFreeMb = [math]::Round($espVol.Free / 1MB, 2)
+                }
+                mountvol "$($espLetter):" /D 2>$null
             }
-            mountvol S: /D 2>$null
         }
         $res['EspFreeMb'] = $espFreeMb
-        
+
+        # 6. Host Wi-Fi adapter detection (warns Realtek/HP users about non-free firmware & USB tethering)
+        $wifi = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceDescription -match 'Wi-?Fi|Wireless|802\.11|WLAN' -or $_.Name -match 'Wi-?Fi|WLAN' } | Select-Object -First 1
+        $res['WifiAdapter'] = if ($wifi) { "$($wifi.InterfaceDescription)" } else { "" }
+
+        # 7. Largest free fixed volume (for split-drive laptops where C: is tight)
+        $bestVol = Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveType -eq 'Fixed' -and $_.DriveLetter } | Sort-Object SizeRemaining -Descending | Select-Object -First 1
+        $res['LargestFreeDrive'] = if ($bestVol) { "$($bestVol.DriveLetter):" } else { "C:" }
+        $res['LargestFreeGb'] = if ($bestVol) { [math]::Round($bestVol.SizeRemaining / 1GB, 2) } else { $freeGb }
+
         $res | ConvertTo-Json -Compress
         "#;
         
@@ -1362,6 +1381,9 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
         let mut max_shrinkable_gb = 0.0;
         let mut esp_free_mb = 100.0;
         let mut secure_boot_on = false;
+        let mut wifi_adapter = String::new();
+        let mut largest_free_drive = "C:".to_string();
+        let mut largest_free_gb = 0.0;
         
         if let Ok(v) = serde_json::from_str::<serde_json::Value>(&stdout) {
             ac_power_ok = v["AcPowerOk"].as_bool().unwrap_or(true);
@@ -1370,7 +1392,11 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
             max_shrinkable_gb = v["MaxShrinkGb"].as_f64().unwrap_or(0.0);
             esp_free_mb = v["EspFreeMb"].as_f64().unwrap_or(100.0);
             secure_boot_on = v["SecureBootOn"].as_bool().unwrap_or(false);
+            wifi_adapter = v["WifiAdapter"].as_str().unwrap_or("").to_string();
+            largest_free_drive = v["LargestFreeDrive"].as_str().unwrap_or("C:").to_string();
+            largest_free_gb = v["LargestFreeGb"].as_f64().unwrap_or(c_drive_free_gb);
         }
+        let wifi_vendor = classify_wifi_vendor(&wifi_adapter).to_string();
         
         let req = os_space_gb as f64;
         if secure_boot_on {
@@ -1380,18 +1406,22 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
         if !ac_power_ok {
             messages.push("⚠️ Running on low battery. Please connect AC adapter for partition safety.".into());
         }
-        if c_drive_free_gb < req + 15.0 {
-            can_proceed = false;
-            messages.push(format!("❌ Insufficient space on C:. Requires {:.1} GB (requested {} GB + 15 GB safety buffer). Available: {:.1} GB", req + 15.0, os_space_gb, c_drive_free_gb));
+        if c_drive_free_gb < 10.0 && largest_free_gb >= 10.0 && largest_free_drive != "C:" {
+            messages.push(format!("ℹ️ C: is low ({:.1} GB free), while {} has {:.1} GB free. Netboot Mode 4 uses only ~60 MB on EFI, or pick a local ISO on {}.", c_drive_free_gb, largest_free_drive, largest_free_gb, largest_free_drive));
+        } else if c_drive_free_gb < req + 15.0 {
+            messages.push(format!("ℹ️ Free space on C: is {:.1} GB (target slider {} GB). For Kali/Debian Netboot Mode 4 (~60 MB in EFI), free space is already OK — just pick an empty target partition (e.g. {}) during setup.", c_drive_free_gb, os_space_gb, largest_free_drive));
         }
         if bitlocker_active {
-            messages.push("🛡️ BitLocker is active. OSwitch will apply auto 1-reboot safety pause so no key is prompted.".into());
+            messages.push("🛡️ BitLocker is active. OSwitch will auto-pause 1 reboot (or click 'BitLocker' below to back up your recovery key & turn it off).".into());
         }
-        if esp_free_mb < 5.0 {
-            messages.push("⚠️ EFI partition free space is low (< 5 MB). OSwitch will deploy micro-shim bootloader.".into());
+        if esp_free_mb < 65.0 {
+            messages.push(format!("⚠️ EFI partition free space is {:.0} MB (< 65 MB). Netboot Mode 4 needs ~60 MB in EFI.", esp_free_mb));
+        }
+        if wifi_vendor == "Realtek" {
+            messages.push("📶 Realtek Wi-Fi detected (common on HP): keep phone USB tethering handy during netboot install; OSwitch auto-queues firmware-realtek for 1st boot.".into());
         }
         if messages.is_empty() {
-            messages.push("✅ All 7 Pre-Flight Safety Checks Passed. Safe to allocate and dual-boot.".into());
+            messages.push("✅ All Pre-Flight Safety Checks Passed. Safe to proceed with Mode 4.".into());
         }
         
         Ok(PreflightSafetyResult {
@@ -1402,6 +1432,10 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
             max_shrinkable_gb,
             requested_space_gb: req,
             esp_free_mb,
+            wifi_adapter,
+            wifi_vendor,
+            largest_free_drive,
+            largest_free_gb,
             messages,
         })
     }
@@ -1414,7 +1448,11 @@ pub async fn run_preflight_safety_check(os_space_gb: u32) -> Result<PreflightSaf
             c_drive_free_gb: 100.0,
             max_shrinkable_gb: 80.0,
             requested_space_gb: os_space_gb as f64,
-            esp_free_mb: 80.0,
+            esp_free_mb: 177.0,
+            wifi_adapter: String::new(),
+            wifi_vendor: "Unknown".into(),
+            largest_free_drive: "/".into(),
+            largest_free_gb: 100.0,
             messages: vec!["Linux Host: Pre-flight safety verified.".into()],
         })
     }
@@ -1554,6 +1592,230 @@ pub async fn install_os(
                     return Err(format!(
                         "CRITICAL: Secure Boot is ENABLED on {}. Mode 4 cannot boot unsigned/loopback EFI loaders while Secure Boot is ON. Open BIOS ({}) → {} and turn it OFF first.",
                         bios.vendor, bios.bios_setup_key, bios.secure_boot_path
+                    ));
+                }
+            }
+        }
+
+        // 🚀 Real-Hardware Verified Fast-Path (HP 15-dy5xxx): Official 48–60 MB Netboot directly inside EFI FAT32
+        // Skips 4.6 GB ISO download, NTFS/exFAT kernel FS gaps, FAT32 4 GB cap, and hd-media version skew!
+        if iso_url.starts_with("http") {
+            if let Some(nb) = resolve_mode4_netboot_spec(&id) {
+                let user = username.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("oswitch");
+                let pass = password.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or("oswitch123");
+                let host = hostname.as_deref().filter(|s| !s.trim().is_empty()).unwrap_or(nb.default_hostname);
+                let work_dir = get_oswitch_dir();
+                let _ = tokio::fs::create_dir_all(&work_dir).await;
+
+                let _ = app.emit("install-progress", InstallProgress {
+                    i: 1,
+                    text: format!("Stage 1/3: Downloading official {} Netboot (~{} MB)...", nb.display_name, nb.approx_mb),
+                    total: 3,
+                    done: false,
+                });
+                let _ = app.emit("command-output", Payload {
+                    message: format!("🚀 Mode 4 Netboot Fast-Path for {} (~{} MB direct into EFI FAT32 — zero USB, zero 4.6 GB ISO needed!)\n", nb.display_name, nb.approx_mb),
+                });
+
+                let client = reqwest::Client::builder()
+                    .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0.8")
+                    .redirect(reqwest::redirect::Policy::limited(10))
+                    .connect_timeout(std::time::Duration::from_secs(30))
+                    .read_timeout(std::time::Duration::from_secs(300))
+                    .build()
+                    .map_err(|e| format!("HTTP client error: {}", e))?;
+
+                let efi_local = work_dir.join(format!("nb_{}_bootx64.efi", id));
+                let linux_local = work_dir.join(format!("nb_{}_vmlinuz", id));
+                let initrd_local = work_dir.join(format!("nb_{}_initrd.gz", id));
+
+                for (label, url, dest, min_len) in [
+                    ("bootnetx64.efi", nb.efi_url, &efi_local, 50_000usize),
+                    ("vmlinuz", nb.linux_url, &linux_local, 1_000_000usize),
+                    ("initrd.gz", nb.initrd_url, &initrd_local, 5_000_000usize),
+                ] {
+                    let resp = client.get(url).send().await
+                        .map_err(|e| format!("Failed downloading {} ({}): {}", label, url, e))?;
+                    if !resp.status().is_success() {
+                        return Err(format!("Official mirror returned HTTP {} for {} ({})", resp.status(), label, url));
+                    }
+                    let bytes = resp.bytes().await
+                        .map_err(|e| format!("Failed reading {} stream: {}", label, e))?;
+                    if bytes.len() < min_len {
+                        return Err(format!("Downloaded {} looks truncated ({} bytes < {}).", label, bytes.len(), min_len));
+                    }
+                    tokio::fs::write(dest, &bytes).await
+                        .map_err(|e| format!("Failed saving {}: {}", dest.display(), e))?;
+                    let _ = app.emit("command-output", Payload {
+                        message: format!("✅ Downloaded {} ({:.1} MB)\n", label, bytes.len() as f64 / (1024.0 * 1024.0)),
+                    });
+                }
+
+                // Stage pure-Rust preseed.cfg CPIO overlay (`oswitch-preseed.cfg`) so Step 4 user/pass/hostname & Wi-Fi firmware auto-fill
+                let _ = app.emit("install-progress", InstallProgress {
+                    i: 2,
+                    text: "Stage 2/3: Injecting OSwitch preseed overlay & Wi-Fi firmware hints...".into(),
+                    total: 3,
+                    done: false,
+                });
+                let preseed_txt = crate::unattended::generate_preseed_cfg_for_os(&id, user, pass, host);
+                let _ = tokio::fs::write(work_dir.join("oswitch-preseed.cfg"), &preseed_txt).await;
+                let cpio_bytes = crate::unattended::build_newc_cpio_archive("oswitch-preseed.cfg", preseed_txt.as_bytes());
+                let cpio_raw_path = work_dir.join("oswitch-preseed.cpio");
+                let cpio_gz_path = work_dir.join("oswitch-preseed.cpio.gz");
+                let _ = tokio::fs::write(&cpio_raw_path, &cpio_bytes).await;
+
+                let mut preseed_injected = false;
+                if cfg!(target_os = "windows") {
+                    let gz_ps = format!(
+                        "$in=[IO.File]::OpenRead('{src}');$out=[IO.File]::Create('{dst}');$gz=New-Object IO.Compression.GZipStream($out,[IO.Compression.CompressionMode]::Compress);$in.CopyTo($gz);$gz.Close();$out.Close();$in.Close()",
+                        src = escape_ps_single(&cpio_raw_path.to_string_lossy()),
+                        dst = escape_ps_single(&cpio_gz_path.to_string_lossy()),
+                    );
+                    if let Ok(o) = create_silent_powershell()
+                        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &gz_ps])
+                        .output()
+                        .await
+                    {
+                        preseed_injected = o.status.success() && cpio_gz_path.exists();
+                    }
+                } else if let Ok(o) = create_silent_cmd("gzip")
+                    .args(["-c", &cpio_raw_path.to_string_lossy()])
+                    .output()
+                    .await
+                {
+                    if o.status.success() && !o.stdout.is_empty() {
+                        preseed_injected = tokio::fs::write(&cpio_gz_path, &o.stdout).await.is_ok();
+                    }
+                }
+
+                let initrd_final = work_dir.join(format!("nb_{}_initrd_final.gz", id));
+                if preseed_injected {
+                    let mut combined = tokio::fs::read(&initrd_local).await
+                        .map_err(|e| format!("Failed reading initrd.gz: {}", e))?;
+                    let tail = tokio::fs::read(&cpio_gz_path).await
+                        .map_err(|e| format!("Failed reading preseed overlay: {}", e))?;
+                    combined.extend_from_slice(&tail);
+                    tokio::fs::write(&initrd_final, &combined).await
+                        .map_err(|e| format!("Failed writing combined initrd.gz: {}", e))?;
+                    let _ = app.emit("command-output", Payload {
+                        message: "🧩 Embedded oswitch-preseed.cfg (user/pass/hostname + kali.download + firmware-realtek/iwlwifi + safe manual partition).\n".into(),
+                    });
+                } else {
+                    let _ = tokio::fs::copy(&initrd_local, &initrd_final).await;
+                }
+
+                let grub_cfg_raw = generate_baremetal_netboot_grub_cfg(nb.display_name, preseed_injected);
+
+                if cfg!(target_os = "windows") {
+                    // BitLocker Auto-Pause Guard
+                    let bl_script = r#"
+$bl = Get-BitLockerVolume -MountPoint C: -ErrorAction SilentlyContinue
+if ($bl -and $bl.ProtectionStatus -eq 'On') {
+    Suspend-BitLocker -MountPoint C: -RebootCount 1 -ErrorAction Stop | Out-Null
+    Write-Output 'SUSPENDED'
+} else { Write-Output 'NOT_ACTIVE' }
+"#;
+                    let bl_out = create_silent_powershell()
+                        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", bl_script])
+                        .output()
+                        .await
+                        .map_err(|e| format!("Failed to check BitLocker status: {}", e))?;
+                    if !bl_out.status.success() {
+                        return Err(format!(
+                            "Mode 4 stopped safely: BitLocker is active on C: and auto-suspend failed: {}",
+                            String::from_utf8_lossy(&bl_out.stderr).trim()
+                        ));
+                    }
+
+                    // Mandatory BCD Backup
+                    let _ = std::fs::create_dir_all("C:\\OSwitch_BCD_Backup");
+                    let bcd_backup_path = std::path::Path::new("C:\\OSwitch_BCD_Backup\\bcd_backup");
+                    let bcd_bak_out = create_silent_cmd("bcdedit")
+                        .args(["/export", "C:\\OSwitch_BCD_Backup\\bcd_backup"])
+                        .output()
+                        .await
+                        .map_err(|e| format!("Failed to execute bcdedit /export: {}", e))?;
+                    let backup_len = std::fs::metadata(bcd_backup_path).map(|m| m.len()).unwrap_or(0);
+                    if !bcd_bak_out.status.success() || backup_len == 0 {
+                        return Err(format!(
+                            "Mode 4 stopped safely: BCD backup could not be verified at C:\\OSwitch_BCD_Backup\\bcd_backup ({}). Run OSwitch as Administrator.",
+                            String::from_utf8_lossy(&bcd_bak_out.stderr).trim()
+                        ));
+                    }
+                    let _ = create_silent_cmd("powercfg").args(["/h", "off"]).output().await;
+
+                    let _ = app.emit("install-progress", InstallProgress {
+                        i: 3,
+                        text: "Stage 3/3: Staging EFI netboot files & 1-time bootsequence...".into(),
+                        total: 3,
+                        done: false,
+                    });
+
+                    let safe_grub_b64 = base64_encode(grub_cfg_raw.as_bytes());
+                    let bcd_ps = build_mode4_bcd_script(&format!("OSwitch - {} (No-USB Netboot)", nb.display_name));
+                    let ps_script = format!(
+                        "$efiSrc = '{efi_src}';\n\
+                        $linSrc = '{lin_src}';\n\
+                        $iniSrc = '{ini_src}';\n\
+                        $grubCfg = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{safe_grub_b64}'));\n\
+                        $espLetter = $null;\n\
+                        foreach ($cand in @('Z','Y','X','W','V','U','T','S','R','Q','P','O','N','M')) {{\n\
+                            if (-not (Test-Path \"$($cand):\\\")) {{ $espLetter = $cand; break; }}\n\
+                        }}\n\
+                        if (-not $espLetter) {{ Write-Error 'No free drive letter to mount EFI System Partition.'; exit 1; }}\n\
+                        $espDrive = \"$($espLetter):\\\";\n\
+                        mountvol \"$($espLetter):\" /S 2>$null;\n\
+                        if (-not (Test-Path $espDrive)) {{ Write-Error 'Failed to mount EFI System Partition. Run OSwitch as Administrator.'; exit 1; }}\n\
+                        $espFreeMb = [math]::Round((Get-PSDrive $espLetter).Free / 1MB, 1);\n\
+                        if ($espFreeMb -lt 65) {{ mountvol \"$($espLetter):\" /D 2>$null; Write-Error \"Insufficient EFI free space ($espFreeMb MB < 65 MB).\"; exit 1; }}\n\
+                        $oswitchEfiDir = \"$($espDrive)EFI\\OSwitch\";\n\
+                        $bootGrubDir = \"$($espDrive)boot\\grub\";\n\
+                        New-Item -ItemType Directory -Force -Path $oswitchEfiDir | Out-Null;\n\
+                        New-Item -ItemType Directory -Force -Path $bootGrubDir | Out-Null;\n\
+                        foreach ($f in @('bootx64.efi','vmlinuz','initrd.gz','grub.cfg')) {{\n\
+                            $p = \"$oswitchEfiDir\\$f\"; if (Test-Path $p) {{ attrib -r \"$p\" 2>$null | Out-Null; }}\n\
+                        }}\n\
+                        if (Test-Path \"$bootGrubDir\\grub.cfg\") {{ attrib -r \"$bootGrubDir\\grub.cfg\" 2>$null | Out-Null; }}\n\
+                        Copy-Item -Path $efiSrc -Destination \"$oswitchEfiDir\\bootx64.efi\" -Force -ErrorAction Stop;\n\
+                        Copy-Item -Path $linSrc -Destination \"$oswitchEfiDir\\vmlinuz\" -Force -ErrorAction Stop;\n\
+                        Copy-Item -Path $iniSrc -Destination \"$oswitchEfiDir\\initrd.gz\" -Force -ErrorAction Stop;\n\
+                        Set-Content -Path \"$oswitchEfiDir\\grub.cfg\" -Value $grubCfg -Encoding ascii -Force;\n\
+                        Set-Content -Path \"$bootGrubDir\\grub.cfg\" -Value $grubCfg -Encoding ascii -Force;\n\
+                        mountvol \"$($espLetter):\" /D 2>$null;\n\
+                        {bcd_ps}\n\
+                        Write-Output \"MODE4_NETBOOT_STAGED esp_free_mb=$espFreeMb\";",
+                        efi_src = escape_ps_single(&efi_local.to_string_lossy()),
+                        lin_src = escape_ps_single(&linux_local.to_string_lossy()),
+                        ini_src = escape_ps_single(&initrd_final.to_string_lossy()),
+                        safe_grub_b64 = safe_grub_b64,
+                        bcd_ps = bcd_ps,
+                    );
+                    let ps_out = create_silent_powershell()
+                        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_script])
+                        .output()
+                        .await
+                        .map_err(|e| format!("Failed invoking PowerShell for Mode 4 netboot: {}", e))?;
+                    if !ps_out.status.success() {
+                        return Err(format!(
+                            "Mode 4 netboot EFI staging failed: {} {}",
+                            String::from_utf8_lossy(&ps_out.stderr).trim(),
+                            String::from_utf8_lossy(&ps_out.stdout).trim()
+                        ));
+                    }
+                    let _ = app.emit("command-output", Payload {
+                        message: format!("🎉 {} Netboot staged cleanly in EFI\\OSwitch (1-time bootsequence armed, BCD backed up)!\n", nb.display_name),
+                    });
+                    let _ = app.emit("install-progress", InstallProgress { i: 3, text: "".into(), total: 3, done: true });
+                    return Ok(format!(
+                        "Mode 4 Netboot Ready: {} (~{} MB) staged in EFI\\OSwitch with 1-time bootsequence and BCD backup at C:\\OSwitch_BCD_Backup. Restart now (keep phone USB tethering or Ethernet handy on Realtek Wi-Fi laptops).",
+                        nb.display_name, nb.approx_mb
+                    ));
+                } else {
+                    let _ = app.emit("install-progress", InstallProgress { i: 3, text: "".into(), total: 3, done: true });
+                    return Ok(format!(
+                        "Mode 4 Netboot staged at {} (Linux/non-Windows host skips Windows EFI/BCD mutation).",
+                        work_dir.display()
                     ));
                 }
             }
@@ -3258,9 +3520,11 @@ if ($bl -and $bl.ProtectionStatus -eq 'On') {
                 if (Test-Path $espDrive) {{\n\
                     $oswitchEfiDir = \"$($espDrive)EFI\\OSwitch\";\n\
                     New-Item -ItemType Directory -Force -Path $oswitchEfiDir | Out-Null;\n\
+                    foreach ($f in @('bootx64.efi','grubx64.efi','mmx64.efi','grub.cfg','vmlinuz','initrd.gz')) {{ $p = \"$oswitchEfiDir\\$f\"; if (Test-Path $p) {{ attrib -r \"$p\" 2>$null | Out-Null; }} }}\n\
                     Set-Content -Path \"$oswitchEfiDir\\grub.cfg\" -Value $grubCfg -Encoding ascii -Force;\n\
                     $bootGrubDir = \"$($espDrive)boot\\grub\";\n\
                     New-Item -ItemType Directory -Force -Path $bootGrubDir | Out-Null;\n\
+                    if (Test-Path \"$bootGrubDir\\grub.cfg\") {{ attrib -r \"$bootGrubDir\\grub.cfg\" 2>$null | Out-Null; }}\n\
                     Set-Content -Path \"$bootGrubDir\\grub.cfg\" -Value $grubCfg -Encoding ascii -Force;\n\
                     $extractedEfi = $false;\n\
                     try {{\n\
@@ -4485,7 +4749,11 @@ pub fn generate_baremetal_unattended_grub_cfg(
     {
         format!(
             "menuentry \"OSwitch - {name} (Permanent Unattended Install • Kickstart)\" {{\n\
-    search --no-floppy --label --set=root {data_lbl}\n\
+    if search --no-floppy --label --set=root {data_lbl}; then\n\
+        true\n\
+    else\n\
+        search --no-floppy --file --set=root {iso_rel}\n\
+    fi\n\
     loopback loop {iso_rel}\n\
     linux (loop)/images/pxeboot/vmlinuz inst.stage2=hd:LABEL={data_lbl}:{iso_rel} inst.ks=hd:LABEL={boot_lbl}:/ks.cfg quiet hostname={host}\n\
     initrd (loop)/images/pxeboot/initrd.img\n\
@@ -4499,7 +4767,11 @@ pub fn generate_baremetal_unattended_grub_cfg(
     } else if lower_id.contains("ubuntu") {
         format!(
             "menuentry \"OSwitch - {name} (Permanent Unattended Install • Autoinstall)\" {{\n\
-    search --no-floppy --label --set=root {data_lbl}\n\
+    if search --no-floppy --label --set=root {data_lbl}; then\n\
+        true\n\
+    else\n\
+        search --no-floppy --file --set=root {iso_rel}\n\
+    fi\n\
     loopback loop {iso_rel}\n\
     linux (loop)/casper/vmlinuz boot=casper iso-scan/filename={iso_rel} autoinstall \"ds=nocloud;s=/cdrom/nocloud/\" username={user} hostname={host} quiet ---\n\
     initrd (loop)/casper/initrd\n\
@@ -4513,7 +4785,11 @@ pub fn generate_baremetal_unattended_grub_cfg(
     } else if lower_id.contains("debian") || lower_id.contains("kali") || lower_id.contains("devuan") {
         format!(
             "menuentry \"OSwitch - {name} (Unattended Preseed Install)\" {{\n\
-    search --no-floppy --label --set=root {data_lbl}\n\
+    if search --no-floppy --label --set=root {data_lbl}; then\n\
+        true\n\
+    else\n\
+        search --no-floppy --file --set=root {iso_rel}\n\
+    fi\n\
     loopback loop {iso_rel}\n\
     linux (loop)/install.amd/vmlinuz auto=true priority=critical preseed/file=/cdrom/preseed.cfg hostname={host} username={user} quiet ---\n\
     initrd (loop)/install.amd/initrd.gz\n\
@@ -4676,6 +4952,117 @@ Write-Output "STAGED_MODE4: OSWITCHBOOT=$($bootVol.DriveLetter): OSWITCHDATA=$($
         total_gb = plan.total_gb,
         os_free_gb = plan.os_free_gb
     )
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mode4NetbootSpec {
+    pub display_name: &'static str,
+    pub default_hostname: &'static str,
+    pub approx_mb: u32,
+    pub efi_url: &'static str,
+    pub linux_url: &'static str,
+    pub initrd_url: &'static str,
+}
+
+/// Official, verified `EFI`-resident netboot specs for Mode 4 (`No USB`).
+/// Real-hardware tested on HP Laptop 15-dy5xxx: zero ISO, zero NTFS/exFAT driver gap, zero version skew.
+pub fn resolve_mode4_netboot_spec(os_id: &str) -> Option<Mode4NetbootSpec> {
+    match os_id.to_ascii_lowercase().as_str() {
+        "kali" => Some(Mode4NetbootSpec {
+            display_name: "Kali Linux 2026.4",
+            default_hostname: "kali",
+            approx_mb: 60,
+            efi_url: "https://kali.download/kali/dists/kali-rolling/main/installer-amd64/current/images/netboot/debian-installer/amd64/bootnetx64.efi",
+            linux_url: "https://kali.download/kali/dists/kali-rolling/main/installer-amd64/current/images/netboot/debian-installer/amd64/linux",
+            initrd_url: "https://kali.download/kali/dists/kali-rolling/main/installer-amd64/current/images/netboot/debian-installer/amd64/initrd.gz",
+        }),
+        "debian" => Some(Mode4NetbootSpec {
+            display_name: "Debian 12 (Bookworm)",
+            default_hostname: "debian",
+            approx_mb: 48,
+            efi_url: "https://deb.debian.org/debian/dists/bookworm/main/installer-amd64/current/images/netboot/debian-installer/amd64/bootnetx64.efi",
+            linux_url: "https://deb.debian.org/debian/dists/bookworm/main/installer-amd64/current/images/netboot/debian-installer/amd64/linux",
+            initrd_url: "https://deb.debian.org/debian/dists/bookworm/main/installer-amd64/current/images/netboot/debian-installer/amd64/initrd.gz",
+        }),
+        "debian-13" => Some(Mode4NetbootSpec {
+            display_name: "Debian 13 (Trixie)",
+            default_hostname: "debian",
+            approx_mb: 52,
+            efi_url: "https://deb.debian.org/debian/dists/trixie/main/installer-amd64/current/images/netboot/debian-installer/amd64/bootnetx64.efi",
+            linux_url: "https://deb.debian.org/debian/dists/trixie/main/installer-amd64/current/images/netboot/debian-installer/amd64/linux",
+            initrd_url: "https://deb.debian.org/debian/dists/trixie/main/installer-amd64/current/images/netboot/debian-installer/amd64/initrd.gz",
+        }),
+        _ => None,
+    }
+}
+
+pub fn generate_baremetal_netboot_grub_cfg(display_name: &str, with_preseed_overlay: bool) -> String {
+    let preseed_args = if with_preseed_overlay {
+        " preseed/file=/oswitch-preseed.cfg"
+    } else {
+        ""
+    };
+    format!(
+        "set timeout=8\n\
+set default=0\n\
+menuentry \"OSwitch - {name} (No-USB Official Netboot)\" {{\n\
+    search --no-floppy --file --set=root /EFI/OSwitch/initrd.gz\n\
+    linux /EFI/OSwitch/vmlinuz{preseed_args} ---\n\
+    initrd /EFI/OSwitch/initrd.gz\n\
+}}\n\
+menuentry \"OSwitch - {name} (Safe Manual Netboot Fallback)\" {{\n\
+    search --no-floppy --file --set=root /EFI/OSwitch/initrd.gz\n\
+    linux /EFI/OSwitch/vmlinuz ---\n\
+    initrd /EFI/OSwitch/initrd.gz\n\
+}}\n\
+menuentry \"OSwitch - Reboot to UEFI Firmware Setup\" {{\n\
+    fwsetup\n\
+}}\n",
+        name = display_name,
+        preseed_args = preseed_args
+    )
+}
+
+pub fn classify_wifi_vendor(adapter_desc: &str) -> &'static str {
+    let l = adapter_desc.to_ascii_lowercase();
+    if l.contains("realtek") || l.contains("rtw") || l.contains("rtl") {
+        "Realtek"
+    } else if l.contains("intel") {
+        "Intel"
+    } else if l.contains("mediatek") || l.contains("mt79") || l.contains("mt76") {
+        "MediaTek"
+    } else if l.contains("broadcom") || l.contains("bcm") {
+        "Broadcom"
+    } else if l.contains("qualcomm") || l.contains("atheros") {
+        "Qualcomm"
+    } else {
+        "Unknown"
+    }
+}
+
+/// Strictly allowlisted launcher for native Windows system tools (bypasses Start Search -> Edge redirects).
+#[tauri::command]
+pub async fn open_windows_system_tool(tool: String) -> Result<String, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let (exe, args): (&str, Vec<&str>) = match tool.as_str() {
+            "bitlocker" => ("control.exe", vec!["/name", "Microsoft.BitLockerDriveEncryption"]),
+            "diskmgmt" => ("mmc.exe", vec!["diskmgmt.msc"]),
+            "cleanmgr" => ("cleanmgr.exe", vec![]),
+            "storage" => ("explorer.exe", vec!["ms-settings:storagesense"]),
+            "smartapp" => ("explorer.exe", vec!["windowsdefender://appbrowser/"]),
+            _ => return Err(format!("Unsupported system tool key: {}", tool)),
+        };
+        create_silent_cmd(exe)
+            .args(&args)
+            .spawn()
+            .map_err(|e| format!("Failed opening {}: {}", tool, e))?;
+        Ok(format!("Opened {}", tool))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err(format!("System tool '{}' is only available on Windows hosts.", tool))
+    }
 }
 
 #[tauri::command]

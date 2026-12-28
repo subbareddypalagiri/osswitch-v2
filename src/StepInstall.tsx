@@ -40,6 +40,10 @@ interface PreflightSafetyResult {
   max_shrinkable_gb: number;
   requested_space_gb: number;
   esp_free_mb: number;
+  wifi_adapter?: string;
+  wifi_vendor?: string;
+  largest_free_drive?: string;
+  largest_free_gb?: number;
   messages: string[];
 }
 
@@ -850,7 +854,7 @@ export default function StepInstall({
                   )}
                   {selectedIntents[activeTab || ""] === "baremetal_grub" && (
                     <div className="space-y-2.5">
-                      <p><strong>Next Steps (Mode 4 Bare-Metal):</strong> BCD backup verified at <code>C:\OSwitch_BCD_Backup</code>, unattended GRUB2 config staged (with Live fallback + 1-time <code>bootsequence</code>). Restart now — if your firmware skips <code>bootsequence</code>, tap <strong>{biosKeys?.boot_menu_key || "F9 / F12 / F10"}</strong> and pick <strong>OSwitch</strong>. Keep Secure Boot <strong>OFF</strong> ({biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}).</p>
+                      <p><strong>Next Steps (Mode 4 Bare-Metal):</strong> BCD backup verified at <code>C:\OSwitch_BCD_Backup</code>, EFI netboot/GRUB2 staged with 1-time <code>bootsequence</code>. Restart now — if your firmware skips <code>bootsequence</code>, tap <strong>{biosKeys?.boot_menu_key || "F9 / F12 / F10"}</strong> and pick <strong>OSwitch</strong>. Keep Secure Boot <strong>OFF</strong> ({biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}). On the <strong>Partition disks</strong> screen, choose <strong>Manual</strong> and NEVER overwrite Windows <code>C:</code> or <code>ESP</code>.</p>
                       <button
                         type="button"
                         onClick={async () => {
@@ -921,6 +925,27 @@ export default function StepInstall({
               </div>
             )}
 
+            {/* Primary Start Action kept ABOVE the fold so users never have to hunt below guide cards */}
+            <button 
+              className={`w-full py-3.5 rounded-xl font-bold flex justify-center items-center gap-2 transition-all mb-4 text-base tracking-wide
+                ${isInstalling ? 'bg-blue-950/80 text-blue-300 cursor-not-allowed border border-blue-500/40' : 
+                  installStatus[activeTab || ""]?.status === "success" ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_20px_rgba(16,185,129,0.4)]' :
+                  'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white shadow-[0_0_20px_rgba(59,130,246,0.4)]'}`}
+              disabled={isInstalling}
+              onClick={() => activeTab && runInstall(activeTab)}
+            >
+              {isInstalling ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+                  <span>⚡ Provisioning {activeOSDetails?.name || "OS"} & Configuring Engine...</span>
+                </>
+              ) : installStatus[activeTab || ""]?.status === "success" ? (
+                <><span>✓</span> Provisioning Complete (Click to Re-Provision)</>
+              ) : (
+                <><span>▶</span> {activeTab === "tools_only" ? "Execute Package Installation" : `Start Provisioning ${activeOSDetails?.name || "OS"}`}</>
+              )}
+            </button>
+
             {activeTab !== "tools_only" && activeOSDetails && !isInstalling && (() => {
               const activeMode = selectedIntents[activeTab || ""] || "micro_vm";
               const activeEd = activeOSDetails.editions?.find((e: any) => e.id === selectedEditions?.[activeTab || ""]) || activeOSDetails.editions?.[0];
@@ -957,26 +982,6 @@ export default function StepInstall({
                 </div>
               );
             })()}
-            
-            <button 
-              className={`w-full py-3.5 rounded-xl font-bold flex justify-center items-center gap-2 transition-all mb-6 text-base tracking-wide
-                ${isInstalling ? 'bg-blue-950/80 text-blue-300 cursor-not-allowed border border-blue-500/40' : 
-                  installStatus[activeTab || ""]?.status === "success" ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-[0_0_20px_rgba(16,185,129,0.4)]' :
-                  'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white shadow-[0_0_20px_rgba(59,130,246,0.4)]'}`}
-              disabled={isInstalling}
-              onClick={() => activeTab && runInstall(activeTab)}
-            >
-              {isInstalling ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
-                  <span>⚡ Provisioning {activeOSDetails?.name || "OS"} & Configuring Engine...</span>
-                </>
-              ) : installStatus[activeTab || ""]?.status === "success" ? (
-                <><span>✓</span> Provisioning Complete (Click to Re-Provision)</>
-              ) : (
-                <><span>▶</span> {activeTab === "tools_only" ? "Execute Package Installation" : `Start Provisioning ${activeOSDetails?.name || "OS"}`}</>
-              )}
-            </button>
             
             <div className="text-slate-400">Ready to execute backend commands...</div>
 
@@ -1315,15 +1320,59 @@ export default function StepInstall({
 
               <div className="bg-black/40 rounded-xl p-4 border border-white/5 shadow-inner">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className={(safetyCheck?.c_drive_free_gb ?? 999) < 15 ? "text-red-400" : "text-green-400"}>
-                    {(safetyCheck?.c_drive_free_gb ?? 999) < 15 ? "❌" : "✅"}
+                  <span className={(safetyCheck?.c_drive_free_gb ?? 999) < 15 && (safetyCheck?.largest_free_gb ?? 0) < 15 ? "text-red-400" : "text-green-400"}>
+                    {(safetyCheck?.c_drive_free_gb ?? 999) < 15 && (safetyCheck?.largest_free_gb ?? 0) < 15 ? "❌" : "✅"}
                   </span>
                   <h4 className="text-white font-bold text-sm">Host Disk Capacity</h4>
                 </div>
                 <p className="text-slate-400 text-xs pl-6">
-                  {safetyCheck ? `${safetyCheck.c_drive_free_gb} GB free on C: (BCD backup staged before edits).` : "Validating host drive space..."}
+                  {safetyCheck
+                    ? `C: ${safetyCheck.c_drive_free_gb} GB free${safetyCheck.largest_free_drive && safetyCheck.largest_free_drive !== "C:" ? ` • Best target: ${safetyCheck.largest_free_drive} (${safetyCheck.largest_free_gb ?? 0} GB free)` : ""}.`
+                    : "Validating host drive space..."}
                 </p>
               </div>
+            </div>
+
+            {/* Real-Hardware Helper Strip (bypasses Start Search -> Edge redirects on Windows 11) */}
+            <div className="mb-4 p-3 rounded-xl bg-white/[0.04] border border-white/10 relative z-10">
+              <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                  Quick Windows Tools (Direct Launch — No Edge Search)
+                </span>
+                {safetyCheck?.wifi_vendor && safetyCheck.wifi_vendor !== "Unknown" && (
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                    safetyCheck.wifi_vendor === "Realtek"
+                      ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                      : "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                  }`}>
+                    📶 Wi-Fi: {safetyCheck.wifi_vendor}{safetyCheck.wifi_vendor === "Realtek" ? " (keep phone USB tethering ready)" : ""}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { key: "bitlocker", label: "🔐 BitLocker" },
+                  { key: "diskmgmt", label: "💽 Disk Mgmt" },
+                  { key: "cleanmgr", label: "🧹 Disk Cleanup" },
+                  { key: "storage", label: "📦 Storage" },
+                  { key: "smartapp", label: "🛡️ Smart App Control" },
+                ].map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => {
+                      if (!isTauri()) return;
+                      invoke("open_windows_system_tool", { tool: t.key }).catch(() => {});
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-semibold text-slate-200 transition-colors"
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-slate-400 mt-2">
+                Tip: If Windows Smart App Control blocks the unsigned <code>.exe</code>, try the <strong>.msi</strong> installer first. Disabling Smart App Control requires a Windows reset to re-enable.
+              </p>
             </div>
 
             {activeOSDetails && (
@@ -1336,14 +1385,14 @@ export default function StepInstall({
               </div>
             )}
 
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-8 relative z-10 flex gap-3">
+            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-6 relative z-10 flex gap-3">
               <span className="text-2xl">⚠️</span>
               <div>
                 <h4 className="text-amber-400 font-bold text-sm uppercase tracking-wider mb-1">
                   Action Required By You{biosKeys ? ` (${biosKeys.vendor})` : ""}
                 </h4>
-                <p className="text-slate-300 text-sm">
-                  Mode 4 checks <strong>Secure Boot</strong> for all OSes, verifies your <strong>BCD backup</strong> &amp; <strong>BitLocker pause</strong>, rejects Windows ISOs safely, and sets a <strong>1-time <code>bootsequence</code></strong> (with unattended flags when <code>OSWITCHBOOT</code> / <code>OSWITCHDATA</code> are staged, plus safe Live fallback). Keep Secure Boot <strong>DISABLED</strong> in BIOS (<strong>{biosKeys?.bios_setup_key || "F2 / DEL / F10"}</strong> → {biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}).
+                <p className="text-slate-300 text-xs leading-relaxed">
+                  <strong>Kali / Debian</strong> use the real-HP-verified <strong>~48–60 MB Official Netboot</strong> straight inside EFI (zero 4.6 GB ISO, embeds your user/pass/hostname &amp; Wi-Fi firmware). Keep Secure Boot <strong>OFF</strong> (<strong>{biosKeys?.bios_setup_key || "F2 / DEL / F10"}</strong> → {biosKeys?.secure_boot_path || "Security / Boot → Secure Boot → Disabled"}; HP may ask a 4-digit confirmation code on reboot). On the installer&apos;s <strong>Partition disks</strong> screen, pick <strong>Manual</strong> and never overwrite Windows <code>C:</code> or <code>ESP</code>.
                 </p>
               </div>
             </div>

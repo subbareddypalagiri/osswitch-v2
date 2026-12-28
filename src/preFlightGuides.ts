@@ -320,6 +320,26 @@ export function getPreFlightGuide(
       );
     }
 
+    const lowerOsId = os.id.toLowerCase();
+    if (lowerOsId === "kali" || lowerOsId === "debian" || lowerOsId === "debian-13") {
+      return buildGuide(
+        `${os.name} — Mode 4 No-USB Official Netboot (~48–60 MB)`,
+        [
+          "Checks Secure Boot OFF, AC power, BitLocker status, EFI free space (>= 65 MB), & host Wi-Fi chip.",
+          "Backs up Windows BCD to C:\\OSwitch_BCD_Backup\\bcd_backup & pauses BitLocker safely.",
+          "Downloads official matching netboot (~48–60 MB, skips 4.6 GB ISO) directly into EFI FAT32 (auto-clears Read-Only).",
+          "Embeds preseed overlay (your user/pass/hostname, kali.download CDN, 10s DHCP, Realtek/Intel Wi-Fi firmware).",
+          "Arms 1-time bootsequence into OSwitch (auto-returns to Windows if aborted).",
+        ],
+        [
+          "Disable Secure Boot in BIOS (HP: F10 → Boot Options + 4-digit PIN; Dell/Lenovo: F2/F12).",
+          "Keep Ethernet or phone USB tethering ready during install on Realtek Wi-Fi laptops.",
+          "On the Partition disks screen, pick Manual and NEVER overwrite Windows C: or ESP.",
+        ],
+        "blue"
+      );
+    }
+
     if (family === "ubuntu" || family === "debian") {
       return buildGuide(
         `${os.name} — Bare-Metal Live Loopback`,

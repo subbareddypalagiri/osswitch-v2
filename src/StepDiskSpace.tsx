@@ -30,8 +30,8 @@ export default function StepDiskSpace({
       .catch(console.error);
   }, []);
 
-  const MIN_WINDOWS_GB = 100;
-  const MIN_OS_GB = 50;
+  const MIN_WINDOWS_GB = 60;
+  const MIN_OS_GB = 25;
 
   const windowsSpace = totalGb - osSpace;
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -153,10 +153,13 @@ export default function StepDiskSpace({
           </div>
           
           <div className="flex justify-between text-[11px] text-stone-500 dark:text-slate-400 mt-2 px-1 font-mono">
-            <span>Minimum: {MIN_WINDOWS_GB} GB</span>
+            <span>Min Windows: {MIN_WINDOWS_GB} GB</span>
             <span>Total Capacity: {totalGb} GB</span>
-            <span>Minimum: {MIN_OS_GB} GB</span>
+            <span>Min OS: {MIN_OS_GB} GB</span>
           </div>
+          <p className="text-[11px] text-stone-500 dark:text-slate-400 mt-3 px-1">
+            💡 <strong>Split-drive note:</strong> Kali / Debian Mode 4 (No USB) downloads only <strong>~48–60 MB</strong> into your EFI partition — your slider size is the target partition space you pick manually during install (existing Windows files stay untouched).
+          </p>
         </div>
         
         {/* Footer Navigation */}
