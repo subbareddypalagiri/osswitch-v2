@@ -680,10 +680,10 @@ export const OS_CATALOG: OSConfig[] = [
     id: "kolibrios", 
     name: "KolibriOS", 
     category: "Linux", 
-    isoUrl: "https://builds.kolibrios.org/ci/0.7.7.0-9286-g3bab28f5/en_US/kolibrios-0.7.7.0-9286-g3bab28f5-en_US.iso",
+    isoUrl: "https://builds.kolibrios.org/en_US/latest-iso.7z",
     officialSite: "https://kolibrios.org/en/",
     editions: [
-      { id: "standard", name: "KolibriOS 0.7.7 Live", size: "5 MB", desc: "100% Written in Assembly (Boots in 1 Second)", isoUrl: "https://builds.kolibrios.org/ci/0.7.7.0-9286-g3bab28f5/en_US/kolibrios-0.7.7.0-9286-g3bab28f5-en_US.iso", recommended: true }
+      { id: "standard", name: "KolibriOS 0.7.7 Live (.7z auto-unpack)", size: "45 MB", desc: "100% Written in Assembly (Boots in 1 Second)", isoUrl: "https://builds.kolibrios.org/en_US/latest-iso.7z", recommended: true }
     ]
   },
   { 
