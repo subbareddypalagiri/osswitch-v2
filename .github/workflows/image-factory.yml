@@ -107,7 +107,8 @@ jobs:
           trap cleanup EXIT
 
           sudo mkfs.vfat -F 32 -n EFI "${LOOP}p2"
-          sudo mkfs.ext4 -q -m 1 -L OSWITCHROOT "${LOOP}p3"
+          # Disable ext4 features added in e2fsprogs 1.47 that break GRUB 2.06 on Ubuntu 22.04-based distros (e.g. Pop!_OS 22.04)
+          sudo mkfs.ext4 -q -m 1 -O ^metadata_csum_seed,^orphan_file -L OSWITCHROOT "${LOOP}p3"
           sudo mount "${LOOP}p3" /tmp/target
           sudo mkdir -p /tmp/target/boot/efi
           sudo mount "${LOOP}p2" /tmp/target/boot/efi
@@ -173,7 +174,16 @@ jobs:
             fi
           done
 
-          # Ensure GRUB supports both graphical console and ttyS0 serial verification
+          # Ensure GRUB supports both graphical console and ttyS0 serial verification (Pop!_OS has no /etc/default/grub by default)
+          mkdir -p /etc/default
+          [ -f /etc/default/grub ] || cat > /etc/default/grub <<'GRUB_DEF'
+          GRUB_DEFAULT=0
+          GRUB_TIMEOUT_STYLE=menu
+          GRUB_TIMEOUT=1
+          GRUB_DISTRIBUTOR=OSwitch
+          GRUB_CMDLINE_LINUX_DEFAULT="console=tty0 console=ttyS0,115200"
+          GRUB_CMDLINE_LINUX=""
+          GRUB_DEF
           sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/' /etc/default/grub || true
           sed -i 's/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' /etc/default/grub || true
           if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
@@ -190,7 +200,7 @@ jobs:
 
           grub-install --target=i386-pc --recheck "$LOOP"
           grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=OSwitch --removable --no-nvram
-          update-grub
+          command -v update-grub >/dev/null 2>&1 && update-grub || grub-mkconfig -o /boot/grub/grub.cfg
 
           # Enable cloud-init services cleanly
           systemctl enable cloud-init-local.service cloud-init.service cloud-config.service cloud-final.service 2>/dev/null || true
