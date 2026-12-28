@@ -254,11 +254,15 @@ fn test_cloud_image_optional_xfce_desktop_gui_generation() {
 #[test]
 fn test_cloud_archive_classification_and_extended_urls() {
     assert_eq!(engine::classify_cloud_archive("kali-linux-2026.4-cloud-genericcloud-amd64.tar.xz"), engine::CloudArchiveKind::TarXz);
+    assert_eq!(engine::classify_cloud_archive("mint-22-cinnamon.qcow2.tar.zst"), engine::CloudArchiveKind::TarZst);
+    assert_eq!(engine::classify_cloud_archive("mint-22-cinnamon.qcow2.zst"), engine::CloudArchiveKind::ZstSingle);
     assert_eq!(engine::classify_cloud_archive("FreeBSD-14.4-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz"), engine::CloudArchiveKind::XzSingle);
     assert_eq!(engine::classify_cloud_archive("flatcar_production_qemu_image.img.bz2"), engine::CloudArchiveKind::Bz2Single);
     assert_eq!(engine::classify_cloud_archive("debian-12-genericcloud-amd64.qcow2"), engine::CloudArchiveKind::None);
 
     assert!(engine::is_cloud_image_url("https://kali.download/cloud-images/current/kali-linux-2026.4-cloud-genericcloud-amd64.tar.xz"));
+    assert!(engine::is_cloud_image_url("https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/images/mint-22-cinnamon.qcow2.tar.zst"));
+    assert!(engine::is_cloud_image_url("https://pub-d77d2e3bb24c4dd2936a1853d8c91b9f.r2.dev/images/mint-22-cinnamon.qcow2.zst"));
     assert!(engine::is_cloud_image_url("https://download.freebsd.org/releases/VM-IMAGES/14.4-RELEASE/amd64/Latest/FreeBSD-14.4-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz"));
     assert!(engine::is_cloud_image_url("https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_production_qemu_image.img.bz2"));
 }

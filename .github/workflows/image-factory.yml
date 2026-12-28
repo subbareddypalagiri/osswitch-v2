@@ -1,10 +1,10 @@
-name: OSwitch Cloud Image Factory (<= 9GB Free R2 Guard)
+name: OSwitch Cloud Image Factory (Pre-Installed 0-Click .qcow2.tar.zst)
 
 on:
   workflow_dispatch:
     inputs:
       os_target:
-        description: 'Flagship OS image to prepare as compressed .qcow2.zst'
+        description: 'Flagship desktop OS image to build as pre-installed 0-Click .qcow2.tar.zst'
         required: true
         type: choice
         options:
@@ -12,51 +12,272 @@ on:
           - pop-os-22.04
           - zorin-17.3
       upload_to_r2:
-        description: 'Upload output to Cloudflare R2 (requires R2_ACCESS_KEY_ID & R2_SECRET_ACCESS_KEY secrets)'
+        description: 'Upload output to Cloudflare R2 (requires R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY)'
         required: false
         type: boolean
         default: false
 
 jobs:
-  build-qcow2-zst:
-    name: Build & Compress ${{ inputs.os_target }} (.qcow2.zst)
+  build-zero-click-qcow2:
+    name: Build & Boot-Prove ${{ inputs.os_target }} (.qcow2.tar.zst)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install QEMU & zstd & rclone
+      - name: Free Extra Runner Disk Space & Install Build Tools
         run: |
+          echo "Disk before cleanup:"
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          echo "Disk after cleanup:"
+          df -h /
           sudo apt-get update
-          sudo apt-get install -y qemu-utils zstd jq curl awscli
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            squashfs-tools qemu-utils qemu-system-x86 ovmf cloud-image-utils \
+            dosfstools parted e2fsprogs gdisk zstd jq curl awscli \
+            grub2-common grub-efi-amd64-bin grub-pc-bin
 
-      - name: Resolve Official Source ISO & Enforce Free-Tier Safety Cap
+      - name: Resolve Official Source ISO & R2 Target Key
         id: meta
         run: |
           case "${{ inputs.os_target }}" in
             mint-22)
               URL="https://mirrors.kernel.org/linuxmint/stable/22/linuxmint-22-cinnamon-64bit.iso"
-              KEY="images/mint-22-cinnamon.iso.zst"
+              BASE="mint-22-cinnamon"
+              DESKTOP_CHECK="cinnamon"
               ;;
             pop-os-22.04)
-              URL="https://iso.pop-os.org/22.04/amd64/intel/44/pop-os_22.04_amd64_intel_44.iso"
-              KEY="images/pop-os-22.04.iso.zst"
+              URL="https://iso.pop-os.org/22.04/amd64/intel/58/pop-os_22.04_amd64_intel_58.iso"
+              BASE="pop-os-22.04"
+              DESKTOP_CHECK="gnome-shell"
               ;;
             zorin-17.3)
-              URL="https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Core-64-bit.iso"
-              KEY="images/zorin-17.3-core.iso.zst"
+              URL="https://mirrors.edge.kernel.org/zorinos-isos/17/Zorin-OS-17.3-Core-64-bit-r2.iso"
+              BASE="zorin-17.3-core"
+              DESKTOP_CHECK="gnome-shell"
               ;;
           esac
+          KEY="images/${BASE}.qcow2.tar.zst"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "desktop_check=$DESKTOP_CHECK" >> "$GITHUB_OUTPUT"
           echo "r2_key=$KEY" >> "$GITHUB_OUTPUT"
+          echo "key_file=${BASE}.qcow2.tar.zst" >> "$GITHUB_OUTPUT"
           echo "Target: ${{ inputs.os_target }} -> $KEY"
 
-      - name: Download Official Source Image & Repack With zstd + SHA256
+      - name: Download Official ISO & Build Pre-Installed GPT .qcow2 (UEFI + BIOS)
         run: |
-          mkdir -p /tmp/factory
-          curl -fL --max-time 600 -o /tmp/factory/source.iso "${{ steps.meta.outputs.url }}"
+          set -euo pipefail
+          mkdir -p /tmp/factory /tmp/mnt_iso /tmp/target
+          echo "Downloading official ISO..."
+          curl -fL --retry 3 --max-time 600 -o /tmp/factory/source.iso "${{ steps.meta.outputs.url }}"
           ls -lh /tmp/factory/source.iso
-          zstd -T0 -6 -o /tmp/factory/output.zst /tmp/factory/source.iso
-          SIZE_BYTES=$(stat -c%s /tmp/factory/output.zst)
+
+          sudo mount -o loop,ro /tmp/factory/source.iso /tmp/mnt_iso
+          SQUASHFS=$(find /tmp/mnt_iso -maxdepth 3 -name 'filesystem.squashfs' | head -n 1)
+          test -n "$SQUASHFS"
+          echo "Found squashfs: $SQUASHFS"
+
+          # Copy live kernel/initrd fallback before unmounting ISO (some live ISOs keep vmlinuz outside squashfs)
+          mkdir -p /tmp/factory/live_boot
+          LIVE_VMLINUZ=$(find /tmp/mnt_iso -maxdepth 3 \( -name 'vmlinuz' -o -name 'vmlinuz*' \) | head -n 1 || true)
+          LIVE_INITRD=$(find /tmp/mnt_iso -maxdepth 3 \( -name 'initrd' -o -name 'initrd.lz' -o -name 'initrd.img*' \) | head -n 1 || true)
+          [ -n "$LIVE_VMLINUZ" ] && cp "$LIVE_VMLINUZ" /tmp/factory/live_boot/vmlinuz || true
+          [ -n "$LIVE_INITRD" ] && cp "$LIVE_INITRD" /tmp/factory/live_boot/initrd || true
+
+          # Build sparse 16 GB GPT disk: p1=BIOS_GRUB, p2=EFI ESP (FAT32), p3=ext4 root
+          truncate -s 16G /tmp/factory/disk.raw
+          parted -s /tmp/factory/disk.raw mklabel gpt
+          parted -s /tmp/factory/disk.raw mkpart BIOSBOOT 1MiB 3MiB
+          parted -s /tmp/factory/disk.raw set 1 bios_grub on
+          parted -s /tmp/factory/disk.raw mkpart EFI fat32 3MiB 259MiB
+          parted -s /tmp/factory/disk.raw set 2 esp on
+          parted -s /tmp/factory/disk.raw mkpart OSWITCHROOT ext4 259MiB 100%
+
+          LOOP=$(sudo losetup --show -Pf /tmp/factory/disk.raw)
+          echo "LOOP=$LOOP"
+          cleanup() {
+            set +e
+            sudo umount -lf /tmp/target/dev/pts /tmp/target/dev /tmp/target/proc /tmp/target/sys /tmp/target/run 2>/dev/null || true
+            sudo umount -lf /tmp/target/boot/efi /tmp/target 2>/dev/null || true
+            sudo umount -lf /tmp/mnt_iso 2>/dev/null || true
+            [ -n "${LOOP:-}" ] && sudo losetup -d "$LOOP" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          sudo mkfs.vfat -F 32 -n EFI "${LOOP}p2"
+          sudo mkfs.ext4 -q -m 1 -L OSWITCHROOT "${LOOP}p3"
+          sudo mount "${LOOP}p3" /tmp/target
+          sudo mkdir -p /tmp/target/boot/efi
+          sudo mount "${LOOP}p2" /tmp/target/boot/efi
+
+          echo "Extracting official squashfs to ext4 root..."
+          sudo unsquashfs -f -d /tmp/target "$SQUASHFS"
+          sudo umount /tmp/mnt_iso
+          rm -f /tmp/factory/source.iso
+          echo "Disk after unsquashfs + ISO delete:"
+          df -h /
+
+          ROOT_UUID=$(sudo blkid -s UUID -o value "${LOOP}p3")
+          EFI_UUID=$(sudo blkid -s UUID -o value "${LOOP}p2")
+          echo "ROOT_UUID=$ROOT_UUID EFI_UUID=$EFI_UUID"
+
+          # Ensure a real kernel exists inside /boot before update-initramfs/update-grub
+          if ! ls /tmp/target/boot/vmlinuz-* >/dev/null 2>&1 && [ -f /tmp/factory/live_boot/vmlinuz ]; then
+            KREL=$(ls /tmp/target/lib/modules | sort -V | tail -n 1)
+            sudo cp /tmp/factory/live_boot/vmlinuz "/tmp/target/boot/vmlinuz-${KREL}"
+          fi
+          rm -rf /tmp/factory/live_boot
+
+          # Write clean fstab & default hostname
+          sudo tee /tmp/target/etc/fstab >/dev/null <<EOF
+          UUID=${ROOT_UUID} / ext4 errors=remount-ro 0 1
+          UUID=${EFI_UUID} /boot/efi vfat umask=0077 0 1
+          EOF
+          echo "oswitch-desktop" | sudo tee /tmp/target/etc/hostname >/dev/null
+
+          # Configure bind mounts + temporary DNS for chroot provisioning
+          for d in dev dev/pts proc sys run; do
+            sudo mount --bind "/$d" "/tmp/target/$d"
+          done
+          if [ -L /tmp/target/etc/resolv.conf ] || [ -f /tmp/target/etc/resolv.conf ]; then
+            sudo mv -f /tmp/target/etc/resolv.conf /tmp/target/etc/resolv.conf.oswitch_bak
+          fi
+          sudo cp /etc/resolv.conf /tmp/target/etc/resolv.conf
+
+          # Chroot: strip live installer, install cloud-init + dual UEFI/BIOS GRUB, configure serial + desktop boot
+          sudo chroot /tmp/target /usr/bin/env LOOP="$LOOP" DESKTOP_CHECK="${{ steps.meta.outputs.desktop_check }}" /bin/bash -e <<'CHROOT_EOF'
+          export DEBIAN_FRONTEND=noninteractive
+          rm -f /etc/initramfs-tools/conf.d/casper* /usr/share/applications/ubiquity*.desktop /etc/skel/Desktop/ubiquity*.desktop || true
+          apt-get purge -y ubiquity ubiquity-frontend-gtk ubiquity-slideshow-mint casper lupin-casper pop-installer distinst 2>/dev/null || true
+          apt-get autoremove -y 2>/dev/null || true
+
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            cloud-init cloud-guest-utils gdisk qemu-guest-agent \
+            grub-efi-amd64-bin grub-pc-bin grub2-common initramfs-tools
+
+          mkdir -p /etc/cloud/cloud.cfg.d
+          cat > /etc/cloud/cloud.cfg.d/99-oswitch.cfg <<'CLOUD_CFG'
+          datasource_list: [ NoCloud, None ]
+          preserve_hostname: false
+          ssh_pwauth: true
+          disable_root: false
+          CLOUD_CFG
+
+          # Remove leftover live users if any
+          for u in mint ubuntu pop-os zorin; do
+            if id "$u" >/dev/null 2>&1; then
+              userdel -r "$u" 2>/dev/null || true
+            fi
+          done
+
+          # Ensure GRUB supports both graphical console and ttyS0 serial verification
+          sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/' /etc/default/grub || true
+          sed -i 's/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' /etc/default/grub || true
+          if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
+            sed -i 's|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT="console=tty0 console=ttyS0,115200"|' /etc/default/grub
+          else
+            echo 'GRUB_CMDLINE_LINUX_DEFAULT="console=tty0 console=ttyS0,115200"' >> /etc/default/grub
+          fi
+
+          # Ensure virtio storage drivers are in initramfs for QEMU/VBox/VMware
+          for mod in virtio_pci virtio_blk virtio_scsi virtio_net; do
+            grep -qx "$mod" /etc/initramfs-tools/modules 2>/dev/null || echo "$mod" >> /etc/initramfs-tools/modules
+          done
+          update-initramfs -u -k all
+
+          grub-install --target=i386-pc --recheck "$LOOP"
+          grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=OSwitch --removable --no-nvram
+          update-grub
+
+          # Enable cloud-init services cleanly
+          systemctl enable cloud-init-local.service cloud-init.service cloud-config.service cloud-final.service 2>/dev/null || true
+          systemctl enable qemu-guest-agent.service 2>/dev/null || true
+
+          # Cleanup caches for smaller R2 footprint
+          apt-get clean
+          rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /var/log/journal/* /var/log/*.log || true
+          truncate -s 0 /etc/machine-id || true
+          dpkg -l | grep -i "$DESKTOP_CHECK" | head -n 5 || true
+          CHROOT_EOF
+
+          # Restore resolv.conf
+          if [ -L /tmp/target/etc/resolv.conf.oswitch_bak ] || [ -f /tmp/target/etc/resolv.conf.oswitch_bak ]; then
+            sudo mv -f /tmp/target/etc/resolv.conf.oswitch_bak /tmp/target/etc/resolv.conf
+          fi
+
+          # Zero-trim free space & cleanly unmount
+          sudo fstrim -v /tmp/target || true
+          sudo sync
+          sudo umount -lf /tmp/target/dev/pts /tmp/target/dev /tmp/target/proc /tmp/target/sys /tmp/target/run
+          sudo umount /tmp/target/boot/efi /tmp/target
+          sudo e2fsck -fy "${LOOP}p3" || true
+          sudo losetup -d "$LOOP"
+          LOOP=""
+
+          echo "Converting raw disk to sparse QCOW2..."
+          qemu-img convert -O qcow2 -o cluster_size=65536,preallocation=off \
+            /tmp/factory/disk.raw "/tmp/factory/${{ steps.meta.outputs.base }}.qcow2"
+          rm -f /tmp/factory/disk.raw
+          ls -lh "/tmp/factory/${{ steps.meta.outputs.base }}.qcow2"
+          df -h /
+
+      - name: Boot-Prove Pre-Installed .qcow2 in Real QEMU With cloud-init cidata.iso
+        run: |
+          set -euo pipefail
+          BASE="/tmp/factory/${{ steps.meta.outputs.base }}.qcow2"
+          OVERLAY="/tmp/factory/test_overlay.qcow2"
+          CIDATA="/tmp/factory/cidata.iso"
+
+          cat > /tmp/factory/user-data <<'UDEOF'
+          #cloud-config
+          hostname: oswitch-factory-proof
+          users:
+            - name: oswitch
+              plain_text_passwd: oswitch123
+              lock_passwd: false
+              sudo: ALL=(ALL) NOPASSWD:ALL
+              shell: /bin/bash
+          runcmd:
+            - echo "OSWITCH_FACTORY_BOOT_OK os=${{ inputs.os_target }} desktop=$(dpkg -l | grep -c '${{ steps.meta.outputs.desktop_check }}' || echo 0)" > /dev/ttyS0
+            - sync
+            - poweroff -f
+          UDEOF
+          cat > /tmp/factory/meta-data <<'MDEOF'
+          instance-id: oswitch-factory-proof-01
+          local-hostname: oswitch-factory-proof
+          MDEOF
+
+          cloud-localds "$CIDATA" /tmp/factory/user-data /tmp/factory/meta-data
+          qemu-img create -f qcow2 -F qcow2 -b "$BASE" "$OVERLAY" 20G
+
+          if [ -w /dev/kvm ]; then
+            ACCEL="-enable-kvm -cpu host"
+          else
+            ACCEL="-accel tcg -cpu max"
+          fi
+          echo "Using QEMU accel: $ACCEL"
+
+          timeout 360s qemu-system-x86_64 $ACCEL -m 2048 -smp 2 \
+            -drive "file=$OVERLAY,format=qcow2,if=virtio" \
+            -cdrom "$CIDATA" \
+            -nographic -no-reboot | tee /tmp/factory/qemu_boot.log || true
+
+          grep -q "OSWITCH_FACTORY_BOOT_OK" /tmp/factory/qemu_boot.log
+          rm -f "$OVERLAY" "$CIDATA" /tmp/factory/user-data /tmp/factory/meta-data
+
+      - name: Compress to .qcow2.tar.zst, Verify <= 3.5 GB Cap & Generate SHA256
+        id: pack
+        run: |
+          set -euo pipefail
+          BASE_NAME="${{ steps.meta.outputs.base }}.qcow2"
+          KEY_FILE="${{ steps.meta.outputs.key_file }}"
+          tar -C /tmp/factory -I 'zstd -T0 -9' -cf "/tmp/factory/${KEY_FILE}" "$BASE_NAME"
+          rm -f "/tmp/factory/${BASE_NAME}"
+
+          SIZE_BYTES=$(stat -c%s "/tmp/factory/${KEY_FILE}")
           MAX_BYTES=$((3500 * 1024 * 1024))
           SIZE_MB=$((SIZE_BYTES / 1024 / 1024))
           echo "Compressed size: ${SIZE_MB} MB"
@@ -64,22 +285,63 @@ jobs:
             echo "::error::Single image exceeded 3.5 GB R2 free-tier safety guard (${SIZE_MB} MB)."
             exit 1
           fi
-          sha256sum /tmp/factory/output.zst > /tmp/factory/output.zst.sha256
-          cat /tmp/factory/output.zst.sha256
-          echo "### Image Factory: \`${{ inputs.os_target }}\` (${SIZE_MB} MB)" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Optional Upload to Cloudflare R2 (oswitch-images, 9GB Cap)
+          (cd /tmp/factory && sha256sum "${KEY_FILE}" > "${KEY_FILE}.sha256")
+          SHA=$(awk '{print $1}' "/tmp/factory/${KEY_FILE}.sha256")
+          cat > /tmp/factory/manifest.json <<EOF
+          {
+            "os_target": "${{ inputs.os_target }}",
+            "format": "qcow2.tar.zst",
+            "r2_key": "${{ steps.meta.outputs.r2_key }}",
+            "size_bytes": ${SIZE_BYTES},
+            "size_mb": ${SIZE_MB},
+            "sha256": "${SHA}",
+            "boot_proof": "OSWITCH_FACTORY_BOOT_OK",
+            "built_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          cat /tmp/factory/manifest.json
+          echo "### Pre-Installed 0-Click Image Factory: \`${{ inputs.os_target }}\` (${SIZE_MB} MB)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Format: \`qcow2.tar.zst\` (native Windows bsdtar + Linux + macOS unpack)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Real QEMU cloud-init Boot Proof: **PASSED**" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SHA256: \`${SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "size_bytes=$SIZE_BYTES" >> "$GITHUB_OUTPUT"
+          echo "size_mb=$SIZE_MB" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Proof Logs & Manifest Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oswitch-factory-proof-${{ inputs.os_target }}
+          path: |
+            /tmp/factory/manifest.json
+            /tmp/factory/*.sha256
+            /tmp/factory/qemu_boot.log
+          if-no-files-found: error
+
+      - name: Optional Upload to Cloudflare R2 (oswitch-images, 9.0 GB Total Free-Tier Guard)
         if: ${{ inputs.upload_to_r2 }}
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
         run: |
+          set -euo pipefail
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ACCOUNT_ID" ]; then
             echo "::warning::R2 secrets not configured yet. Skipping upload; add R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY in GitHub Repo Secrets."
             exit 0
           fi
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          aws --endpoint-url "$ENDPOINT" s3 cp /tmp/factory/output.zst "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}"
-          aws --endpoint-url "$ENDPOINT" s3 cp /tmp/factory/output.zst.sha256 "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}.sha256"
+          EXISTING_BYTES=$(aws --endpoint-url "$ENDPOINT" s3 ls --recursive s3://oswitch-images/ | awk '{s+=$3} END {print s+0}')
+          NEW_BYTES="${{ steps.pack.outputs.size_bytes }}"
+          CAP_BYTES=$((9 * 1024 * 1024 * 1024))
+          TOTAL_BYTES=$((EXISTING_BYTES + NEW_BYTES))
+          echo "R2 existing=${EXISTING_BYTES} new=${NEW_BYTES} total=${TOTAL_BYTES} cap=${CAP_BYTES}"
+          if [ "$TOTAL_BYTES" -gt "$CAP_BYTES" ]; then
+            echo "::error::Upload would exceed 9.0 GB Cloudflare R2 free-tier safety cap. Aborting upload!"
+            exit 1
+          fi
+          KEY_FILE="${{ steps.meta.outputs.key_file }}"
+          aws --endpoint-url "$ENDPOINT" s3 cp "/tmp/factory/${KEY_FILE}" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}"
+          aws --endpoint-url "$ENDPOINT" s3 cp "/tmp/factory/${KEY_FILE}.sha256" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}.sha256"
+          aws --endpoint-url "$ENDPOINT" s3 cp "/tmp/factory/manifest.json" "s3://oswitch-images/${{ steps.meta.outputs.r2_key }}.manifest.json"
           echo "Uploaded to R2 bucket oswitch-images: ${{ steps.meta.outputs.r2_key }}" >> "$GITHUB_STEP_SUMMARY"

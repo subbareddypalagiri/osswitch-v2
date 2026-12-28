@@ -492,8 +492,12 @@ pub fn is_cloud_image_url(url: &str) -> bool {
     lower.ends_with(".qcow2")
         || lower.ends_with(".qcow")
         || lower.ends_with(".qcow2.xz")
+        || lower.ends_with(".qcow2.zst")
+        || lower.ends_with(".qcow2.tar.zst")
         || lower.ends_with(".img.bz2")
+        || lower.ends_with(".img.zst")
         || lower.ends_with(".raw.xz")
+        || lower.ends_with(".raw.zst")
         || lower.contains("cloudimg")
         || lower.contains("genericcloud")
         || lower.contains("cloudinit")
@@ -506,8 +510,10 @@ pub enum CloudArchiveKind {
     TarXz,
     TarBz2,
     TarGz,
+    TarZst,
     XzSingle,
     Bz2Single,
+    ZstSingle,
 }
 
 pub fn classify_cloud_archive(file_name: &str) -> CloudArchiveKind {
@@ -518,10 +524,14 @@ pub fn classify_cloud_archive(file_name: &str) -> CloudArchiveKind {
         CloudArchiveKind::TarBz2
     } else if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") {
         CloudArchiveKind::TarGz
+    } else if lower.ends_with(".tar.zst") || lower.ends_with(".tzst") {
+        CloudArchiveKind::TarZst
     } else if lower.ends_with(".xz") {
         CloudArchiveKind::XzSingle
     } else if lower.ends_with(".bz2") {
         CloudArchiveKind::Bz2Single
+    } else if lower.ends_with(".zst") {
+        CloudArchiveKind::ZstSingle
     } else {
         CloudArchiveKind::None
     }
@@ -599,7 +609,7 @@ pub async fn unpack_cloud_image_archive_if_needed(
         .map_err(|e| format!("Failed to create cloud unpack directory: {}", e))?;
 
     match kind {
-        CloudArchiveKind::TarXz | CloudArchiveKind::TarBz2 | CloudArchiveKind::TarGz => {
+        CloudArchiveKind::TarXz | CloudArchiveKind::TarBz2 | CloudArchiveKind::TarGz | CloudArchiveKind::TarZst => {
             let out = create_silent_cmd("tar")
                 .args(["-xf", &archive_path.to_string_lossy(), "-C", &extract_dir.to_string_lossy()])
                 .output()
@@ -615,6 +625,57 @@ pub async fn unpack_cloud_image_archive_if_needed(
             find_extracted_disk_image(&extract_dir)
                 .ok_or_else(|| format!("Unpacked {} but no .qcow2/.raw/.img disk image was found inside.", fname))
         }
+        CloudArchiveKind::ZstSingle => {
+            let stripped = fname
+                .trim_end_matches(".zst")
+                .trim_end_matches(".ZST");
+            let out_file = extract_dir.join(stripped);
+
+            // 1. Try native zstd CLI (streams straight to disk — zero RAM bloat)
+            let zstd_res = create_silent_cmd("zstd")
+                .args(["-dq", "-f", &archive_path.to_string_lossy(), "-o", &out_file.to_string_lossy()])
+                .output()
+                .await;
+            if let Ok(o) = zstd_res {
+                if o.status.success() && out_file.metadata().map(|m| m.len()).unwrap_or(0) > 1024 * 1024 {
+                    return Ok(out_file);
+                }
+            }
+
+            // 2. Try auto-installing facebook.zstd on Windows if missing
+            #[cfg(target_os = "windows")]
+            {
+                let local_app_data = std::env::var("LOCALAPPDATA").unwrap_or_default();
+                let winget_alt = format!("{}/Microsoft/WindowsApps/winget.exe", local_app_data);
+                let winget_path = format!("{}/Microsoft/WinGet/WindowsApps/winget.exe", local_app_data);
+                let wg = if std::path::Path::new(&winget_alt).exists() { winget_alt } else { winget_path };
+                let _ = create_silent_cmd(&wg)
+                    .args(["install", "-e", "--id", "facebook.zstd", "--accept-package-agreements", "--accept-source-agreements", "--silent", "--source", "winget"])
+                    .output()
+                    .await;
+                let links_zstd = format!("{}\\Microsoft\\WinGet\\Links\\zstd.exe", local_app_data);
+                let candidates = ["zstd", links_zstd.as_str(), "C:\\Program Files\\zstd\\zstd.exe"];
+                for exe in candidates {
+                    if exe != "zstd" && !std::path::Path::new(exe).exists() {
+                        continue;
+                    }
+                    let zstd_retry = create_silent_cmd(exe)
+                        .args(["-dq", "-f", &archive_path.to_string_lossy(), "-o", &out_file.to_string_lossy()])
+                        .output()
+                        .await;
+                    if let Ok(o) = zstd_retry {
+                        if o.status.success() && out_file.metadata().map(|m| m.len()).unwrap_or(0) > 1024 * 1024 {
+                            return Ok(out_file);
+                        }
+                    }
+                }
+            }
+
+            Err(format!(
+                "Could not decompress {} automatically. Please install zstd (winget install facebook.zstd) and retry.",
+                fname
+            ))
+        }
         CloudArchiveKind::XzSingle | CloudArchiveKind::Bz2Single => {
             let stripped = fname
                 .trim_end_matches(".xz")
@@ -623,19 +684,18 @@ pub async fn unpack_cloud_image_archive_if_needed(
                 .trim_end_matches(".BZ2");
             let out_file = extract_dir.join(stripped);
 
-            // 1. Try native xz / bzip2 CLI if present (Linux/macOS/MSYS)
+            // 1. Try native xz / bzip2 CLI streaming straight to disk (avoids loading multi-GB disk images into RAM)
             let native_tool = if kind == CloudArchiveKind::XzSingle { "xz" } else { "bzip2" };
-            let native_res = create_silent_cmd(native_tool)
-                .args(["-dc", &archive_path.to_string_lossy()])
-                .output()
-                .await;
-            if let Ok(o) = native_res {
-                if o.status.success() && !o.stdout.is_empty() {
-                    tokio::fs::write(&out_file, &o.stdout)
-                        .await
-                        .map_err(|e| format!("Failed writing unpacked disk {}: {}", out_file.display(), e))?;
-                    return Ok(out_file);
+            if let Ok(f) = std::fs::File::create(&out_file) {
+                let mut cmd = create_silent_cmd(native_tool);
+                cmd.args(["-dc", &archive_path.to_string_lossy()])
+                    .stdout(std::process::Stdio::from(f));
+                if let Ok(status) = cmd.status().await {
+                    if status.success() && out_file.metadata().map(|m| m.len()).unwrap_or(0) > 1024 * 1024 {
+                        return Ok(out_file);
+                    }
                 }
+                let _ = std::fs::remove_file(&out_file);
             }
 
             // 2. Try 7-Zip (auto-install via winget on Windows if missing)
@@ -1534,7 +1594,7 @@ pub async fn install_os(
         .split('?')
         .next()
         .and_then(|u| u.split('/').last())
-        .filter(|f| f.ends_with(".iso") || f.ends_with(".qcow2") || f.ends_with(".qcow") || f.ends_with(".img") || f.ends_with(".zip") || f.ends_with(".gz") || f.ends_with(".bz2") || f.ends_with(".xz"))
+        .filter(|f| f.ends_with(".iso") || f.ends_with(".qcow2") || f.ends_with(".qcow") || f.ends_with(".img") || f.ends_with(".zip") || f.ends_with(".gz") || f.ends_with(".bz2") || f.ends_with(".xz") || f.ends_with(".zst"))
     {
         fname.to_string()
     } else if is_cloud_image {

@@ -11,7 +11,7 @@
     "note": "Keep only tiny recipes, Mode 4 flasher initrd (~50 MB), and 2-3 flagship compressed OS images (<= 9 GB total) so monthly cost stays $0."
   },
   "mode4_flasher": {
-    "status": "building_ci",
+    "status": "verified_cloud_gpt_write",
     "safety_rule": "Never touches Disk 0 or C:. Requires explicit oswitch_target_partguid=<GUID> matching an empty target partition, or oswitch_dry_run=1.",
     "workflow": ".github/workflows/flasher-initrd.yml"
   },
@@ -174,23 +174,23 @@
   },
   "factory_r2_slots": {
     "mint-22": {
-      "status": "planned_factory",
+      "status": "building_qcow2_factory",
       "workflow": ".github/workflows/image-factory.yml",
-      "estimated_gb": 2.5,
-      "r2_key": "images/mint-22-cinnamon.iso.zst",
-      "note": "First flagship zstd-repacked image inside R2 10 GB free tier (switch to Packer pre-installed qcow2.zst next)."
+      "estimated_gb": 2.6,
+      "r2_key": "images/mint-22-cinnamon.qcow2.tar.zst",
+      "note": "Pre-installed 0-Click .qcow2 built from official Linux Mint 22 ISO squashfs, dual UEFI+BIOS GRUB, cloud-init, real QEMU boot-proof, native bsdtar/zstd unpack."
     },
     "pop-os-22.04": {
       "status": "planned_factory",
       "workflow": ".github/workflows/image-factory.yml",
-      "estimated_gb": 2.8,
-      "r2_key": "images/pop-os-22.04.iso.zst"
+      "estimated_gb": 2.6,
+      "r2_key": "images/pop-os-22.04.qcow2.tar.zst"
     },
     "zorin-17.3": {
       "status": "planned_factory",
       "workflow": ".github/workflows/image-factory.yml",
-      "estimated_gb": 2.6,
-      "r2_key": "images/zorin-17.3-core.iso.zst"
+      "estimated_gb": 3.3,
+      "r2_key": "images/zorin-17.3-core.qcow2.tar.zst"
     }
   }
 }
