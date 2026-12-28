@@ -484,7 +484,7 @@
   "fedora-kinoite": {
     "name": "Fedora Kinoite 43",
     "category": "Linux",
-    "isoUrl": "https://dl.fedoraproject.org/pub/fedora/linux/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso",
+    "isoUrl": "https://mirrors.kernel.org/fedora/releases/43/Kinoite/x86_64/iso/Fedora-Kinoite-ostree-x86_64-43-1.6.iso",
     "officialSite": "https://fedoraproject.org/kinoite/"
   },
   "fedora-silverblue": {
