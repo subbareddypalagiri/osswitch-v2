@@ -1618,7 +1618,7 @@ pub async fn install_os(
                 });
 
                 let client = reqwest::Client::builder()
-                    .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0.8")
+                    .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) OSwitch/1.0.9")
                     .redirect(reqwest::redirect::Policy::limited(10))
                     .connect_timeout(std::time::Duration::from_secs(30))
                     .read_timeout(std::time::Duration::from_secs(300))
